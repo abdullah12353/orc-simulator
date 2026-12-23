@@ -42,6 +42,35 @@ async function guide() {
   console.log('✓ art/portraits/guide.png');
 }
 
+/** How magenta a colour is, 0 to 255. Nothing on an orc is, bar a little in a purple coat. */
+const magenta = (r, g, b) => Math.min(r, b) - g;
+
+/**
+ * Takes a magenta background out of the whole picture, gaps in his hair included. A pixel that's part ink and
+ * part background becomes that much ink, see-through by the rest, so no pink is left on an edge.
+ */
+function unmix(data, w, h, bg) {
+  const full = magenta(...bg);
+  const part = new Float32Array(w * h);
+  for (let p = 0; p < part.length; p++) part[p] = Math.min(1, Math.max(0, magenta(data[p * 4], data[p * 4 + 1], data[p * 4 + 2]) / full));
+  // A faint tint only counts beside a strong one: elsewhere it's his own colour (Snarlbottom's coat is under 0.2).
+  const beside = (p) => {
+    const [x, y] = [p % w, (p / w) | 0];
+    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+      if (x + dx >= 0 && x + dx < w && y + dy >= 0 && y + dy < h && part[p + dy * w + dx] > 0.35) return true;
+    }
+    return false;
+  };
+  for (let p = 0; p < part.length; p++) {
+    const m = part[p];
+    if (m < 0.03 || !beside(p)) continue;
+    const i = p * 4;
+    const a = 1 - m;
+    data[i + 3] = a < 0.08 ? 0 : Math.round(255 * a);
+    if (a >= 0.08) for (let c = 0; c < 3; c++) data[i + c] = Math.min(255, Math.max(0, Math.round((data[i + c] - m * bg[c]) / a)));
+  }
+}
+
 /** RGBA pixels with the background gone. */
 async function cutOut(file) {
   const { data, info } = await sharp(file).rotate().ensureAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -52,6 +81,10 @@ async function cutOut(file) {
   // Key the background from the two top corners' colour, flooding in from the edges, so the same colour
   // inside the figure (a white of an eye) stays.
   const bg = [0, 1, 2].map((i) => (corners[0][i] + corners[1][i]) / 2);
+  if (magenta(...bg) > 180) {
+    unmix(data, w, h, bg);
+    return { data, info, how: `magenta taken out, rgb(${bg.map(Math.round).join(', ')})` };
+  }
   const off = (i) => Math.hypot(data[i] - bg[0], data[i + 1] - bg[1], data[i + 2] - bg[2]);
   const [SOLID, SOFT] = [70, 150];
   const seen = new Uint8Array(w * h);
