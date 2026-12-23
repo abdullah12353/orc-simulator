@@ -14,6 +14,7 @@ import {
   CROW_GOOSE,
   CROW_ORC,
   FATES,
+  FIRST_CAST,
   FOUNDING_LAWS,
   JOBS,
   MANNERS,
@@ -194,6 +195,8 @@ export interface State {
   deadline: number | null;
   /** The latest snitching, numbered so a phone can tell it's new. */
   snitch: { no: number; by: PlayerId; on: PlayerId; law: string } | null;
+  /** Whose phone makes the fortress's noises: null is the host's, whoever that is; NOBODY is silence. */
+  speaker: PlayerId | typeof NOBODY | null;
   /** What this room has already seen, so another go is different. */
   used: Record<'crises' | 'words' | 'acts' | 'triggers' | 'penalties' | 'orcs' | 'jobs' | 'reasons' | 'founding' | 'twists', string[]>;
 }
@@ -213,6 +216,8 @@ export type Action =
   | { t: 'ballot'; bill: number }
   | { t: 'snitch'; on: PlayerId; law: number }
   | { t: 'accuse'; who: PlayerId | typeof NOBODY }
+  /** This phone makes the noises from now on, or it stops and nobody's does. */
+  | { t: 'speaker'; on: boolean }
   /** The host: carry on without whoever we're waiting for. */
   | { t: 'force'; phase: Phase }
   | { t: 'again' };
@@ -265,6 +270,11 @@ const seated = (s: State) => s.seats.map((id) => player(s, id));
 
 /** The first player whose phone is on: he can start, kick and move things on. */
 export const host = (s: State): PlayerId | null => (s.players.find((p) => !p.away) ?? s.players[0])?.id ?? null;
+/** The one phone that plays the fortress. The host's, if whoever took it on has gone to sleep. */
+export function speaker(s: State): PlayerId | null {
+  if (s.speaker === NOBODY) return null;
+  return s.players.find((p) => p.id === s.speaker && !p.away)?.id ?? host(s);
+}
 /** The Chair goes round the table, one crisis each. */
 export const chair = (s: State): PlayerId | null => (s.round > 0 ? (s.seats[(s.round - 1 + s.game) % s.seats.length] ?? null) : null);
 /** Whoever sits after the Chair reads the crisis out. */
@@ -294,6 +304,7 @@ export function newRoom(code: string, seed: number): State {
     twist: null,
     laws: [],
     snitch: null,
+    speaker: null,
     used: { crises: [], words: [], acts: [], triggers: [], penalties: [], orcs: [], jobs: [], reasons: [], founding: [], twists: [] },
     ...cleared(),
     phase: 'lobby',
@@ -496,6 +507,10 @@ export function act(state: State, who: PlayerId | null, action: Action, now: num
       if (action.who !== NOBODY && !s.seats.includes(action.who)) refuse('He’s not playing.');
       s.accusations[me.id] = action.who;
       break;
+    case 'speaker':
+      if (action.on === true) s.speaker = me.id;
+      else if (speaker(s) === me.id) s.speaker = NOBODY;
+      break;
     case 'force':
       if (!isHost) refuse('Only the host can do that.');
       if (!inPlay(s.phase) && s.phase !== 'moat') refuse('There’s nothing to move on.');
@@ -540,18 +555,29 @@ function gooseCount(s: State, players: number): number {
   return r < 0.75 ? 1 : 0;
 }
 
+/** An orc each, and not the one he had last time. */
+function dealOrcs(s: State, had: string[]): string[] {
+  const drawn = [...FIRST_CAST];
+  const spare = had.length - drawn.length;
+  const rest = content.cast.filter((c) => !drawn.includes(c.id)).map((c) => c.id);
+  const orcs = spare > 0 ? [...drawn, ...deal(s, 'orcs', rest, spare)] : drawn;
+  let dealt = shuffle(s, orcs);
+  for (let i = 0; i < 50 && had.some((orc, seat) => orc === dealt[seat]); i++) dealt = shuffle(s, orcs);
+  return dealt.slice(0, had.length);
+}
+
 function start(s: State): void {
   const here = s.players.filter((p) => !p.away);
   if (here.length < MIN_PLAYERS) refuse(`It takes ${MIN_PLAYERS} to run a fortress.`);
+  const orcs = dealOrcs(s, here.map((p) => p.orc));
   for (const p of s.players) Object.assign(p, blank(), { playing: here.includes(p) });
   Object.assign(s, cleared(), { game: s.game + 1, seats: here.map((p) => p.id) });
 
   const n = here.length;
   s.twist = s.game === 1 ? null : deal(s, 'twists', Object.keys(TWISTS) as TwistId[], 1)[0]!;
-  const orcs = deal(s, 'orcs', content.cast, n, (c) => c.id);
   const jobs = deal(s, 'jobs', JOBS, n);
   const reasons = deal(s, 'reasons', REASONS, n);
-  here.forEach((p, i) => Object.assign(p, { orc: orcs[i]!.id, job: jobs[i]!, reason: reasons[i]! }));
+  here.forEach((p, i) => Object.assign(p, { orc: orcs[i]!, job: jobs[i]!, reason: reasons[i]! }));
 
   for (const id of shuffle(s, s.seats).slice(0, gooseCount(s, n))) player(s, id).goose = true;
   const aims = shuffle(s, Object.keys(AIMS) as AimId[]);
@@ -874,6 +900,8 @@ export interface View {
   deadline: number | null;
   laws: LawInForce[];
   snitch: State['snitch'];
+  /** Whose phone makes the noises; null for nobody's. */
+  speaker: PlayerId | null;
   twist: { title: string; text: string } | null;
   /** The evidence: who was sent on each crisis so far, and how many of them wrecked it. */
   history: { headline: string; crew: PlayerId[]; wreckers: number }[];
@@ -922,6 +950,7 @@ export function view(s: State, me: PlayerId): View {
     deadline: s.deadline,
     laws: s.laws,
     snitch: s.snitch,
+    speaker: speaker(s),
     twist: s.twist ? TWISTS[s.twist] : null,
     history: s.results.map((r) => ({ headline: CRISES.find((c) => c.id === r.crisis)!.headline, crew: r.crew, wreckers: r.wreckers })),
     toLose: disastersToLose(s.phase === 'paper' ? s.results.length : s.crises),

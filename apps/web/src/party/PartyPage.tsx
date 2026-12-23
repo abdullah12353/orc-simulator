@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { inPlay, isCode, MAX_NAME, type Action } from '@orc/party';
 import { lastName, openRoom, PartySocket, type Line } from './socket.ts';
-import { gong, honk, buzz, wakeSound } from './sound.ts';
+import { buzz, gong, honk, loadClip, wakeSound } from './sound.ts';
+import { useScore } from './useScore.ts';
 import { Screen } from './screens.tsx';
 import { Bar, Caught, Tally } from './furniture.tsx';
 import './party.css';
@@ -116,12 +117,19 @@ function Room({ code, leave }: { code: string; leave: () => void }) {
     void scrollTo(0, 0);
   }, [place]);
 
-  // The row's over: the Chair's phone says so, out loud.
+  useScore(view);
+  // Any phone can be caught, so they've all got the goose ready.
+  const dealt = view !== null && view.phase !== 'lobby';
+  useEffect(() => {
+    if (dealt) void loadClip('goose');
+  }, [dealt]);
+
+  // The row's over: every phone buzzes, and the Chair's says so out loud if there's no speaker to.
   const was = useRef(view?.phase);
   useEffect(() => {
     if (view && was.current !== view.phase) {
       if ((was.current === 'row' && view.phase === 'plan') || (was.current === 'last-row' && view.phase === 'accuse')) {
-        if (view.chair === view.me) gong();
+        if (view.speaker === null && view.chair === view.me) gong();
         buzz(200);
       } else if (view.waiting.includes(view.me)) buzz(60);
     }

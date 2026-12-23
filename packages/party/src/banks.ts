@@ -2,6 +2,9 @@
 // whisper, the laws the players build and the last edition's lines. Rude, not vulgar. Nothing here asks
 // anyone to put on an accent, touch anybody, drink, or leave his seat for long.
 
+/** The orcs with a portrait and a voice. A game deals these first, and the rest only when they run out. */
+export const FIRST_CAST: readonly string[] = ['krug', 'snarlbottom', 'mudgut', 'skagrot', 'grizzock', 'vorgash'];
+
 /** How to play each orc, by cast id. A manner, never an accent. */
 export const MANNERS: Readonly<Record<string, string>> = {
   krug: 'Like a big boy whose mum is waiting in the car',

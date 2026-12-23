@@ -3,7 +3,8 @@ import { content } from '@orc/content';
 import { MIN_PLAYERS, NOBODY, orcName, type PlayerId, type View } from '@orc/party';
 import { bareFace, Portrait } from '../Portrait.tsx';
 import { buzz, honk } from './sound.ts';
-import { Laws, listed, MySecret, nameOf, orcOf, Secret, type Act } from './furniture.tsx';
+import { Laws, listed, MySecret, nameOf, Noises, orcOf, Secret, type Act } from './furniture.tsx';
+import { moatMs } from './score.ts';
 
 // One screen for each phase of the party (#83). The game happens in the room: a phone says who should be
 // talking, holds what only its owner may see, and otherwise gets out of the way.
@@ -146,6 +147,7 @@ function Lobby({ view, act }: Props) {
       ) : (
         <p className="standfirst">{nameOf(view, view.host)} starts it when everyone’s in.</p>
       )}
+      <Noises view={view} act={act} />
       <details className="how">
         <summary>How it works</summary>
         <ol>
@@ -605,16 +607,18 @@ function Accuse({ view, act }: Props) {
 function Moat({ view, act }: Props) {
   const e = view.ending!;
   const [shown, setShown] = useState(0);
+  // As it was when they voted: the speaker going to sleep mustn't start it again.
+  const [ms] = useState(() => moatMs(view));
   useEffect(() => {
-    const t = [setTimeout(() => setShown(1), 2_200), setTimeout(() => setShown(2), 5_200)];
+    const t = [setTimeout(() => setShown(1), ms.who), setTimeout(() => setShown(2), ms.what)];
     return () => t.forEach(clearTimeout);
-  }, []);
+  }, [ms]);
   const goose = e.thrown !== null && e.geese.includes(e.thrown);
   useEffect(() => {
     if (shown !== 2) return;
     buzz(goose ? [100, 60, 100, 60, 400] : 300);
-    if (goose && view.me === view.host) honk();
-  }, [shown, goose, view.me, view.host]);
+    if (goose && view.speaker === null && view.me === view.host) honk();
+  }, [shown, goose, view.me, view.host, view.speaker]);
   const p = view.players.find((x) => x.id === e.thrown);
   const verdict = p
     ? goose
@@ -637,7 +641,7 @@ function Moat({ view, act }: Props) {
           ) : (
             <h1 className="headline">{e.tied ? 'Nobody. You couldn’t agree' : 'Nobody'}</h1>
           )}
-          {shown === 1 && <p className="standfirst">Splash.</p>}
+          {shown === 1 && <p className="standfirst">{p ? 'Splash. He says he’s not a goose. They all say that.' : 'The moat’s very still.'}</p>}
         </>
       )}
       {shown > 1 && (

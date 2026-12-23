@@ -107,11 +107,32 @@ export function Bar({ view, act }: { view: View; act: Act }) {
           <MySecret view={view} />
         </Secret>
         <Laws view={view} />
+        <Noises view={view} act={act} />
       </Sheet>
       <Sheet sheet={snitch} title="Who’s broken the law?">
         <SnitchForm key={`${view.snitch?.no ?? 0}.${view.laws.length}`} view={view} act={act} done={() => snitch.current?.close()} />
       </Sheet>
     </>
+  );
+}
+
+/** Which phone the growling comes out of. One at a time, and anyone can take it on. */
+export function Noises({ view, act }: { view: View; act: Act }) {
+  const mine = view.speaker === view.me;
+  return (
+    <section className="noises">
+      <h2>The noises</h2>
+      <p>
+        {mine
+          ? 'They come out of this phone. Turn it right up, or connect it to a speaker, and put it in the middle.'
+          : view.speaker
+            ? `They come out of ${nameOf(view, view.speaker)}’s phone. If you’ve got the speaker, take over.`
+            : 'They’re off. The fortress is eerily quiet.'}
+      </p>
+      <button type="button" onClick={() => act({ t: 'speaker', on: !mine })}>
+        {mine ? 'Turn the noises off' : view.speaker ? 'Use my phone instead' : 'Turn them on, from my phone'}
+      </button>
+    </section>
   );
 }
 

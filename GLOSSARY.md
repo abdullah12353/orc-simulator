@@ -206,6 +206,10 @@ _Avoid_: Clash, event
 Whoever picks the plan and the delegation for this Crisis. It goes round the table.
 _Avoid_: Leader, host (the host starts games and moves them on)
 
+**Speaker**:
+The one phone in a Room that makes all the noise, so it can sit next to a real one. The host's, until somebody takes over.
+_Avoid_: Host, sound phone
+
 **Goose**:
 A player who wants Disasters, and knows it. Everyone else is an orc, though any orc can be bribed to wreck a plan.
 _Avoid_: Impostor, traitor, spy

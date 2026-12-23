@@ -162,19 +162,36 @@ test('hundreds of games play to the end, at every size, and no phone ever learns
   assert.ok(geese > 0.25 && geese < 0.65, `a lone goose wins ${Math.round(geese * 100)}% of random games: ${JSON.stringify(tally)}`);
 });
 
-test('another go in the same room brings new orcs, crises and laws', () => {
-  const roll = dice(5);
-  let s = room(5, 99);
-  const crises: string[] = [];
-  const orcs: string[] = [];
-  for (let g = 0; g < 4; g++) {
-    s = until(s, 'deal', roll);
-    orcs.push(...s.players.map((p) => p.orc));
-    s = until(s, 'paper', roll);
-    crises.push(...s.results.map((r) => r.crisis));
+test('another go in the same room brings new crises, and everyone a different orc', () => {
+  for (const n of [3, 6, 8]) {
+    const roll = dice(5);
+    let s = room(n, 99);
+    const crises: string[] = [];
+    let before: string[] = [];
+    for (let g = 0; g < 4; g++) {
+      s = until(s, 'deal', roll);
+      const orcs = s.players.map((p) => p.orc);
+      orcs.forEach((orc, i) => assert.notEqual(orc, before[i], 'the same orc twice running'));
+      // The drawn ones first: nobody gets a stand-in until all six are out.
+      assert.equal(orcs.filter((o) => banks.FIRST_CAST.includes(o)).length, Math.min(n, 6));
+      before = orcs;
+      s = until(s, 'paper', roll);
+      crises.push(...s.results.map((r) => r.crisis));
+    }
+    assert.equal(new Set(crises).size, 12);
   }
-  assert.equal(new Set(crises).size, 12);
-  assert.equal(new Set(orcs).size, 20);
+});
+
+test('one phone makes the noises: the host’s, until somebody takes it on or turns it off', () => {
+  let s = room(3);
+  assert.equal(view(s, 'p2').speaker, 'p1');
+  s = act(s, 'p2', { t: 'speaker', on: true }, 0);
+  assert.equal(view(s, 'p1').speaker, 'p2');
+  assert.equal(view(setAway(s, 'p2', true), 'p1').speaker, 'p1', 'his phone’s gone to sleep, so the host’s has it');
+  s = act(s, 'p1', { t: 'speaker', on: false }, 0);
+  assert.equal(view(s, 'p1').speaker, 'p2', 'only the speaker can turn itself off');
+  s = act(s, 'p2', { t: 'speaker', on: false }, 0);
+  assert.equal(view(until(s, 'row'), 'p1').speaker, null);
 });
 
 test('it takes three, and only the host starts it', () => {
@@ -299,6 +316,7 @@ test('rubbish off the wire is refused, not obeyed', () => {
 
 test('the words: enough of them, none twice, blanks where they belong', () => {
   assert.deepEqual(Object.keys(banks.MANNERS).sort(), content.cast.map((c) => c.id).sort(), 'a manner for every orc');
+  for (const orc of banks.FIRST_CAST) assert.ok(content.cast.some((c) => c.id === orc), orc);
   const groups = [banks.JOBS, banks.REASONS, banks.WORDS, banks.ACTS, banks.PUPPETS, banks.TRIGGERS, banks.PENALTIES, CRISES.map((c) => c.id), CRISES.map((c) => c.headline)];
   for (const g of groups) assert.equal(new Set(g).size, g.length);
   // Three of each per player, at a full table.

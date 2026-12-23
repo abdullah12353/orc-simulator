@@ -580,3 +580,12 @@
   max-width: 28rem;
   margin: 0 auto;
 }
+
+.noises {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--ink);
+}
+.noises h2 {
+  margin-top: 0;
+}
