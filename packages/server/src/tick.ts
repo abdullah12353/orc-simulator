@@ -34,6 +34,12 @@ import { isLockNotAvailable, jsonb, type Sql, type Tx } from './db.ts';
 import type { IsWatched, LiveHint } from './realtime.ts';
 import { queuePushes } from './pushes.ts';
 
+/**
+ * Runs a job with nothing else stepping the world meanwhile (the DO's one-at-a-time chain). Model calls
+ * stay out of it, so nobody's open waits behind them (#79).
+ */
+export type Exclusive = <T>(job: () => Promise<T>) => Promise<T>;
+
 /** Points between commit statements where a test can inject a failure (or a pause). */
 export type CommitStep = 'locked' | 'facts' | 'world' | 'tick';
 

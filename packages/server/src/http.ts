@@ -95,7 +95,8 @@ export const handleOpenWorld = userEndpoint<TickDeps & UserDeps & WorldDeps>(
 export const handleOpenEdition = userEndpoint<OpenEditionDeps & UserDeps & WorldDeps>(
   { errors: [OpenWorldError, OpenEditionError], status: 403 },
   async (deps, userId) => {
-    await openWorld(deps, { userId, worldId: deps.worldId });
+    const open = () => openWorld(deps, { userId, worldId: deps.worldId });
+    await (deps.exclusive ? deps.exclusive(open) : open());
     return json(await openEdition(deps, { userId, worldId: deps.worldId }), 200, CORS);
   },
 );

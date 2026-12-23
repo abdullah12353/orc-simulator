@@ -4,7 +4,7 @@
 import { drainJobs, type NarrationDeps } from './narration/index.ts';
 import { drainPushes, type PushDeps } from './pushes.ts';
 import type { LiveHint } from './realtime.ts';
-import { CADENCE, tickWorld, type TickDeps, type TickOutcome } from './tick.ts';
+import { CADENCE, tickWorld, type Exclusive, type TickDeps, type TickOutcome } from './tick.ts';
 
 export const CATCH_UP = {
   /** One unwatched sim step (D39). */
@@ -95,21 +95,24 @@ export type OnHint = (hint: LiveHint) => void | Promise<void>;
  * steps, then, if the world is watched, the minute step at the top of the current minute (so a retried
  * alarm in the same minute finds it done). After the commits it sends the world's queued pushes and
  * drains its narration jobs, when anything stepped or `drain` asks for it (after create-world, for day
- * zero's Clash jobs). Pushes first: they're quick, and late ones are worse than late dialogue.
+ * zero's Clash jobs). Pushes first: they're quick, and late ones are worse than late dialogue. Only the
+ * steps run under `exclusive`; the pushes and the drain follow once it's released (#79).
  */
 export async function worldTick(
   deps: WorldTickDeps,
   worldId: string,
-  opts: { watched: boolean; drain?: boolean; onHint?: OnHint },
+  opts: { watched: boolean; drain?: boolean; onHint?: OnHint; exclusive?: Exclusive },
 ): Promise<WorldTickReport> {
-  const caughtUp = await catchUp(deps, worldId);
-  let live: TickOutcome | null = null;
-  if (opts.watched && caughtUp.mode !== 'not_found') {
+  const step = async () => {
+    const caughtUp = await catchUp(deps, worldId);
+    if (!opts.watched || caughtUp.mode === 'not_found') return { caughtUp, live: null };
     const minute = Math.floor(deps.now().getTime() / CADENCE.watchedMs) * CADENCE.watchedMs;
-    live = await tickWorld({ ...deps, now: () => new Date(minute), watched: () => true }, worldId);
+    const live = await tickWorld({ ...deps, now: () => new Date(minute), watched: () => true }, worldId);
     // tickWorld resolves after sql.begin has: the tick this points at is committed.
     if (live.status === 'stepped' && live.hint) await opts.onHint?.(live.hint);
-  }
+    return { caughtUp, live };
+  };
+  const { caughtUp, live } = await (opts.exclusive ? opts.exclusive(step) : step());
   const outcomes = live ? [...caughtUp.outcomes, live] : caughtUp.outcomes;
   const hints = outcomes.flatMap((o) => (o.status === 'stepped' && o.hint ? [o.hint] : []));
 
