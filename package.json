@@ -24,6 +24,7 @@
     "content:check": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/check-content.ts",
     "names:register": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/register-name.ts",
     "smoke": "node scripts/smoke.mjs",
+    "portraits": "node scripts/portraits.mjs",
     "web:env": "node scripts/web-env.mjs",
     "dev:web": "npm run dev -w @orc/web",
     "dev:worker": "npm run dev -w @orc/worker",
