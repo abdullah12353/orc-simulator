@@ -9,7 +9,9 @@
   // postgres.js's workerd build (over cloudflare:sockets) needs it (#65).
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
-  "observability": { "enabled": true },
+  // The live socket's URL carries the Player's JWT in `?token=` (browsers can't set headers on a socket), so
+  // no query string is ever stored in the logs (#80).
+  "observability": { "enabled": true, "redact_query_string": true },
 
   // Every 30 minutes, :00 and :30 (#54 item 4): every world in the KV list catches up.
   "triggers": { "crons": ["*/30 * * * *"] },
