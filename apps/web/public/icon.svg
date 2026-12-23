@@ -1,4 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#9333ea"/>
-  <text x="32" y="32" dy="0.35em" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="26" font-weight="600" fill="#ffffff">OS</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#efe7d3"/><path d="M184.8 344.8L184.8 116Q184.8 113 233.9 94.7Q282.9 76.4 290.2 76.4Q297.5 76.4 312.3 94.1Q327.2 111.7 327.2 125.9L327.2 367.6Q327.2 371 280.1 389.3Q233 407.6 222.5 407.6Q211.9 407.6 198.4 389.1Q184.8 370.6 184.8 344.8M258.4 368Q266.5 368 275.1 361.1L275.1 148.3Q275.1 116.4 253.2 116.4Q244.6 116.4 236.4 122.9L236.4 336.2Q236.4 368 258.4 368" fill="#1d1a16"/><path d="M106 441.55h300v16h-300z" fill="#a81e14"/></svg>

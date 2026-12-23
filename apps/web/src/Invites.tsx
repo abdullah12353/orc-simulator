@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { db } from './db.ts';
+import { FrontPage } from './FrontPage.tsx';
 import { inviteLink, MAX_PLAYERS, reasonText, statusText, type InviteStatus } from './invite-link.ts';
 
 interface InviteInfo {
@@ -40,14 +41,15 @@ export function JoinWorld({ token, onDone }: { token: string; onDone: (worldId: 
 
   if (info === null) return <main className="page">…</main>;
   return (
-    <main className="page">
-      <h1>ORC NONSENSE</h1>
+    <FrontPage>
       {'error' in info ? (
         <Refused text={info.error} onDone={() => onDone(null)} />
       ) : info.status === 'member' ? (
         <>
           <p>You're already a Player in {info.world_name}.</p>
-          <button onClick={() => onDone(info.world_id)}>Open it</button>
+          <button className="main" onClick={() => onDone(info.world_id)}>
+            Open it
+          </button>
         </>
       ) : info.status !== 'ok' ? (
         <Refused text={statusText(info.status)} onDone={() => onDone(null)} />
@@ -61,11 +63,13 @@ export function JoinWorld({ token, onDone }: { token: string; onDone: (worldId: 
             Your name in the Herald (it's who gets the Blame)
             <input required maxLength={40} value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
           </label>
-          <button disabled={busy}>Join the world</button>
+          <button className="main" disabled={busy}>
+            Join the world
+          </button>
           {error && <p className="error">{error}</p>}
         </form>
       )}
-    </main>
+    </FrontPage>
   );
 }
 
@@ -136,10 +140,9 @@ export function InvitePanel({ worldId }: { worldId: string }) {
 
   const full = players.length >= MAX_PLAYERS;
   return (
-    <details className="invites">
-      <summary>
-        Players ({players.length}/{MAX_PLAYERS}) and invites
-      </summary>
+    <details className="players">
+      <summary>{players.length === 0 ? 'Players' : full ? `${players.length} Players` : players.length > 1 ? `${players.length} Players, invite more` : 'Invite your friends'}</summary>
+      <div className="players-panel">
       <p>{players.join(', ')}</p>
       {full ? (
         <p className="quiet">The world is full: 8 Players is the most it holds.</p>
@@ -149,7 +152,7 @@ export function InvitePanel({ worldId }: { worldId: string }) {
       <ul>
         {invites.map((i) => (
           <li key={i.token}>
-            <input readOnly value={inviteLink(i.token)} onFocus={(e) => e.target.select()} />
+            <input readOnly aria-label="Invite link" value={inviteLink(i.token)} onFocus={(e) => e.target.select()} />
             <span className="quiet">
               Works until {new Date(i.expires_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}
             </span>
@@ -161,6 +164,7 @@ export function InvitePanel({ worldId }: { worldId: string }) {
         ))}
       </ul>
       {error && <p className="error">{error}</p>}
+      </div>
     </details>
   );
 }

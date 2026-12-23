@@ -47,7 +47,9 @@ export function ClippingCard({
           <div className="clipping-faces">
             {snapshot.portraits.map((p) => (
               <figure key={p.captainId}>
-                <Portrait face={p.face} name={p.name} size={140} />
+                <span className="newsprint">
+                  <Portrait face={p.face} name={p.name} size={140} />
+                </span>
                 <figcaption>{p.name}</figcaption>
               </figure>
             ))}
@@ -67,7 +69,9 @@ export function ClippingCard({
         {snapshot.blameLine && <BlameLine line={snapshot.blameLine} reader={reader} />}
         {clippedBy && <p className="quiet">Clipped by {clippedBy}</p>}
         <footer className="clipping-actions">
-          <button onClick={() => void share()}>Share</button>
+          <button className="main" onClick={() => void share()}>
+            Share
+          </button>
           <button className="link" onClick={onClose}>
             Close
           </button>

@@ -72,33 +72,38 @@ export function DarePicker({ worldId, data, onSubmitted }: { worldId: string; da
   }
 
   return (
-    <section>
-      <h2>Set a Dare</h2>
+    <section className="dare-letter">
+      <header className="sect">
+        <h2>Set a Dare</h2>
+      </header>
       <HintLine worldId={worldId} hint="dare" />
-      <form onSubmit={submit} className="composer">
-        <label>
-          Who you're daring
-          <select value={target} onChange={(e) => pickTarget(e.target.value)} required>
+      <form onSubmit={submit} className="letter-form">
+        <p className="letter">
+          I dare{' '}
+          <select aria-label="Who you're daring" value={target} onChange={(e) => pickTarget(e.target.value)} required>
             <option value="">Pick a Captain</option>
             {active.map((c) => (
               <option key={c.id} value={c.id}>
                 {label(c.id)}
               </option>
             ))}
-          </select>
-        </label>
+          </select>{' '}
+          to…
+        </p>
         {targetRow && (
           <fieldset className="dares">
-            <legend>The Dare</legend>
+            <legend className="quiet">Pick one</legend>
             {offers.map((key) => {
               const def = content.banks.dares[key]!;
               return (
                 <label key={key}>
                   <input type="radio" name="dare" value={key} checked={dareKey === key} onChange={() => setDareKey(key)} />
-                  {def.label}{' '}
-                  <span className="quiet">
-                    ({def.kind === 'prank' ? 'Prank' : 'Stunt'}
-                    {playsOnFear(def, fears) ? fearNote(key) : ''})
+                  <span>
+                    {def.label}{' '}
+                    <span className="quiet">
+                      ({def.kind === 'prank' ? 'Prank' : 'Stunt'}
+                      {playsOnFear(def, fears) ? fearNote(key) : ''})
+                    </span>
                   </span>
                 </label>
               );
@@ -109,6 +114,7 @@ export function DarePicker({ worldId, data, onSubmitted }: { worldId: string; da
             </label>
             <button
               type="button"
+              className="link"
               onClick={() => {
                 setRound(round + 1);
                 if (dareKey !== SURPRISE) setDareKey('');
@@ -119,9 +125,9 @@ export function DarePicker({ worldId, data, onSubmitted }: { worldId: string; da
           </fieldset>
         )}
         {isPrank && (
-          <label>
-            Who gets pranked
-            <select value={victim} onChange={(e) => setVictim(e.target.value)} required>
+          <p className="letter">
+            The victim is{' '}
+            <select aria-label="Who gets pranked" value={victim} onChange={(e) => setVictim(e.target.value)} required>
               <option value="">Pick a victim</option>
               {active
                 .filter((c) => c.id !== target)
@@ -131,11 +137,12 @@ export function DarePicker({ worldId, data, onSubmitted }: { worldId: string; da
                   </option>
                 ))}
             </select>
-          </label>
+            .
+          </p>
         )}
         {preview && <p className="preview">“{preview}”</p>}
         <button disabled={!ready || state === 'sending'}>{data.meddlesLeft > 0 ? 'Dare him (1 Meddle)' : 'No Meddles left today'}</button>
-        {typeof state === 'object' && 'sent' in state && <p className="quiet">{state.sent}</p>}
+        {typeof state === 'object' && 'sent' in state && <p role="status">{state.sent}</p>}
         {typeof state === 'object' && 'error' in state && <p className="error">{state.error}</p>}
       </form>
     </section>

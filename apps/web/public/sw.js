@@ -6,7 +6,7 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
 const OFFLINE = `<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ORC NONSENSE</title><body style="background:#1c1917;color:#f5f5f4;font-family:system-ui,sans-serif;padding:2rem">
+<title>ORC NONSENSE</title><body style="background:#efe7d3;color:#1d1a16;font:1.1rem/1.45 Georgia,serif;padding:2rem">
 <h1>ORC NONSENSE</h1><p>The orcs are out of reach. Check your signal and try again.</p></body></html>`;
 
 self.addEventListener('fetch', (event) => {

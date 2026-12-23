@@ -1,18 +1,21 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { LEGENDARY_LAYER, PORTRAIT_TEMPLATE, composePortrait, content, hashString, type ComposedPortrait, type PortraitLayer } from '@orc/content';
+import art from './portrait-art.json';
 
 // The portrait compositor (#18, #33): a base portrait and its overlays, all drawn to the one shared
-// template face box, stacked in the order `composePortrait` (@orc/content) decides. With
-// VITE_PORTRAIT_ART=webp it layers the curated lossy WebPs (`portraits/<key>.webp` and
-// `portraits/overlays/<kind>.webp`, 512×640); until those exist it draws placeholder art, keyed by the
-// portrait key and by Humiliation kind. Used on Captain cards, Clash cards and Introductions (and #41's
-// Clippings).
+// template face box, stacked in the order `composePortrait` (@orc/content) decides. Each layer is its
+// curated lossy WebP (`portraits/<key>.webp` and `portraits/overlays/<kind>.webp`, 512×640) once
+// `npm run portraits` has imported one and listed it in portrait-art.json; until then it's drawn here
+// (#82), so the cast can arrive a few at a time. The background is transparent: the page prints it as
+// newsprint and Fight Night shows it in colour. Used on Captain cards, the lead's photo, Clash cards,
+// Introductions and Clippings (#41).
 
 const W = 200;
 const H = (W * PORTRAIT_TEMPLATE.height) / PORTRAIT_TEMPLATE.width; // 250
 /** Template pixels (512 wide) to this drawing's units. */
 const UNIT = W / PORTRAIT_TEMPLATE.width;
-const WEBP = import.meta.env.VITE_PORTRAIT_ART === 'webp';
+const PORTRAITS = new Set<string>(art.portraits);
+const OVERLAYS = new Set<string>(art.overlays);
 
 /** A Captain with nothing on his face (no Humiliations). */
 export const bareFace = (captainId: string): ComposedPortrait => composePortrait(content, { captainId, marks: [] });
@@ -22,18 +25,29 @@ export function Portrait({ face, name, size = 96 }: { face: ComposedPortrait; na
   const label = shown.length
     ? `${name}, with ${shown.map((k) => content.banks.humiliations[k]?.label ?? k).join(', ')}`
     : name;
-  const art = (layer: PortraitLayer, placeholder: ReactNode) =>
-    WEBP ? <image href={`${import.meta.env.BASE_URL}${layer.src}`} width={W} height={H} /> : placeholder;
+  const drawn = (layer: PortraitLayer, fallback: ReactNode) =>
+    OVERLAYS.has(layer.key) ? <image href={`${import.meta.env.BASE_URL}${layer.src}`} width={W} height={H} /> : fallback;
+  // A lost ear is cut out of the base itself: with a transparent background nothing can be painted over it.
+  const maskId = `ear${useId().replace(/\W/g, '')}`;
+  const lostEar = face.layers.find((l) => l.key === 'lost.ear');
   return (
     <svg className="portrait" width={size} height={(size * H) / W} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
-      {WEBP ? (
-        <image href={`${import.meta.env.BASE_URL}${face.base}`} width={W} height={H} />
-      ) : (
-        <PlaceholderBase portraitKey={face.portraitKey} tuskless={face.layers.some((l) => l.key === 'lost.tusk')} />
+      {lostEar && (
+        <mask id={maskId}>
+          <rect width={W} height={H} fill="#fff" />
+          <path d="M 0 60 L 34 60 L 38 124 L 0 134 Z" fill="#000" transform={nudge(lostEar)} />
+        </mask>
       )}
+      <g mask={lostEar && `url(#${maskId})`}>
+        {PORTRAITS.has(face.portraitKey) ? (
+          <image href={`${import.meta.env.BASE_URL}${face.base}`} width={W} height={H} />
+        ) : (
+          <PlaceholderBase portraitKey={face.portraitKey} tuskless={face.layers.some((l) => l.key === 'lost.tusk')} />
+        )}
+      </g>
       {face.layers.map((layer) => (
         <g key={layer.key} transform={nudge(layer)}>
-          {art(layer, <PlaceholderOverlay kind={layer.key} />)}
+          {drawn(layer, <DrawnOverlay kind={layer.key} />)}
         </g>
       ))}
     </svg>
@@ -69,8 +83,8 @@ function PlaceholderBase({ portraitKey, tuskless }: { portraitKey: string; tuskl
   const tx = Math.round(mouthW * 0.7);
   return (
     <g>
-      <rect width={W} height={H} rx="10" fill="#292524" />
       <path d={`M 20 ${H} Q 30 205 ${CX} 200 Q 170 205 180 ${H} Z`} fill={gear} />
+      <rect x={CX - 26} y={160} width="52" height="50" fill={skin} />
       <path d={`M ${CX - hw} ${eyeY} l -${ear} -10 l 6 ${ear + 6} Z M ${CX + hw} ${eyeY} l ${ear} -10 l -6 ${ear + 6} Z`} fill={skin} />
       <path
         d={`M ${CX - hw} ${crownY + 30} Q ${CX} ${crownY - 26} ${CX + hw} ${crownY + 30} L ${CX + jaw} ${mouthY + 6} Q ${CX} ${chinY + 22} ${CX - jaw} ${mouthY + 6} Z`}
@@ -90,18 +104,16 @@ function PlaceholderBase({ portraitKey, tuskless }: { portraitKey: string; tuskl
 const BANDAGE = '#d6d3c4';
 const STITCH = '#8b8577';
 
-/** One placeholder overlay per Humiliation kind, drawn once for the face box. */
-function PlaceholderOverlay({ kind }: { kind: string }) {
+/** One overlay per Humiliation kind, drawn once for the face box. */
+function DrawnOverlay({ kind }: { kind: string }) {
   const { eyeY, eyeDX, mouthY, mouthW, crownY, hw } = BOX;
   switch (kind) {
     case 'lost.tusk':
       return <path d={`M ${CX - 26} ${mouthY + 4} l 3 -5 l 3 2 l 2 3 Z`} fill="#e7e5e4" stroke="#57534e" />;
     case 'lost.ear':
       return (
-        <g>
-          <rect x={CX - hw - 18} y={eyeY - 12} width="22" height="22" fill="#292524" />
-          <path d={`M ${CX - hw - 12} ${eyeY - 8} l 18 16 M ${CX - hw + 6} ${eyeY - 8} l -18 16`} stroke={BANDAGE} strokeWidth="5" />
-        </g>
+        // Two crossed plasters where it was.
+        <path d={`M ${CX - hw - 10} ${eyeY - 10} l 24 20 M ${CX - hw + 14} ${eyeY - 10} l -24 20`} stroke={BANDAGE} strokeWidth="7" />
       );
     case 'lost.peg-leg':
       return (

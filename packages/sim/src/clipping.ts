@@ -80,8 +80,8 @@ export function pullQuote(
   return null;
 }
 
-/** Whose portraits go on the card: a Clash's pair, else the first two Captains the story cast. */
-function portraitIds(head: Fact): CaptainId[] {
+/** Whose portraits a story carries: a Clash's pair, else the first two Captains it cast. */
+export function storyCaptains(head: Fact): CaptainId[] {
   if (head.kind === 'clash') return [head.a, head.b];
   return [...new Set(head.cast)].slice(0, 2);
 }
@@ -96,7 +96,7 @@ export function buildClipping(content: Content, input: ClippingInput): ClippingS
     headline: input.headline,
     blameLine: input.blameLine,
     pullQuote: pullQuote(content, head, input),
-    portraits: portraitIds(head).map((captainId) => {
+    portraits: storyCaptains(head).map((captainId) => {
       const face = input.faces[captainId];
       return {
         captainId,
