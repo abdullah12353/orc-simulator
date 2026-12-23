@@ -185,3 +185,27 @@ _Avoid_: Achievement, feat
 **Power**:
 How dangerous a Captain actually is in a Clash.
 _Avoid_: Level, strength, rank
+
+## Party games
+
+Moat Means Moat is its own game, in the same fortress. It shares the cast and nothing else: no world, no Players, no Infamy.
+
+**Room**:
+One group's place to play a party game, with a four-letter code. It lasts until nobody's touched it for 12 hours.
+_Avoid_: World, lobby (that's only the part before a game starts)
+
+**Cabinet**:
+Everyone playing in a Room.
+_Avoid_: Party, team
+
+**Crisis**:
+One round of Moat Means Moat: read out, argued over, and then sorted or a **Disaster**.
+_Avoid_: Clash, event
+
+**Chair**:
+Whoever picks the plan and the delegation for this Crisis. It goes round the table.
+_Avoid_: Leader, host (the host starts games and moves them on)
+
+**Goose**:
+A player who wants Disasters, and knows it. Everyone else is an orc, though any orc can be bribed to wreck a plan.
+_Avoid_: Impostor, traitor, spy
