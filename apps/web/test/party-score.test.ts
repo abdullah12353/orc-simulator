@@ -64,8 +64,23 @@ test('all six orcs have all their lines, and finish saying they’re not a goose
   for (const orc of banks.FIRST_CAST) {
     for (const line of ORC_LINES) assert.ok(existsSync(file(`${orc}-${line}`)), `${orc}-${line}`);
     // 80 kbps, so ten bytes a millisecond.
-    assert.ok(who + 1_100 + statSync(file(`${orc}-deny`)).size / 10 < what, `${orc} is still going`);
+    for (const line of ['deny', 'deny-2']) assert.ok(who + 1_100 + statSync(file(`${orc}-${line}`)).size / 10 < what, `${orc}-${line} is still going`);
   }
+});
+
+test('the second game says it all differently', () => {
+  const one = room(6, 2);
+  const heard = [1, 2].map((game) => {
+    let s: State = { ...one, game };
+    const said = new Set<string>();
+    while (s.phase !== 'paper') {
+      const next = move(s);
+      for (const c of cues(view(s, 'p1'), view(next, 'p1'))) if (/^say-|-(name|deny|float)/.test(c.clip)) said.add(c.clip);
+      s = next;
+    }
+    return said;
+  });
+  for (const clip of ['say-goose', 'say-moat', 'krug-name']) assert.ok(heard[0]!.has(clip) && !heard[1]!.has(clip) && heard[1]!.has(`${clip}-2`), clip);
 });
 
 test('whoever’s phone it is, it makes the same noises: they can’t give anybody away', () => {
