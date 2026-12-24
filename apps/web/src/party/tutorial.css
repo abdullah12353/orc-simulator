@@ -1,0 +1,51 @@
+/* The tutorial's player (#83, ./Tutorial.tsx): the picture, a button for each part, and the controls. All of it
+   has to fit on a small phone without scrolling, so the picture gives way. */
+.party .sheet.film {
+  max-height: 100dvh;
+  padding-top: calc(0.75rem + env(safe-area-inset-top));
+}
+.film .screen {
+  position: relative;
+  width: min(100%, (100dvh - 14.5rem) * 0.8);
+  min-width: 11rem;
+  margin: 0 auto;
+  aspect-ratio: 4 / 5;
+  background: var(--ink);
+}
+.film video {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.party .film .screen p {
+  position: absolute;
+  inset: auto 0 0;
+  margin: 0;
+  padding: 0.5rem;
+  background: var(--ink);
+  color: var(--paper);
+  text-align: center;
+}
+.film .parts,
+.film .deck {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+}
+.film .parts {
+  grid-template-columns: repeat(3, 1fr);
+}
+.film .deck {
+  grid-template-columns: repeat(4, auto);
+}
+.film button {
+  padding-inline: 0.3rem;
+}
+.film .parts .on {
+  background: var(--ink);
+  color: var(--paper);
+}
+.party .watch {
+  width: 100%;
+  margin-top: 1.25rem;
+}

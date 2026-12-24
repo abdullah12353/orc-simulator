@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { orcName, type Action, type PlayerId, type View } from '@orc/party';
+import { Tutorial } from './Tutorial.tsx';
 
 // What's on the phone in every phase of the party (#83): the running tally at the top, the bar at the
 // thumb (your card, and snitching), the shout when somebody's caught, and the cover over a secret.
@@ -107,6 +108,7 @@ export function Bar({ view, act }: { view: View; act: Act }) {
           <MySecret view={view} />
         </Secret>
         <Laws view={view} />
+        <Tutorial view={view} act={act} className="watch" label="How does this work again?" />
         <Noises view={view} act={act} />
       </Sheet>
       <Sheet sheet={snitch} title="Who’s broken the law?">
