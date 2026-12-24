@@ -37,7 +37,7 @@ function dice(seed: number) {
 }
 
 function room(players: number, seed = 1): State {
-  let s = newRoom('BCDF', seed);
+  let s = newRoom('BCDF', seed, 0);
   for (let i = 0; i < players; i++) s = act(s, null, { t: 'join', key: `secret-key-${i}`, name: NAMES[i]! }, 0);
   return s;
 }
@@ -185,7 +185,10 @@ test('another go in the same room brings new crises, and everyone a different or
 test('one phone makes the noises: the host’s, until somebody takes it on or turns it off', () => {
   let s = room(3);
   assert.equal(view(s, 'p2').speaker, 'p1');
+  s = act(s, 'p2', { t: 'quiet', on: true }, 0);
+  assert.deepEqual(view(s, 'p1').players.map((p) => p.quiet).slice(0, 2), [false, true]);
   s = act(s, 'p2', { t: 'speaker', on: true }, 0);
+  assert.equal(view(s, 'p1').players[1]!.quiet, false, 'a phone that takes it on can’t be keeping quiet');
   assert.equal(view(s, 'p1').speaker, 'p2');
   assert.equal(view(setAway(s, 'p2', true), 'p1').speaker, 'p1', 'his phone’s gone to sleep, so the host’s has it');
   s = act(s, 'p1', { t: 'speaker', on: false }, 0);

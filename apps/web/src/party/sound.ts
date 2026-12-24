@@ -48,22 +48,24 @@ export function loadClip(name: string): Promise<AudioBuffer | null> {
 let bed: { clip: string; loud: number; gain: GainNode; stop: () => void } | null = null;
 let busyUntil = 0;
 
-/** Plays a clip, or `or` if it isn't there. False if neither could be. */
-export async function playClip(name: string, { or, loud = 1, still = () => true }: { or?: string; loud?: number; still?: () => boolean } = {}): Promise<boolean> {
+/** Plays a clip, or `or` if it isn't there. False if neither could be. `chat` is an orc talking, who can be shut up. */
+export async function playClip(name: string, { or, loud = 1, rate = 1, chat = false, still = () => true }: { or?: string; loud?: number; rate?: number; chat?: boolean; still?: () => boolean } = {}): Promise<boolean> {
   if (!awake()) return false;
   const clip = (await loadClip(name)) ?? (or ? await loadClip(or) : null);
   if (!clip || !audio || !out || !awake() || !still()) return false;
   const source = audio.createBufferSource();
   const gain = audio.createGain();
   source.buffer = clip;
+  source.playbackRate.value = rate;
   gain.gain.value = loud;
   source.connect(gain).connect(out);
   source.start();
-  playing.add(source);
-  source.onended = () => playing.delete(source);
+  const into = chat ? talking : playing;
+  into.add(source);
+  source.onended = () => into.delete(source);
   if (bed && loud > 0.6) {
     const t = audio.currentTime;
-    busyUntil = Math.max(busyUntil, t + clip.duration);
+    busyUntil = Math.max(busyUntil, t + clip.duration / rate);
     bed.gain.gain.cancelScheduledValues(t);
     bed.gain.gain.setTargetAtTime(bed.loud * 0.35, t, 0.1);
     bed.gain.gain.setTargetAtTime(bed.loud, busyUntil, 0.6);
@@ -71,6 +73,7 @@ export async function playClip(name: string, { or, loud = 1, still = () => true 
   return true;
 }
 const playing = new Set<AudioBufferSourceNode>();
+const talking = new Set<AudioBufferSourceNode>();
 
 const FADE_S = 1.5;
 
@@ -132,6 +135,13 @@ export function setBed(next: { clip: string; loud: number } | null): void {
 export function hush(): void {
   for (const s of playing) s.stop();
   playing.clear();
+  shutUp();
+}
+
+/** Only the orc who's talking, mid-word. */
+export function shutUp(): void {
+  for (const s of talking) s.stop();
+  talking.clear();
 }
 
 /** One note: a wave sliding from one pitch to another, louder then gone. */

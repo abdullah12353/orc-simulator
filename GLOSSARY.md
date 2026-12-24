@@ -207,7 +207,7 @@ Whoever picks the plan and the delegation for this Crisis. It goes round the tab
 _Avoid_: Leader, host (the host starts games and moves them on)
 
 **Speaker**:
-The one phone in a Room that makes all the noise, so it can sit next to a real one. The host's, until somebody takes over.
+The one phone in a Room that does the announcer, the crashes and the background, so it can sit next to a real one. The host's, until somebody takes over. Each orc talks out of his own player's phone, or out of the Speaker if that phone's away or been told to keep quiet.
 _Avoid_: Host, sound phone
 
 **Goose**:

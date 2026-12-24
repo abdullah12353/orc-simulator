@@ -102,6 +102,8 @@ export interface Player {
   /** How many bribes he's earned. */
   bribes: number;
   lastSnitchAt: number;
+  /** He's told his own phone to keep its mouth shut, so his orc talks out of the speaker's. */
+  quiet: boolean;
 }
 
 export interface Whisper {
@@ -193,9 +195,11 @@ export interface State {
   ending: Ending | null;
   /** When the clock runs out, in ms; null with no clock. */
   deadline: number | null;
+  /** When the game last moved on, in ms: the phones time their noises from it. */
+  movedAt: number;
   /** The latest snitching, numbered so a phone can tell it's new. */
-  snitch: { no: number; by: PlayerId; on: PlayerId; law: string } | null;
-  /** Whose phone makes the fortress's noises: null is the host's, whoever that is; NOBODY is silence. */
+  snitch: { no: number; by: PlayerId; on: PlayerId; law: string; at: number } | null;
+  /** Whose phone does the announcer and the crashes: null is the host's, whoever that is; NOBODY is silence. */
   speaker: PlayerId | typeof NOBODY | null;
   /** What this room has already seen, so another go is different. */
   used: Record<'crises' | 'words' | 'acts' | 'triggers' | 'penalties' | 'orcs' | 'jobs' | 'reasons' | 'founding' | 'twists', string[]>;
@@ -216,8 +220,10 @@ export type Action =
   | { t: 'ballot'; bill: number }
   | { t: 'snitch'; on: PlayerId; law: number }
   | { t: 'accuse'; who: PlayerId | typeof NOBODY }
-  /** This phone makes the noises from now on, or it stops and nobody's does. */
+  /** This phone does the announcer from now on, or it stops and nobody's makes a sound. */
   | { t: 'speaker'; on: boolean }
+  /** This phone keeps its own orc quiet, or lets him talk again. */
+  | { t: 'quiet'; on: boolean }
   /** The host: carry on without whoever we're waiting for. */
   | { t: 'force'; phase: Phase }
   | { t: 'again' };
@@ -291,7 +297,7 @@ export function list(names: readonly string[]): string {
 }
 export const lawText = (law: { trigger: string; penalty: string }): string => `Anyone who ${law.trigger} must ${law.penalty}.`;
 
-export function newRoom(code: string, seed: number): State {
+export function newRoom(code: string, seed: number, now: number): State {
   return {
     v: 1,
     code,
@@ -303,6 +309,7 @@ export function newRoom(code: string, seed: number): State {
     seats: [],
     twist: null,
     laws: [],
+    movedAt: now,
     snitch: null,
     speaker: null,
     used: { crises: [], words: [], acts: [], triggers: [], penalties: [], orcs: [], jobs: [], reasons: [], founding: [], twists: [] },
@@ -396,6 +403,16 @@ export function waitingFor(s: State): PlayerId[] {
 
 /** One action by one player (or null: a new phone joining). Throws `Refused` if it isn't allowed; `state` is never changed. */
 export function act(state: State, who: PlayerId | null, action: Action, now: number): State {
+  return stamped(state, acted(state, who, action, now), now);
+}
+
+/** Marks the time if the game's moved on. */
+function stamped(was: State, s: State, now: number): State {
+  if (s.game !== was.game || s.phase !== was.phase || s.round !== was.round || s.intro !== was.intro) s.movedAt = now;
+  return s;
+}
+
+function acted(state: State, who: PlayerId | null, action: Action, now: number): State {
   const s = structuredClone(state);
   if (action.t === 'join') {
     join(s, action.key, action.name);
@@ -497,7 +514,7 @@ export function act(state: State, who: PlayerId | null, action: Action, now: num
       me.snitched++;
       player(s, action.on).caught++;
       law.breaches++;
-      s.snitch = { no: (s.snitch?.no ?? 0) + 1, by: me.id, on: action.on, law: law.text };
+      s.snitch = { no: (s.snitch?.no ?? 0) + 1, by: me.id, on: action.on, law: law.text, at: now };
       break;
     }
     case 'accuse':
@@ -508,8 +525,13 @@ export function act(state: State, who: PlayerId | null, action: Action, now: num
       s.accusations[me.id] = action.who;
       break;
     case 'speaker':
-      if (action.on === true) s.speaker = me.id;
-      else if (speaker(s) === me.id) s.speaker = NOBODY;
+      if (action.on === true) {
+        s.speaker = me.id;
+        me.quiet = false;
+      } else if (speaker(s) === me.id) s.speaker = NOBODY;
+      break;
+    case 'quiet':
+      me.quiet = action.on === true;
       break;
     case 'force':
       if (!isHost) refuse('Only the host can do that.');
@@ -531,7 +553,7 @@ export function tick(state: State, now: number): State {
   if (state.deadline === null || now < state.deadline) return state;
   const s = structuredClone(state);
   step(s, now);
-  return s;
+  return stamped(state, s, now);
 }
 
 function freeName(s: State, raw: string, me: PlayerId | null): string {
@@ -543,7 +565,7 @@ function freeName(s: State, raw: string, me: PlayerId | null): string {
 function join(s: State, key: string, rawName: string): void {
   if (playerByKey(s, key)) return;
   if (s.players.length >= MAX_PLAYERS) refuse('The Cabinet’s full.');
-  s.players.push({ id: `p${s.nextId}`, key, name: freeName(s, rawName, null), away: false, playing: false, turnips: 0, ...blank() });
+  s.players.push({ id: `p${s.nextId}`, key, name: freeName(s, rawName, null), away: false, playing: false, turnips: 0, quiet: false, ...blank() });
   s.nextId++;
 }
 
@@ -882,6 +904,8 @@ export interface SeatView {
   playing: boolean;
   caught: number;
   turnips: number;
+  /** His phone's been told to keep quiet. */
+  quiet: boolean;
 }
 
 export interface View {
@@ -898,9 +922,11 @@ export interface View {
   seats: PlayerId[];
   waiting: PlayerId[];
   deadline: number | null;
+  /** When the game last moved on, by the room's clock. */
+  movedAt: number;
   laws: LawInForce[];
   snitch: State['snitch'];
-  /** Whose phone makes the noises; null for nobody's. */
+  /** Whose phone does the announcer and the crashes; null if every phone's silent. */
   speaker: PlayerId | null;
   twist: { title: string; text: string } | null;
   /** The evidence: who was sent on each crisis so far, and how many of them wrecked it. */
@@ -944,10 +970,11 @@ export function view(s: State, me: PlayerId): View {
     host: host(s),
     chair: chair(s),
     reader: reader(s),
-    players: s.players.map(({ id, name, orc, job, away, playing, caught, turnips }) => ({ id, name, orc, job, away, playing, caught, turnips })),
+    players: s.players.map(({ id, name, orc, job, away, playing, caught, turnips, quiet }) => ({ id, name, orc, job, away, playing, caught, turnips, quiet })),
     seats: s.seats,
     waiting: waitingFor(s),
     deadline: s.deadline,
+    movedAt: s.movedAt,
     laws: s.laws,
     snitch: s.snitch,
     speaker: speaker(s),

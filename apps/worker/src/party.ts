@@ -74,7 +74,7 @@ export class Party extends DurableObject<Env> {
   /** Makes the room. False if the code's taken. */
   async open(code: string): Promise<boolean> {
     if (await this.load()) return false;
-    await this.save(newRoom(code, crypto.getRandomValues(new Uint32Array(1))[0]!));
+    await this.save(newRoom(code, crypto.getRandomValues(new Uint32Array(1))[0]!, Date.now()));
     return true;
   }
 

@@ -116,22 +116,28 @@ export function Bar({ view, act }: { view: View; act: Act }) {
   );
 }
 
-/** Which phone the growling comes out of. One at a time, and anyone can take it on. */
+/** Every orc talks out of his own phone; the announcer and the crashing come out of one, and anyone can take that on. */
 export function Noises({ view, act }: { view: View; act: Act }) {
   const mine = view.speaker === view.me;
+  const quiet = view.players.some((p) => p.id === view.me && p.quiet);
   return (
     <section className="noises">
       <h2>The noises</h2>
       <p>
         {mine
-          ? 'They come out of this phone. Turn it right up, or connect it to a speaker, and put it in the middle.'
-          : view.speaker
-            ? `They come out of ${nameOf(view, view.speaker)}’s phone. If you’ve got the speaker, take over.`
-            : 'They’re off. The fortress is eerily quiet.'}
+          ? 'The announcer and the crashing come out of this phone. Put it in the middle, turned right up, or connect it to a speaker. Every orc talks out of his own phone, so get them all turned up.'
+          : view.speaker === null
+            ? 'They’re off. The fortress is eerily quiet.'
+            : `${quiet ? 'Your phone’s keeping quiet.' : 'Your orc talks out of this phone, so turn it right up.'} The announcer and the crashing come out of ${nameOf(view, view.speaker)}’s. If you’ve got the speaker, take over.`}
       </p>
       <button type="button" onClick={() => act({ t: 'speaker', on: !mine })}>
-        {mine ? 'Turn the noises off' : view.speaker ? 'Use my phone instead' : 'Turn them on, from my phone'}
+        {mine ? 'Turn all the noises off' : view.speaker ? 'Do the announcer on my phone' : 'Turn them on'}
       </button>
+      {!mine && view.speaker !== null && (
+        <button type="button" onClick={() => act({ t: 'quiet', on: !quiet })}>
+          {quiet ? 'Let my orc talk' : 'Keep my phone quiet'}
+        </button>
+      )}
     </section>
   );
 }

@@ -117,7 +117,7 @@ function Room({ code, leave }: { code: string; leave: () => void }) {
     void scrollTo(0, 0);
   }, [place]);
 
-  useScore(view);
+  useScore(view, line.at === 'in' ? line.skew : 0);
   // Any phone can be caught, so they've all got the goose ready.
   const dealt = view !== null && view.phase !== 'lobby';
   useEffect(() => {
@@ -162,7 +162,10 @@ function Room({ code, leave }: { code: string; leave: () => void }) {
       {playing && <Tally view={line.view} />}
       <Screen view={line.view} skew={line.skew} act={act} />
       {playing && line.view.you && <Bar view={line.view} act={act} />}
-      <Caught view={line.view} onMe={() => (honk(), buzz([200, 80, 300]))} />
+      <Caught view={line.view} onMe={() => {
+          if (!line.view.players.some((p) => p.id === line.view.me && p.quiet)) honk();
+          buzz([200, 80, 300]);
+        }} />
       <div className="refused" role="alert">
         {refused && <p>{refused}</p>}
       </div>
