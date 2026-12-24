@@ -12,6 +12,7 @@ import { buildStable, type YourStable } from './backing.ts';
 import { jsonb, type Sql, type Tx } from './db.ts';
 import type { NarrationDeps } from './narration/drain.ts';
 import { queueHeraldJob, runHeraldJob } from './narration/herald-job.ts';
+import type { Exclusive } from './tick.ts';
 
 /** Edition rules (D51, data-model §4.1). */
 export const HERALD = {
@@ -107,6 +108,11 @@ export interface OpenEditionDeps {
   narration?: Pick<NarrationDeps, 'fetch' | 'providers' | 'timeoutMs'>;
   /** Keeps a Herald job alive after the response (`EdgeRuntime.waitUntil`). */
   waitUntil?: (work: Promise<unknown>) => void;
+  /**
+   * Printing the edition runs under this, so no tick commits Facts inside the window it closes. The wait
+   * for the model doesn't (#79).
+   */
+  exclusive?: Exclusive;
   /** Overrides `HERALD.waitMs` (tests). */
   heraldWaitMs?: number;
 }
@@ -142,7 +148,8 @@ export async function openEdition(
   deps: OpenEditionDeps,
   input: { userId: string; worldId: string },
 ): Promise<OpenEditionResult> {
-  const { result, heraldJob } = await printEdition(deps, input);
+  const print = () => printEdition(deps, input);
+  const { result, heraldJob } = await (deps.exclusive ? deps.exclusive(print) : print());
   if (heraldJob === null || !deps.narration) return result;
 
   // At most one model call, after the templated edition has committed. Wait for it a while; past that,

@@ -96,13 +96,15 @@ export function Stable({ worldId }: { worldId: string }) {
   };
   return (
     <section className="stable">
-      <h2>Your Stable</h2>
+      <header className="sect">
+        <h2>Your Stable</h2>
+        <p>
+          <strong>{data.gold}</strong> gold
+        </p>
+      </header>
       <HintLine worldId={worldId} hint="stable" />
-      <p className="gold">
-        <strong>{data.gold}</strong> gold{' '}
-        <span className="quiet">
-          (banks up to {BACKING.goldCap}; {BACKING.stipend} more at midnight)
-        </span>
+      <p className="gold quiet">
+        You get {BACKING.stipend} more at midnight, and can bank up to {BACKING.goldCap}.
       </p>
       <HintLine worldId={worldId} hint="backing" />
       <BackForm worldId={worldId} data={data} label={label} onDone={reload} />
@@ -184,27 +186,39 @@ function BackForm({ worldId, data, label, onDone }: { worldId: string; data: Loa
 
   return (
     <form onSubmit={submit} className="back-form">
-      <label>
-        Back a Captain
-        <select value={captainId} onChange={(e) => setCaptainId(e.target.value)} required>
-          <option value="">Pick a Captain</option>
-          {pickable.map((c) => (
-            <option key={c.id} value={c.id}>
-              {label(c.id)}
-              {c.roster === 'dead' ? ' (dead: held till he returns)' : ''}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Gold
-        <input type="number" min={1} max={Math.max(1, data.gold)} step={1} value={amount} onChange={(e) => setAmount(Number(e.target.value))} />
-      </label>
-      <button disabled={!ready || state === 'sending'}>{data.gold > 0 ? 'Back him' : 'No gold left'}</button>
+      <div className="pair">
+        <label>
+          Back a Captain
+          <select value={captainId} onChange={(e) => setCaptainId(e.target.value)} required>
+            <option value="">Pick a Captain</option>
+            {pickable.map((c) => (
+              <option key={c.id} value={c.id}>
+                {label(c.id)}
+                {c.roster === 'dead' ? ' (dead: held till he returns)' : ''}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Gold
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={Math.max(1, data.gold)}
+            step={1}
+            value={amount}
+            onChange={(e) => setAmount(Number(e.target.value))}
+          />
+        </label>
+      </div>
+      <button className="main" disabled={!ready || state === 'sending'}>
+        {data.gold > 0 ? 'Back him' : 'No gold left'}
+      </button>
       <p className="quiet">
         Each win pays {BACKING.winPct}% of your Stake, each point of Infamy {BACKING.infamyPct}%. Idiots pay best.
       </p>
-      {typeof state === 'object' && 'sent' in state && <p className="quiet">{state.sent}</p>}
+      {typeof state === 'object' && 'sent' in state && <p role="status">{state.sent}</p>}
       {typeof state === 'object' && 'error' in state && <p className="error">{state.error}</p>}
     </form>
   );
@@ -233,10 +247,12 @@ function StakeRow(props: {
   }
   return (
     <li>
-      {props.label}: <strong>{props.amount}</strong> gold
-      {props.held && <span className="quiet"> · held (he's dead; it resumes when he returns)</span>}
+      <span>
+        {props.label}: <strong>{props.amount}</strong> gold
+      </span>
+      {props.held && <span className="quiet">held (he's dead; it resumes when he returns)</span>}
       {props.withdrawing ? (
-        <span className="quiet"> · withdrawing at the next tick</span>
+        <span className="quiet">withdrawing at the next tick</span>
       ) : (
         <button className="link" onClick={() => void withdraw()}>
           Withdraw (half back)

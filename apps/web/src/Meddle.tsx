@@ -7,7 +7,7 @@ import { reasonText } from './invite-link.ts';
 import { db } from './db.ts';
 import { isLoaded, useWorldLoad } from './world-load.ts';
 
-// The Rumour composer (#28): pick who supposedly said it, who it's about, one of the 5 Claims and a
+// The Rumour composer (#28), written as a letter to the editor whose blanks are the picks (#82): pick who supposedly said it, who it's about, one of the 5 Claims and a
 // subject from the target's own Traits, Fears or Trophies, plus optional words of your own. Submitting
 // debits a Meddle at once (submit_intent), so the count is always honest. The Meddle stays secret
 // until it lands; the tick refunds it if the sim rejects it.
@@ -18,6 +18,7 @@ import { isLoaded, useWorldLoad } from './world-load.ts';
 
 const POLL_MS = 15_000;
 const MAX_FREE_TEXT = 200;
+const SUBJECT_GROUP = { trait: 'His Traits', fear: 'His Fears', trophy: 'His Trophies' } as const;
 
 export function Meddle({
   worldId,
@@ -58,11 +59,9 @@ export function Meddle({
         }}
       />
       {guided ? (
-        <p className="quiet">
-          <button className="link" onClick={onSkipGuide}>
-            Set a Dare instead
-          </button>
-        </p>
+        <button className="link" onClick={onSkipGuide}>
+          Set a Dare instead
+        </button>
       ) : (
         <DarePicker worldId={worldId} data={data} onSubmitted={submitted} />
       )}
@@ -135,27 +134,28 @@ function RumourComposer({
 
   return (
     <section>
-      <h2>{guided ? 'Plant your first Rumour' : 'Plant a Rumour'}</h2>
+      <header className="sect">
+        <h2>{guided ? 'Plant your first Rumour' : 'Plant a Rumour'}</h2>
+        <p>
+          <strong>{data.meddlesLeft}</strong> {data.meddlesLeft === 1 ? 'Meddle' : 'Meddles'} left
+          {data.pending > 0 && <span className="quiet pending">{data.pending} on the way</span>}
+        </p>
+      </header>
       {guided && <p className="hint">We've picked a juicy one for you. Change anything you like, then plant it.</p>}
-      <p className="meddles-left">
-        <strong>{data.meddlesLeft}</strong> {data.meddlesLeft === 1 ? 'Meddle' : 'Meddles'} left
-        {data.pending > 0 && <span className="quiet"> · {data.pending} on the way</span>}
-      </p>
-      <form onSubmit={submit} className="composer">
-        <label>
-          Who supposedly said it
-          <select value={source} onChange={(e) => setSource(e.target.value)} required>
+      <form onSubmit={submit} className="letter-form">
+        <p className="letter">
+          Sir, I hear{' '}
+          <select aria-label="Who supposedly said it" value={source} onChange={(e) => setSource(e.target.value)} required>
             <option value="">Pick a Captain</option>
             {active.map((c) => (
               <option key={c.id} value={c.id} disabled={c.id === target}>
                 {label(c.id)}
               </option>
             ))}
-          </select>
-        </label>
-        <label>
-          Who it's about
+          </select>{' '}
+          has been talking about{' '}
           <select
+            aria-label="Who it's about"
             value={target}
             onChange={(e) => {
               setTarget(e.target.value);
@@ -170,33 +170,54 @@ function RumourComposer({
               </option>
             ))}
           </select>
-        </label>
-        <fieldset className="claims">
-          <legend>The Claim</legend>
-          {CLAIMS.map((c) => (
-            <label key={c}>
-              <input type="radio" name="claim" value={c} checked={claim === c} onChange={() => setClaim(c)} />
-              {content.banks.claims[c].label}
-            </label>
-          ))}
-        </fieldset>
-        <label>
-          About his…
-          <select value={subject ? `${subject.from}:${subject.key}` : ''} onChange={(e) => setSubjectKey(e.target.value)} disabled={!targetRow}>
-            {subjects.map((s) => (
-              <option key={`${s.from}:${s.key}`} value={`${s.from}:${s.key}`}>
-                {subjectText(content, s)} ({s.from === 'trait' ? `Trait: ${s.key}` : s.from === 'fear' ? `Fear: ${s.key}` : 'Trophy'})
+          . It was{' '}
+          <select aria-label="The Claim" value={claim} onChange={(e) => setClaim(e.target.value as Claim)}>
+            {CLAIMS.map((c) => (
+              <option key={c} value={c}>
+                {content.banks.claims[c].label.replace(/^An? /, (article) => article.toLowerCase())}
               </option>
             ))}
+          </select>{' '}
+          and it concerned his{' '}
+          <select aria-label="About his" value={subject ? `${subject.from}:${subject.key}` : ''} onChange={(e) => setSubjectKey(e.target.value)} disabled={!targetRow}>
+            {!targetRow && <option value="">…</option>}
+            {(['trait', 'fear', 'trophy'] as const).map((from) => {
+              const some = subjects.filter((s) => s.from === from);
+              return (
+                some.length > 0 && (
+                  <optgroup key={from} label={SUBJECT_GROUP[from]}>
+                    {some.map((s) => (
+                      <option key={s.key} value={`${s.from}:${s.key}`}>
+                        {subjectText(content, s)}
+                      </option>
+                    ))}
+                  </optgroup>
+                )
+              );
+            })}
           </select>
+          .
+        </p>
+        <label className="letter">
+          P.S.
+          <input
+            aria-label="In your own words (optional)"
+            maxLength={MAX_FREE_TEXT}
+            value={freeText}
+            onChange={(e) => setFreeText(e.target.value)}
+            placeholder="his helmet is a bucket"
+          />
         </label>
-        <label>
-          In your own words (optional)
-          <input maxLength={MAX_FREE_TEXT} value={freeText} onChange={(e) => setFreeText(e.target.value)} placeholder="his helmet is a bucket" />
-        </label>
-        {preview && <p className="preview">“{preview}”</p>}
-        <button disabled={!ready || state === 'sending'}>{data.meddlesLeft > 0 ? 'Plant it (1 Meddle)' : 'No Meddles left today'}</button>
-        {typeof state === 'object' && 'sent' in state && <p className="quiet">{state.sent}</p>}
+        <p className="signed">Yours, name withheld</p>
+        {preview && (
+          <p className="preview">
+            <span className="quiet">What will go round the fortress</span>“{preview}”
+          </p>
+        )}
+        <button className="main" disabled={!ready || state === 'sending'}>
+          {data.meddlesLeft > 0 ? 'Plant it (1 Meddle)' : 'No Meddles left today'}
+        </button>
+        {typeof state === 'object' && 'sent' in state && <p role="status">{state.sent}</p>}
         {typeof state === 'object' && 'error' in state && <p className="error">{state.error}</p>}
       </form>
     </section>

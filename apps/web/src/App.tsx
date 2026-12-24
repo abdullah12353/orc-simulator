@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Captains } from './Captains.tsx';
 import { loadKrugIntroduction, useFirstOpen } from './first-open-data.ts';
 import { GutterNotice } from './GutterNotice.tsx';
@@ -12,14 +12,15 @@ import { Meddle } from './Meddle.tsx';
 import { Stable } from './Stable.tsx';
 import { auth, currentSession, db } from './db.ts';
 import { clearPendingInvite, pendingInvite } from './invite-link.ts';
+import { FrontPage } from './FrontPage.tsx';
 import { InvitePanel, JoinWorld } from './Invites.tsx';
 import { storyLink, withoutStoryLink } from './push-link.ts';
 import { InstallPrompt, PushOptIn } from './PushOptIn.tsx';
 import { StoryView } from './StoryView.tsx';
 import { worldJob } from './worker.ts';
 
-// Tracer-bullet screens (#24): magic-link sign-in (Neon Auth, #69), create a world, and a bare list of the
-// world's Fact lines, newest first. Opening a world connects its live socket first and waits for `ready`
+// The Paper (#82): magic-link sign-in (Neon Auth, #69), founding a world, and an open world's five sections
+// (News, Letters, Stable, Orcs, Shame), with the bare list of its Fact lines, newest first, one tap from News. Opening a world connects its live socket first and waits for `ready`
 // (#53); live nudges (#31, #68) refetch the lines and play new Clashes and notable events on the live stage.
 
 type Session = NonNullable<Awaited<ReturnType<typeof currentSession>>>;
@@ -69,22 +70,23 @@ function SignIn({ invite }: { invite: string | null }) {
   }
 
   return (
-    <main className="page">
-      <h1>ORC NONSENSE</h1>
+    <FrontPage>
       {invite && state !== 'sent' && <p>You've been invited to a fortress. Sign in with your email to join.</p>}
       {state === 'sent' ? (
-        <p>Check your email for the magic link.</p>
+        <p role="status">Check your email for the magic link.</p>
       ) : (
         <form onSubmit={submit}>
           <label>
             Email
-            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           </label>
-          <button disabled={state === 'sending'}>Send me a magic link</button>
+          <button className="main" disabled={state === 'sending'}>
+            Send me a magic link
+          </button>
           {typeof state === 'object' && <p className="error">{state.error}</p>}
         </form>
       )}
-    </main>
+    </FrontPage>
   );
 }
 
@@ -111,55 +113,64 @@ function Worlds({ initial, onSignedOut }: { initial?: string; onSignedOut: () =>
   }, []);
 
   if (worlds === null) return <main className="page">…</main>;
+  const signOut = (
+    <footer className="colophon">
+      <span>ORC NONSENSE</span>
+      <button className="link" onClick={() => void auth.signOut().then(onSignedOut)}>
+        Sign out
+      </button>
+    </footer>
+  );
+  if (!selected) {
+    return (
+      <FrontPage>
+        <CreateWorld onCreated={(id) => void load().then(() => setSelected(id))} />
+        <InstallPrompt />
+        {signOut}
+      </FrontPage>
+    );
+  }
+  const title =
+    worlds.length > 1 ? (
+      <select aria-label="Your fortresses" value={selected} onChange={(e) => setSelected(e.target.value)}>
+        {worlds.map((w) => (
+          <option key={w.id} value={w.id}>
+            {w.name}
+          </option>
+        ))}
+      </select>
+    ) : (
+      <h1>{worlds[0]?.name}</h1>
+    );
   return (
     <main className="page">
-      <header className="bar">
-        <h1>ORC NONSENSE</h1>
-        <button className="link" onClick={() => void auth.signOut().then(onSignedOut)}>
-          Sign out
-        </button>
-      </header>
-      {worlds.length > 1 && (
-        <select value={selected ?? ''} onChange={(e) => setSelected(e.target.value)}>
-          {worlds.map((w) => (
-            <option key={w.id} value={w.id}>
-              {w.name}
-            </option>
-          ))}
-        </select>
-      )}
       {/* Keyed by world: nothing of one world's state (first open, Herald, Hall picks) leaks into the next. */}
-      {selected ? (
-        <OpenWorld key={selected} worldId={selected} />
-      ) : (
-        <>
-          <InstallPrompt />
-          <CreateWorld onCreated={(id) => void load().then(() => setSelected(id))} />
-        </>
-      )}
+      <OpenWorld key={selected} worldId={selected} title={title} />
+      {signOut}
     </main>
   );
 }
 
 /** A world's screens, once its live socket says `ready` (or after 4 s, marked possibly stale: #53). */
-function OpenWorld({ worldId }: { worldId: string }) {
+function OpenWorld({ worldId, title }: { worldId: string; title: ReactNode }) {
   const { view, gutterClosed } = useWorldOpen(worldId);
   return (
     <>
+      <header className="top">
+        {title}
+        {view !== 'waiting' && <InvitePanel worldId={worldId} />}
+      </header>
       <GutterNotice closed={gutterClosed} />
-      <InstallPrompt />
       {view === 'waiting' ? (
         <p className="quiet">Reaching the fortress…</p>
       ) : (
         <>
           {/* Under a closed gutter the banner already says nothing moves. */}
           {view === 'stale' && !gutterClosed && (
-            <p className="stale" role="status">
+            <p className="notice faint" role="status">
               This may be out of date. <span className="quiet">The fortress isn't answering yet; still trying.</span>
             </p>
           )}
-          <PushOptIn worldId={worldId} />
-          <InvitePanel worldId={worldId} />
           <WorldTabs worldId={worldId} />
         </>
       )}
@@ -167,8 +178,24 @@ function OpenWorld({ worldId }: { worldId: string }) {
   );
 }
 
+type Tab = 'herald' | 'meddle' | 'stable' | 'captains' | 'hall' | 'facts';
+
+/** The paper's five sections. "Everything, as it happened" (`facts`) is reached from News. */
+const SECTIONS: { tab: Tab; label: string }[] = [
+  { tab: 'herald', label: 'News' },
+  { tab: 'meddle', label: 'Letters' },
+  { tab: 'stable', label: 'Stable' },
+  { tab: 'captains', label: 'Orcs' },
+  { tab: 'hall', label: 'Shame' },
+];
+
 function WorldTabs({ worldId }: { worldId: string }) {
-  const [tab, setTab] = useState<'herald' | 'meddle' | 'stable' | 'captains' | 'hall' | 'facts'>('herald');
+  const [tab, showTab] = useState<Tab>('herald');
+  // A section opens at its top, wherever the last one was scrolled to.
+  const setTab = (next: Tab) => {
+    showTab(next);
+    window.scrollTo(0, 0);
+  };
   const [story, setStory] = useState<number | null>(pushLink?.worldId === worldId ? pushLink.storyNo : null);
   // First open (#43, D58): Krúg's Introduction, then the edition, then the guided first Rumour. Never again,
   // but a first open cut short (the app closed) resumes where it stopped.
@@ -178,9 +205,10 @@ function WorldTabs({ worldId }: { worldId: string }) {
   return (
     <>
       {(step === 'edition' || (step === 'rumour' && tab !== 'meddle')) && (
-        <p className="first-open">
-          {step === 'edition' ? "That's the news. Now make some." : 'Your first Rumour is waiting.'}{' '}
+        <p className="notice first-open">
+          {step === 'edition' ? "That's the news. Now make some." : 'Your first Rumour is waiting.'}
           <button
+            className="main"
             onClick={() => {
               if (step === 'edition') finish('edition');
               setTab('meddle');
@@ -201,31 +229,34 @@ function WorldTabs({ worldId }: { worldId: string }) {
           }}
         />
       )}
-      <nav className="tabs">
-        <button className={tab === 'herald' ? 'on' : ''} onClick={() => setTab('herald')}>
-          The Herald
-        </button>
-        <button className={tab === 'meddle' ? 'on' : ''} onClick={() => setTab('meddle')}>
-          Meddle
-        </button>
-        <button className={tab === 'stable' ? 'on' : ''} onClick={() => setTab('stable')}>
-          Stable
-        </button>
-        <button className={tab === 'captains' ? 'on' : ''} onClick={() => setTab('captains')}>
-          Captains
-        </button>
-        <button className={tab === 'hall' ? 'on' : ''} onClick={() => setTab('hall')}>
-          Hall of Shame
-        </button>
-        <button className={tab === 'facts' ? 'on' : ''} onClick={() => setTab('facts')}>
-          What happened
-        </button>
+      <nav className="sections" aria-label="Sections">
+        {SECTIONS.map((s) => {
+          const on = tab === s.tab || (s.tab === 'herald' && tab === 'facts');
+          return (
+            <button key={s.tab} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined} onClick={() => setTab(s.tab)}>
+              {s.label}
+            </button>
+          );
+        })}
       </nav>
-      {tab === 'herald' && story === null && <Herald worldId={worldId} />}
+      {tab === 'herald' && story === null && (
+        <>
+          <Herald worldId={worldId} />
+          <button className="link" onClick={() => setTab('facts')}>
+            Everything, as it happened
+          </button>
+          <InstallPrompt />
+        </>
+      )}
       {tab === 'meddle' && (
         <Meddle worldId={worldId} guided={step === 'rumour'} onSent={() => finish('rumour')} onSkipGuide={() => finish('rumour')} />
       )}
-      {tab === 'stable' && <Stable worldId={worldId} />}
+      {tab === 'stable' && (
+        <>
+          <Stable worldId={worldId} />
+          <PushOptIn worldId={worldId} />
+        </>
+      )}
       {tab === 'captains' && <Captains worldId={worldId} />}
       {tab === 'hall' && <Hall worldId={worldId} />}
       {tab === 'facts' && <FactLines worldId={worldId} />}
@@ -277,7 +308,9 @@ function CreateWorld({ onCreated }: { onCreated: (worldId: string) => void }) {
         Your name in the Herald
         <input required maxLength={40} value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
       </label>
-      <button disabled={busy}>Create world</button>
+      <button className="main" disabled={busy}>
+        Create world
+      </button>
       {error && <p className="error">{error}</p>}
     </form>
   );
@@ -313,15 +346,20 @@ function FactLines({ worldId }: { worldId: string }) {
     };
   }, [worldId, version]);
 
-  if (facts.length === 0) return <p className="quiet">Nothing has happened yet. Give it a few ticks.</p>;
   return (
-    <ol className="facts">
-      {facts.map((f) => (
-        <li key={f.no}>
-          <time dateTime={f.at}>{new Date(f.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</time>
-          <span>{f.line}</span>
-        </li>
-      ))}
-    </ol>
+    <section>
+      <header className="sect">
+        <h2>Everything, as it happened</h2>
+      </header>
+      {facts.length === 0 && <p className="quiet">Nothing has happened yet. Give it a few ticks.</p>}
+      <ol className="facts">
+        {facts.map((f) => (
+          <li key={f.no}>
+            <time dateTime={f.at}>{new Date(f.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</time>
+            <span>{f.line}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }

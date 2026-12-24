@@ -25,6 +25,7 @@ export { INFAMY_WINDOW_DAYS } from './context.ts';
 export {
   buildClipping,
   pullQuote,
+  storyCaptains,
   type ClippingFace,
   type ClippingInput,
   type ClippingPortrait,

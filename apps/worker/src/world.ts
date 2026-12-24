@@ -22,6 +22,7 @@ import {
   vapidFromEnv,
   WATCH,
   worldTick,
+  type Exclusive,
   type LiveHint,
   type LiveMessage,
   type Sql,
@@ -58,7 +59,10 @@ interface Attachment {
 }
 
 export class World extends DurableObject<Env> {
-  /** One tick-ish job at a time (alarm, open, open-edition), so two never race for the world's row lock. */
+  /**
+   * One world-stepping job at a time (alarm, open, open-edition), so two never race for the world's row
+   * lock. Model calls run outside it, so an open never waits behind narration (#79).
+   */
   private chain: Promise<unknown> = Promise.resolve();
   /** Live hints from committed work, oldest first. Each went to `ctx.getWebSockets()` as it came. */
   readonly hints: LiveHint[] = [];
@@ -104,8 +108,8 @@ export class World extends DurableObject<Env> {
       case 'open':
         return this.serial(() => this.withSql((sql) => handleOpenWorld(req, { ...this.deps(sql), getUserId, worldId })));
       case 'open-edition':
-        return this.serial(() =>
-          this.withSql((sql, waitUntil) => handleOpenEdition(req, { ...this.deps(sql), getUserId, worldId, waitUntil })),
+        return this.withSql((sql, waitUntil) =>
+          handleOpenEdition(req, { ...this.deps(sql), getUserId, worldId, waitUntil, exclusive: this.serial }),
         );
       case 'create-clipping':
         return this.withSql((sql) => handleCreateClipping(req, { ...this.deps(sql), getUserId, worldId }));
@@ -148,13 +152,11 @@ export class World extends DurableObject<Env> {
     const drain = stored.get('drain') === true;
     if (!watched && stored.get('pending') !== true) return;
 
-    const report = await this.serial(() =>
-      this.withSql(async (sql) => {
-        await this.closeRemoved(sql, worldId);
-        // Each hint goes to the sockets as soon as its work has committed, not after the whole run.
-        return worldTick(this.deps(sql), worldId, { watched, drain, onHint: (hint) => this.keep([hint]) });
-      }),
-    );
+    const report = await this.withSql(async (sql) => {
+      await this.closeRemoved(sql, worldId);
+      // Each hint goes to the sockets as soon as its work has committed, not after the whole run.
+      return worldTick(this.deps(sql), worldId, { watched, drain, onHint: (hint) => this.keep([hint]), exclusive: this.serial });
+    });
     await this.ctx.storage.delete(['pending', 'drain']);
     const steps = report.catchUp.outcomes.filter((o) => o.status === 'stepped').length;
     const tickSeq = report.live?.status === 'stepped' ? report.live.tickSeq : report.catchUp.tickSeq;
@@ -297,11 +299,11 @@ export class World extends DurableObject<Env> {
 
   // ---- plumbing ----
 
-  private serial<T>(job: () => Promise<T>): Promise<T> {
+  private readonly serial: Exclusive = (job) => {
     const run = this.chain.then(job, job);
     this.chain = run.catch(() => {});
     return run;
-  }
+  };
 
   /**
    * One Postgres connection for one job, closed after it (#65: `sql.end` lets the DO hibernate). Work the

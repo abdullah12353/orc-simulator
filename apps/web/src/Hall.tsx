@@ -395,10 +395,12 @@ export function Hall({ worldId }: { worldId: string }) {
         </OnStage>
       )}
       {clipping && <ClippingCard snapshot={clipping.snapshot} reader={reader} clippedBy={clipping.clippedBy} onClose={() => setClipping(null)} />}
-      <h2>The Hall of Shame</h2>
-      <nav className="tabs hall-views">
+      <header className="sect">
+        <h2>The Hall of Shame</h2>
+      </header>
+      <nav className="hall-views" aria-label="The Hall">
         {VIEWS.map((v) => (
-          <button key={v.id} className={view === v.id ? 'on' : ''} onClick={() => setView(v.id)}>
+          <button key={v.id} className={view === v.id ? 'on' : ''} aria-current={view === v.id ? 'page' : undefined} onClick={() => setView(v.id)}>
             {v.label}
           </button>
         ))}

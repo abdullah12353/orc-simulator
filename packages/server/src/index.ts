@@ -1,6 +1,6 @@
 export { connect, type Sql, type Tx } from './db.ts';
 export { insertFacts, loadCauses } from './commit.ts';
-export { tickWorld, CADENCE, type BackdatedStep, type TickDeps, type TickOutcome, type CommitStep } from './tick.ts';
+export { tickWorld, CADENCE, type BackdatedStep, type Exclusive, type TickDeps, type TickOutcome, type CommitStep } from './tick.ts';
 export {
   catchUp,
   worldTick,

@@ -113,9 +113,11 @@ export function Captains({ worldId }: { worldId: string }) {
 
   return (
     <section>
-      <h2>The active twelve</h2>
+      <header className="sect">
+        <h2>The active twelve</h2>
+      </header>
       {warlord && (
-        <p className="quiet">
+        <p>
           Ruling the fortress: <strong>{aliasOf(warlord.id, warlord.alias_idx) ?? displayName(captainName(warlord.id), warlord.epithet)}</strong>
         </p>
       )}
@@ -183,58 +185,40 @@ function CaptainCard({
   const alias = aliasOf(captain.id, captain.alias_idx);
   return (
     <li className={`captain ${captain.roster}${warlord ? ' warlord' : ''}`}>
-      <Portrait face={faceAt(captain.id, face)} name={alias ?? name} />
+      <span className="newsprint">
+        <Portrait face={faceAt(captain.id, face)} name={alias ?? name} />
+      </span>
       <div>
-        <h3>
-          {alias ?? displayName(name, captain.epithet)}
-          {warlord && <span className="badge">Warlord</span>}
-          {captain.legendary_fact !== null && <span className="badge legendary">Legendary</span>}
-        </h3>
-        {alias && <p className="quiet">(really {displayName(name, captain.epithet)}, in disguise)</p>}
-        {card && (
-          <p className="quiet">
-            {ACCENT_LABELS[card.accent]} · says it “{card.sayAs}” · “{card.catchphrase}”
+        <h3>{alias ?? displayName(name, captain.epithet)}</h3>
+        {(warlord || captain.legendary_fact !== null) && (
+          <p>
+            {warlord && <span className="badge">Warlord</span>}
+            {captain.legendary_fact !== null && <span className="badge legendary">Legendary</span>}
           </p>
         )}
-        <dl>
-          <dt>Traits</dt>
-          <dd>{captain.traits.join(', ')}</dd>
-          <dt>Fears</dt>
-          <dd>{fears.join(', ') || '—'}</dd>
-          <dt>Power</dt>
-          <dd>{captain.power}</dd>
-          <dt>Infamy</dt>
-          <dd>
-            {week} this week · {captain.infamy} lifetime
-          </dd>
-          <dt>Status</dt>
-          <dd>{warlord ? 'Warlord' : statusText(captain)}</dd>
-          <dt>Humiliations</dt>
-          <dd>
-            {humiliations.length === 0 ? (
-              '—'
-            ) : (
-              <ul className="trophies">
-                {humiliations.map((h, i) => (
-                  <li key={i}>{h}</li>
-                ))}
-              </ul>
-            )}
-          </dd>
-          <dt>Trophies</dt>
-          <dd>
-            {trophies.length === 0 ? (
-              '—'
-            ) : (
-              <ul className="trophies">
-                {trophies.slice(0, SHOWN_TROPHIES).map((t, i) => (
-                  <li key={i}>{t}</li>
-                ))}
-                {trophies.length > SHOWN_TROPHIES && <li>+{trophies.length - SHOWN_TROPHIES} more</li>}
-              </ul>
-            )}
-          </dd>
-        </dl>
+        {alias && <p className="quiet">Really {displayName(name, captain.epithet)}, in disguise.</p>}
+        <p>
+          {captain.traits.join(', ')}.{fears.length > 0 && ` Fears: ${fears.join(', ')}.`}
+        </p>
+        <p>
+          Power {captain.power}. Infamy {week} this week, {captain.infamy} lifetime.
+        </p>
+        {captain.roster !== 'active' && <p>{statusText(captain)}.</p>}
+        {humiliations.length > 0 && <p>Humiliations: {humiliations.join(', ')}.</p>}
+        {trophies.length > 0 && (
+          <p>
+            Trophies: {trophies.slice(0, SHOWN_TROPHIES).join(', ')}
+            {trophies.length > SHOWN_TROPHIES && ` and ${trophies.length - SHOWN_TROPHIES} more`}.
+          </p>
+        )}
+        {card && (
+          <p>
+            <em>“{card.catchphrase}”</em>{' '}
+            <span className="quiet">
+              {ACCENT_LABELS[card.accent]}. Say it “{card.sayAs}”.
+            </span>
+          </p>
+        )}
       </div>
     </li>
   );

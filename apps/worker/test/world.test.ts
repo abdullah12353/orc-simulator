@@ -178,3 +178,81 @@ test('the world is watched while a socket is open and for 2 min after the last o
   assert.equal(state.alarm(), null, 'a catch-up arms nothing');
   assert.deepEqual(await lastTick(worldId), last, 'inside 5 min of the last tick, the catch-up has nothing to do');
 });
+
+/** Workers AI, stuck until `release`: every call waits, then answers something narration can't use. */
+function stuckAI() {
+  let release!: () => void;
+  const released = new Promise<void>((resolve) => (release = resolve));
+  let calls = 0;
+  const waiting: { n: number; resolve: () => void }[] = [];
+  return {
+    AI: {
+      async run() {
+        calls++;
+        for (const w of waiting) if (calls >= w.n) w.resolve();
+        await released;
+        return { response: 'no' };
+      },
+    },
+    release,
+    /** Resolves once `n` calls have been made. */
+    called: (n: number) => (calls >= n ? Promise.resolve() : new Promise<void>((resolve) => waiting.push({ n, resolve }))),
+  };
+}
+
+/** `work`, or a failure after 3 s: under the 4 s a screen waits for `ready`, and Herald's 8 s for the model. */
+async function soon<T>(work: Promise<T>, what: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  const late = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error(`${what} waited behind a model call`)), 3_000)));
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
+test("nobody's open waits behind a model call: not day zero's drain, nor another Player's Herald (#79)", async () => {
+  const { worldId, userId } = await worldAgo(0);
+  const friend = await join(userId, worldId);
+  const { w, state, env } = worldDO();
+  const ai = stuckAI();
+  Object.assign(env, { AI: ai.AI });
+  // As create-world leaves it: day zero's Clash jobs are queued, and the alarm is asked to drain them.
+  await state.storage.put({ worldId, pending: true, drain: true });
+  const alarm = w.alarm();
+  try {
+    await soon(ai.called(1), 'the drain');
+
+    const mine = await soon(open(w, worldId, userId), 'the socket');
+    await soon(state.settled(), 'ready');
+    assert.equal((mine.messages()[0] as { type: string }).type, 'ready');
+
+    // The creator's first edition gets as far as its own model call, and that holds up nobody else either.
+    const edition = w.fetch(
+      new Request(`https://world/${worldId}/open-edition`, { method: 'POST', headers: { [USER_HEADER]: userId }, body: '{}' }),
+    );
+    await soon(ai.called(2), 'open-edition');
+    const theirs = await soon(open(w, worldId, friend), "the friend's socket");
+    await soon(state.settled(), "the friend's ready");
+    assert.equal((theirs.messages()[0] as { type: string }).type, 'ready');
+
+    ai.release();
+    const res = await edition;
+    assert.equal(res.status, 200);
+    assert.equal(((await res.json()) as { edition: { no: number } }).edition.no, 1);
+  } finally {
+    ai.release();
+    await alarm;
+  }
+  assert.equal(state.data.has('drain'), false, 'the drain finished');
+});
+
+test('jobs that step the world still take turns: opens and the alarm at once all see one full catch-up', async () => {
+  const { worldId, userId } = await worldAgo(12); // two missed 5-minute steps
+  const { w, state } = worldDO();
+  await state.storage.put({ worldId, pending: true });
+  const [, a, b] = await Promise.all([w.alarm(), open(w, worldId, userId), open(w, worldId, userId)]);
+  await state.settled();
+  for (const socket of [a, b]) {
+    const ready = socket.messages().find((m) => (m as { type: string }).type === 'ready') as { tick_seq: number };
+    assert.ok(ready.tick_seq >= AFTER_DAY_ZERO + 2, 'nobody ran into a busy world and read it half caught up');
+  }
+  const seqs = (await db()`select seq::int from ticks where world_id = ${worldId} and seq > ${AFTER_DAY_ZERO} order by seq`).map((r) => r.seq);
+  assert.deepEqual(seqs, seqs.map((_, i) => AFTER_DAY_ZERO + 1 + i), 'no step ran twice');
+});
