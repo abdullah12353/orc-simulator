@@ -91,9 +91,9 @@ function anthem(at) {
   // Then Skagrot takes over. His first word lands on the beat.
   const sings = beat(6) - 0.1;
   add('skagrot', decode(join(HERE, 'lines', 'skagrot-anthem.mp3'), `loudnorm=I=-13:TP=-1.5,aresample=${RATE}`), sings);
-  choir.push(['skagrot', sings + 0.1, sings + 2.4]);
-  caption('skagrot', [['God', 0.1], ['save', 0.6], ['the', 1.04], ['moooooat!', 1.44]].map(([word, t]) => ({ word, at: sings + t })), [4], sings + 2.7);
-  return sings + 2.7;
+  choir.push(['skagrot', sings + 0.1, sings + 2.05]);
+  caption('skagrot', [['God', 0.1], ['save', 0.64], ['the', 1.04], ['moooooat!', 1.28]].map(([word, t]) => ({ word, at: sings + t })), [4], sings + 2.46);
+  return sings + 2.46;
 }
 
 // ---- in order

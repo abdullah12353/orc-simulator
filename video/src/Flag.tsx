@@ -114,7 +114,7 @@ export function Flag() {
         const sings = cue('skagrot');
         const up = pop(t, sings - 0.1, 0.35) - between(t, tear + 0.1, tear + 0.5, 0, 1.2, Easing.in(Easing.quad));
         // He leans into the long one.
-        const big = 1 + heaving('skagrot', t) * 0.05 + between(t, sings + 1.4, sings + 1.6) * 0.14;
+        const big = 1 + heaving('skagrot', t) * 0.05 + between(t, sings + 1.24, sings + 1.44) * 0.14;
         return (
           <Box x={140} y={H - up * 440} w={440} h={460}>
             <Img src={staticFile('skagrot.webp')} style={{ width: 440, transformOrigin: '50% 100%', scale: String(big), rotate: `${Math.sin(t * 9) * 3}deg` }} />
