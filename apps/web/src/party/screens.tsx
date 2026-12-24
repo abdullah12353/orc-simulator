@@ -5,6 +5,7 @@ import { bareFace, Portrait } from '../Portrait.tsx';
 import { buzz, honk } from './sound.ts';
 import { Laws, listed, MySecret, nameOf, Noises, orcOf, Secret, type Act } from './furniture.tsx';
 import { moatMs } from './score.ts';
+import { Tutorial } from './Tutorial.tsx';
 
 // One screen for each phase of the party (#83). The game happens in the room: a phone says who should be
 // talking, holds what only its owner may see, and otherwise gets out of the way.
@@ -137,6 +138,7 @@ function Lobby({ view, act }: Props) {
           </li>
         ))}
       </ul>
+      <Tutorial view={view} act={act} className="watch" label="Never played? Watch this (1 minute)" />
       {isHost ? (
         <>
           <Length view={view} act={act} />
