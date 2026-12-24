@@ -52,14 +52,14 @@ function add(name, sound, at, loud = 1, { from = 0, to = Infinity, fade = 0.02 }
   return at + n / RATE;
 }
 
-// ---- the national anthem, burped, then screamed
+// ---- the national anthem, burped, then bawled
 
 const BEAT = 0.4;
 const SEMITONE = 2 ** (1 / 12);
 /** Who's making a noise when, so the pictures can heave along: [orc, from, to]. */
 const choir = [];
 /**
- * One burp or scream, whole, as it was recorded: only played faster or slower, never chopped up to hold a note.
+ * One burp, whole, as it was recorded: only played faster or slower, never chopped up to hold a note.
  * They're all brought to the same loudness first.
  */
 function belt(orc, name, from, to, at, { rate = 1, loud = 1 } = {}) {
@@ -77,7 +77,7 @@ function belt(orc, name, from, to, at, { rate = 1, loud = 1 } = {}) {
 }
 /**
  * God save our gracious King, burped: both the big burp and Mudgut's sit on nearly the same note, and the tune's
- * so narrow that a touch of speed on each one carries it. Then God save the King, which they just scream.
+ * so narrow that a touch of speed on each one carries it. Then God save the King, which is Skagrot's.
  */
 function anthem(at) {
   const beat = (n) => at + n * BEAT;
@@ -88,15 +88,12 @@ function anthem(at) {
   belt('mudgut', 'burp', 0.3, 0.86, beat(3), { rate: SEMITONE ** -1 });
   belt('krug', 'burp-2', 0, 0.28, beat(4.5), { rate: 1.3 });
   belt('vorgash', 'mudgut-noise-2', 0, 0.42, beat(5), { rate: SEMITONE ** 2 });
-  belt('vorgash', 'vorgash-name', 0.1, 0.52, beat(6));
-  belt('krug', 'krug-noise-1', 1.08, 1.5, beat(7));
-  belt('mudgut', 'mudgut-name', 0, 0.42, beat(8));
-  // All of them, over the longest burp in the valley, till they've no breath left.
-  belt('vorgash', 'vorgash-noise-2', 1.32, 2.45, beat(9), { rate: 1.1, loud: 0.8 });
-  belt('krug', 'krug-noise-1', 1.08, 1.92, beat(9.1), { rate: 0.85, loud: 0.65 });
-  belt('mudgut', 'mudgut-noise-2', 0.64, 1.46, beat(9.05), { rate: 0.8, loud: 0.8 });
-  belt('', 'grizzock-noise-1', 1.28, 2.4, beat(9), { loud: 0.65 });
-  return beat(11.6);
+  // Then Skagrot takes over. His first word lands on the beat.
+  const sings = beat(6) - 0.1;
+  add('skagrot', decode(join(HERE, 'lines', 'skagrot-anthem.mp3'), `loudnorm=I=-13:TP=-1.5,aresample=${RATE}`), sings);
+  choir.push(['skagrot', sings + 0.1, sings + 2.4]);
+  caption('skagrot', [['God', 0.1], ['save', 0.6], ['the', 1.04], ['moooooat!', 1.44]].map(([word, t]) => ({ word, at: sings + t })), [4], sings + 2.7);
+  return sings + 2.7;
 }
 
 // ---- in order

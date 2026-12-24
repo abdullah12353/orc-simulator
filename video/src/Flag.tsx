@@ -55,6 +55,10 @@ const CHOIR = [
   { orc: 'vorgash', x: 486, sign: ['Take back', 'the', 'moat'], at: 0.9, tilt: -3 },
 ];
 
+/** How hard an orc's heaving: 1 while the noise is his. */
+const heaving = (orc: string, t: number) =>
+  Math.max(0, ...timeline.choir.map(([who, from, to]) => (who === orc ? between(t, Number(from) - 0.04, Number(from) + 0.06) * between(t, Number(to) - 0.12, Number(to) + 0.08, 1, 0) : 0)));
+
 export function Flag() {
   const t = useTime();
   const tear = cue('tear');
@@ -93,8 +97,7 @@ export function Flag() {
       )}
       {CHOIR.map(({ orc, x, sign, at, tilt }, i) => {
         const up = pop(t, at, 0.4) - between(t, tear - 0.05, tear + 0.4, 0, 1.15, Easing.in(Easing.quad));
-        // Each one heaves when the noise is his.
-        const heave = Math.max(0, ...timeline.choir.map(([who, from, to]) => (who === orc ? between(t, Number(from) - 0.04, Number(from) + 0.06) * between(t, Number(to) - 0.12, Number(to) + 0.08, 1, 0) : 0)));
+        const heave = heaving(orc, t);
         return (
           <Box key={orc} x={x} y={H - up * 470 + 20} w={228} h={490}>
             <div style={{ position: 'absolute', left: 104, top: 120, width: 14, height: 200, background: '#6b5230', border: `3px solid ${INK}` }} />
@@ -107,6 +110,17 @@ export function Flag() {
           </Box>
         );
       })}
+      {(() => {
+        const sings = cue('skagrot');
+        const up = pop(t, sings - 0.1, 0.35) - between(t, tear + 0.1, tear + 0.5, 0, 1.2, Easing.in(Easing.quad));
+        // He leans into the long one.
+        const big = 1 + heaving('skagrot', t) * 0.05 + between(t, sings + 1.4, sings + 1.6) * 0.14;
+        return (
+          <Box x={140} y={H - up * 440} w={440} h={460}>
+            <Img src={staticFile('skagrot.webp')} style={{ width: 440, transformOrigin: '50% 100%', scale: String(big), rotate: `${Math.sin(t * 9) * 3}deg` }} />
+          </Box>
+        );
+      })()}
       {t < tear + 0.5 &&
         [0, 1, 2, 3, 4, 5].map((i) => (
           <Box key={i} x={360 + Math.sin(t * (1.7 + i * 0.31) + i * 2) * 300} y={130 + Math.cos(t * (2.3 + i * 0.27) + i) * 100} w={9} h={7} style={{ background: '#0c0a08', borderRadius: 5, boxShadow: `${Math.sin(t * 60 + i) * 2 + 3}px -4px 0 -1px #0c0a0877, ${Math.sin(t * 60 + i) * 2 - 3}px -4px 0 -1px #0c0a0877` }} />

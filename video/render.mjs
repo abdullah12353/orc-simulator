@@ -24,7 +24,7 @@ await renderMedia({
   onProgress: ({ progress }) => progress >= said && (console.log(`${Math.round(progress * 100)}%`), (said += 0.1)),
 });
 const poster = join(here, 'build', 'poster.png');
-await renderStill({ composition, serveUrl, scale: 1.2, frame: Math.round(3.6 * composition.fps), output: poster });
+await renderStill({ composition, serveUrl, scale: 1.2, frame: Math.round(2.5 * composition.fps), output: poster });
 const ffmpeg = (...args) => execFileSync('ffmpeg', ['-y', '-v', 'error', ...args], { stdio: 'inherit' });
 // Drawn a bit big and shrunk, and squeezed to about 4 MB: it's for a phone. The index goes at the front, and
 // there's a keyframe every two seconds, so jumping to a section is quick.
