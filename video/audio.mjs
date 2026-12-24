@@ -52,70 +52,51 @@ function add(name, sound, at, loud = 1, { from = 0, to = Infinity, fade = 0.02 }
   return at + n / RATE;
 }
 
-// ---- the national anthem, sung by a belch
+// ---- the national anthem, burped, then screamed
 
-/** A noise made to hold a tune: one short grain of it, repeated as fast as the note is high. */
-function sing(source, { from, hz, seconds, loud, bend = 0, wobble = 0.012, late = 0 }, out, at) {
-  const start = Math.round((at + late) * RATE);
-  const n = Math.round(seconds * RATE);
-  let next = 0;
-  let k = 0;
-  while (next < n) {
-    const done = next / n;
-    const f = hz * (1 + wobble * Math.sin((2 * Math.PI * 6 * next) / RATE)) * 2 ** ((bend * Math.max(0, done - 0.35) ** 1.5) / 12);
-    const period = RATE / f;
-    const grain = Math.round(period * 2);
-    // Move on through the noise in steps, so it keeps its tune and still gurgles.
-    const src = Math.round(from * RATE) + Math.floor(k / 9) * 700;
-    const env = Math.min(1, next / (0.02 * RATE), (n - next) / (0.05 * RATE));
-    for (let i = 0; i < grain; i++) {
-      const o = start + Math.round(next) + i;
-      if (o >= out.length) break;
-      out[o] += (source[(src + i) % source.length] ?? 0) * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / grain)) * loud * env;
-    }
-    next += period;
-    k++;
-  }
-}
-/** A brass note played by someone who's never held one: a buzz with a nasty edge. */
-function parp({ hz, seconds, loud, bend = 0, late = 0 }, out, at) {
-  const start = Math.round((at + late) * RATE);
-  const n = Math.round(seconds * RATE);
-  let phase = 0;
-  let low = 0;
-  for (let i = 0; i < n; i++) {
-    const done = i / n;
-    const f = hz * 2 ** ((-0.8 * Math.exp(-i / (0.035 * RATE)) + 0.25 * Math.sin((2 * Math.PI * 5.3 * i) / RATE) + bend * Math.max(0, done - 0.35) ** 1.5) / 12);
-    phase += f / RATE;
-    const saw = 2 * (phase % 1) - 1;
-    const buzz = Math.tanh(3 * (saw + 0.4 * Math.sin(2 * Math.PI * phase)));
-    low += (buzz - low) * 0.16;
-    if (start + i < out.length) out[start + i] += low * loud * Math.min(1, i / (0.018 * RATE), (n - i) / (0.04 * RATE));
-  }
-}
-
-const note = (semitones) => 196 * 2 ** (semitones / 12); // from G3
 const BEAT = 0.4;
-/** God save our gracious King, God save the King: [semitones from G, beats]. The last note gives up. */
-const TUNE = [[0, 1], [0, 1], [2, 1], [-1, 1.5], [0, 0.5], [2, 1], [2, 1], [0, 1], [-1, 1], [0, 2.6]];
+const SEMITONE = 2 ** (1 / 12);
+/** Who's making a noise when, so the pictures can heave along: [orc, from, to]. */
+const choir = [];
+/**
+ * One burp or scream, whole, as it was recorded: only played faster or slower, never chopped up to hold a note.
+ * They're all brought to the same loudness first.
+ */
+function belt(orc, name, from, to, at, { rate = 1, loud = 1 } = {}) {
+  const sound = clip(name).subarray(Math.round(from * RATE), Math.round(to * RATE));
+  const level = Math.sqrt(sound.reduce((sum, x) => sum + x * x, 0) / sound.length);
+  const n = Math.floor(sound.length / rate) - 1;
+  const start = Math.round(at * RATE);
+  for (let i = 0; i < n; i++) {
+    const p = i * rate;
+    const j = Math.floor(p);
+    const x = sound[j] + ((sound[j + 1] ?? 0) - sound[j]) * (p - j);
+    mix[start + i] += ((x * 0.155) / level) * loud * Math.min(1, i / (0.006 * RATE), (n - i) / (0.05 * RATE));
+  }
+  if (orc) choir.push([orc, at, at + n / RATE]);
+}
+/**
+ * God save our gracious King, burped: both the big burp and Mudgut's sit on nearly the same note, and the tune's
+ * so narrow that a touch of speed on each one carries it. Then God save the King, which they just scream.
+ */
 function anthem(at) {
-  const voices = { burp: clip('burp'), growl: clip('growl'), goose: clip('goose') };
-  let t = at;
-  TUNE.forEach(([semis, beats], i) => {
-    const last = i === TUNE.length - 1;
-    const seconds = beats * BEAT * (last ? 1 : 0.92);
-    // It goes off a bit more each bar.
-    const off = [0, 0, 0.1, 0, 0.2, -0.2, 0.3, 0.45, -0.4, 0.2][i];
-    const bend = last ? -22 : 0;
-    parp({ hz: note(semis + off), seconds, loud: 0.13, bend }, mix, t);
-    sing(voices.burp, { from: 0.25, hz: note(semis + off), seconds, loud: 0.62, bend }, mix, t);
-    sing(voices.growl, { from: 0.5, hz: note(semis - 12 - off * 1.4), seconds, loud: 0.7, bend, late: 0.03 }, mix, t);
-    // The goose only knows some of it, an octave up.
-    if ([3, 6, 9].includes(i)) sing(voices.goose, { from: 0.08, hz: note(semis + 12 + off * 2), seconds: Math.min(seconds, 0.55), loud: 0.5, late: 0.05 }, mix, t);
-    t += beats * BEAT;
-  });
+  const beat = (n) => at + n * BEAT;
   add('', clip('bang'), at - 0.05, 0.35);
-  return t;
+  belt('mudgut', 'mudgut-noise-2', 0, 0.42, beat(0));
+  belt('krug', 'burp', 0, 0.42, beat(1));
+  belt('vorgash', 'mudgut-caught-4', 0, 0.36, beat(2), { rate: SEMITONE ** 3 });
+  belt('mudgut', 'burp', 0.3, 0.86, beat(3), { rate: SEMITONE ** -1 });
+  belt('krug', 'burp-2', 0, 0.28, beat(4.5), { rate: 1.3 });
+  belt('vorgash', 'mudgut-noise-2', 0, 0.42, beat(5), { rate: SEMITONE ** 2 });
+  belt('vorgash', 'vorgash-name', 0.1, 0.52, beat(6));
+  belt('krug', 'krug-noise-1', 1.08, 1.5, beat(7));
+  belt('mudgut', 'mudgut-name', 0, 0.42, beat(8));
+  // All of them, over the longest burp in the valley, till they've no breath left.
+  belt('vorgash', 'vorgash-noise-2', 1.32, 2.45, beat(9), { rate: 1.1, loud: 0.8 });
+  belt('krug', 'krug-noise-1', 1.08, 1.92, beat(9.1), { rate: 0.85, loud: 0.65 });
+  belt('mudgut', 'mudgut-noise-2', 0.64, 1.46, beat(9.05), { rate: 0.8, loud: 0.8 });
+  belt('', 'grizzock-noise-1', 1.28, 2.4, beat(9), { loud: 0.65 });
+  return beat(11.6);
 }
 
 // ---- in order
@@ -188,7 +169,7 @@ writeFileSync(wav, Buffer.from(mix.buffer, 0, Math.round(length * RATE) * 4));
 execFileSync('ffmpeg', ['-y', '-v', 'error', '-f', 'f32le', '-ar', String(RATE), '-ac', '1', '-i', wav, '-af', 'highpass=f=60,alimiter=limit=0.84:level=false', '-c:a', 'pcm_s16le', join(PUBLIC, 'tutorial.wav')]);
 
 const parts = PARTS.map((p, i) => ({ ...p, from: starts[p.id], to: starts[PARTS[i + 1]?.id] ?? length }));
-writeFileSync(join(HERE, 'src', 'timeline.json'), `${JSON.stringify({ fps: FPS, length, parts, cues, captions }, null, 1)}\n`);
+writeFileSync(join(HERE, 'src', 'timeline.json'), `${JSON.stringify({ fps: FPS, length, parts, cues, choir, captions }, null, 1)}\n`);
 writeFileSync(
   join(WEB, 'src', 'party', 'tutorial-parts.ts'),
   `// Written by video/audio.mjs: where each part of the tutorial video starts and ends, in seconds.\nexport const PARTS = [\n${parts

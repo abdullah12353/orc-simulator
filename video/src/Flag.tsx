@@ -2,6 +2,7 @@
 // down the middle to let the title out.
 import { Easing, Img, staticFile } from 'remotion';
 import { between, BLACKLETTER, Box, cue, INK, PAPER, pop, POSTER, rattle, RED, SOFT, STAGE_H, TEXT, useTime } from './kit.tsx';
+import timeline from './timeline.json';
 
 const W = 720;
 const H = STAGE_H;
@@ -49,9 +50,9 @@ const LEFT = `polygon(-20px -20px, ${edge.join(', ')}, -20px ${H + 20}px)`;
 const RIGHT = `polygon(${W + 20}px -20px, ${edge.join(', ')}, ${W + 20}px ${H + 20}px)`;
 
 const CHOIR = [
-  { orc: 'mudgut', x: 6, sign: ['Leave', 'means', 'leave'], at: 0.5, tilt: -5 },
-  { orc: 'krug', x: 246, sign: ['350 turnips', 'a week for', 'the moat'], at: 1.6, tilt: 3 },
-  { orc: 'vorgash', x: 486, sign: ['Take back', 'the', 'moat'], at: 2.7, tilt: -3 },
+  { orc: 'mudgut', x: 6, sign: ['Leave', 'means', 'leave'], at: 0.1, tilt: -5 },
+  { orc: 'krug', x: 246, sign: ['350 turnips', 'a week for', 'the moat'], at: 0.5, tilt: 3 },
+  { orc: 'vorgash', x: 486, sign: ['Take back', 'the', 'moat'], at: 0.9, tilt: -3 },
 ];
 
 export function Flag() {
@@ -92,8 +93,8 @@ export function Flag() {
       )}
       {CHOIR.map(({ orc, x, sign, at, tilt }, i) => {
         const up = pop(t, at, 0.4) - between(t, tear - 0.05, tear + 0.4, 0, 1.15, Easing.in(Easing.quad));
-        // They belt it out more or less on the beat, 0.4 seconds each.
-        const beat = t < tear ? Math.abs(Math.sin(((t - 0.3) / 0.8) * Math.PI + i * 0.3)) : 0;
+        // Each one heaves when the noise is his.
+        const heave = Math.max(0, ...timeline.choir.map(([who, from, to]) => (who === orc ? between(t, Number(from) - 0.04, Number(from) + 0.06) * between(t, Number(to) - 0.12, Number(to) + 0.08, 1, 0) : 0)));
         return (
           <Box key={orc} x={x} y={H - up * 470 + 20} w={228} h={490}>
             <div style={{ position: 'absolute', left: 104, top: 120, width: 14, height: 200, background: '#6b5230', border: `3px solid ${INK}` }} />
@@ -102,7 +103,7 @@ export function Flag() {
                 <div key={l}>{l}</div>
               ))}
             </div>
-            <Img src={staticFile(`${orc}.webp`)} style={{ position: 'absolute', left: -6, top: 176, width: 240, transformOrigin: '50% 100%', scale: `${1 - beat * 0.03} ${1 + beat * 0.07}` }} />
+            <Img src={staticFile(`${orc}.webp`)} style={{ position: 'absolute', left: -6, top: 176, width: 240, transformOrigin: '50% 100%', scale: `${1 + heave * 0.05} ${1 + heave * 0.12}` }} />
           </Box>
         );
       })}
