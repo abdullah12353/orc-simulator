@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { inPlay, isCode, MAX_NAME, type Action } from '@orc/party';
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { banks, inPlay, isCode, MAX_NAME, type Action } from '@orc/party';
 import { lastName, openRoom, PartySocket, type Line } from './socket.ts';
 import { buzz, gong, honk, loadClip, wakeSound } from './sound.ts';
 import { useScore } from './useScore.ts';
 import { Screen } from './screens.tsx';
 import { Bar, Caught, Tally } from './furniture.tsx';
+import { Curtain, Face, Goose } from './pieces.tsx';
 import './party.css';
 
 // Moat Means Moat (#83): `/party` opens or finds a room, `/party/CODE` is a phone in it. No sign-in: the
@@ -53,26 +54,28 @@ function Door({ enter }: { enter: (code: string) => void }) {
   const join = (e: FormEvent) => {
     e.preventDefault();
     if (isCode(typed)) enter(typed);
-    else setError('A code’s four letters, and never a vowel.');
+    else setError(WRONG);
   };
   return (
     <>
       <h1 className="nameplate-title">Moat Means Moat</h1>
-      <p className="standfirst">
-        The fortress has voted to leave the valley. Nobody knows what that means. You’re the Cabinet, you’ve got twenty minutes, and one of you is a goose.
-      </p>
+      <LineUp />
+      <h2 className="headline">One of you is a goose</h2>
+      <p className="standfirst">You’re orcs, and you’re the government. Argue, pass stupid laws, and find out who’s wrecking it.</p>
       <button className="main" disabled={busy} onClick={() => void open()}>
-        {busy ? 'Opening…' : 'Open a room'}
+        {busy ? 'Opening…' : 'Start a game'}
       </button>
       <form className="code-form" onSubmit={join}>
         <label>
-          Or join one with its code
+          Got a code? Type it in
           <input
             className="code-input"
             value={typed}
             onChange={(e) => {
-              setTyped(e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4));
-              setError(null);
+              const code = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+              setTyped(code);
+              setError(code.length === 4 && !isCode(code) ? WRONG : null);
+              if (isCode(code)) enter(code);
             }}
             autoCapitalize="characters"
             autoComplete="off"
@@ -81,17 +84,33 @@ function Door({ enter }: { enter: (code: string) => void }) {
             enterKeyHint="go"
           />
         </label>
-        <button disabled={typed.length < 4}>Join</button>
       </form>
       {error && (
         <p className="error" role="alert">
           {error}
         </p>
       )}
-      <p className="quiet">For 3 to 8 people in the same room, a phone each. Rude words, no sign-in.</p>
+      <p className="quiet">3 to 8 of you in one room, a phone each, 20 minutes. Rude words, no sign-in.</p>
     </>
   );
 }
+const WRONG = 'A code’s four letters, and never a vowel.';
+
+/** Six orcs, and then one of them isn't. */
+const LineUp = () => (
+  <div className="lineup" aria-hidden="true">
+    {banks.FIRST_CAST.map((orc, i) => (
+      <span key={orc} style={{ '--i': i } as CSSProperties}>
+        <Face orc={orc} />
+        {i === 4 && (
+          <span className="face wrong-un">
+            <Goose />
+          </span>
+        )}
+      </span>
+    ))}
+  </div>
+);
 
 function Room({ code, leave }: { code: string; leave: () => void }) {
   const [line, setLine] = useState<Line>({ at: 'connecting' });
@@ -159,9 +178,10 @@ function Room({ code, leave }: { code: string; leave: () => void }) {
           Lost the room. Getting it back…
         </p>
       )}
-      {playing && <Tally view={line.view} />}
+      {playing && line.view.round > 0 && <Tally key={`${line.view.game}.${line.view.round}.${line.view.phase === 'result'}`} view={line.view} skew={line.skew} />}
       <Screen view={line.view} skew={line.skew} act={act} />
       {playing && line.view.you && <Bar view={line.view} act={act} />}
+      <Curtain view={line.view} />
       <Caught view={line.view} onMe={() => {
           if (!line.view.players.some((p) => p.id === line.view.me && p.quiet)) honk();
           buzz([200, 80, 300]);
@@ -179,11 +199,11 @@ function WhoAreYou({ code, line, join }: { code: string; line: Extract<Line, { a
     <>
       <h1 className="nameplate-title">Moat Means Moat</h1>
       <p className="standfirst">
-        Room {code}.{' '}
-        {line.names.length > 0 ? `${line.names.join(', ')} ${line.names.length > 1 ? 'are' : 'is'} already in there.` : 'You’re the first one here.'}
+        {line.names.length > 0 ? `${line.names.join(', ')} ${line.names.length > 1 ? 'are' : 'is'} already in.` : `Room ${code}’s yours. You’re the first one in.`}
         {line.playing && ' They’ve started, so you’ll watch this one and play the next.'}
       </p>
       <form
+        className="who"
         onSubmit={(e) => {
           e.preventDefault();
           if (name.trim()) join(name.trim());
@@ -199,7 +219,7 @@ function WhoAreYou({ code, line, join }: { code: string; line: Extract<Line, { a
           </p>
         )}
         <button className="main" disabled={!name.trim()}>
-          Join the Cabinet
+          I’m in
         </button>
       </form>
     </>

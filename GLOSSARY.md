@@ -210,6 +210,10 @@ _Avoid_: Leader, host (the host starts games and moves them on)
 The one phone in a Room that does the announcer, the crashes and the background, so it can sit next to a real one. The host's, until somebody takes over. Each orc talks out of his own player's phone, or out of the Speaker if that phone's away or been told to keep quiet.
 _Avoid_: Host, sound phone
 
+**Heckle**:
+Your own orc's line or noise, out of your own phone, because you tapped for it. The ones he comes out with by himself are chatter.
+_Avoid_: Emote, soundboard
+
 **Goose**:
 A player who wants Disasters, and knows it. Everyone else is an orc, though any orc can be bribed to wreck a plan.
 _Avoid_: Impostor, traitor, spy

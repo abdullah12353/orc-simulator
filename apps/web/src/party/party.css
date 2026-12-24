@@ -1,44 +1,120 @@
-/* Moat Means Moat (#83), on the same newsprint as the Herald (../styles.css). It's read at arm's length by
+/* Moat Means Moat (#83, #87), on the same newsprint as the Herald (../styles.css). It's read at arm's length by
    somebody who's shouting, so the type is big, there's one thing to do at a time, and the thumb never has
    to travel far. */
+
+/* ---- The colour of the room. The page's own names for its colours change over, so everything on it follows. */
+:root {
+  --red-text: var(--red);
+}
+:root[data-mood] {
+  color-scheme: dark;
+  transition: background-color 0.25s;
+}
+:root[data-mood='ink'] {
+  --paper: #1d1a16;
+  --paper-shade: #332d25;
+  --ink: #efe7d3;
+  --ink-soft: #b9ae93;
+  --rule: #5a5142;
+  --red-text: #ff6a55;
+}
+:root[data-mood='red'] {
+  --paper: #a81e14;
+  --paper-shade: #8d180f;
+  --ink: #fff6e6;
+  --ink-soft: #fbd9c6;
+  --rule: #d56a5c;
+  --red: #fff6e6;
+  --on-red: #8d180f;
+  --red-text: #fff6e6;
+}
+:root[data-mood='red'] button.main:active:not(:disabled),
+:root[data-mood='red'] button.main:hover:not(:disabled) {
+  background: #e2d8be;
+}
+
 .party {
-  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  /* Things that are always newsprint, whatever the room's doing. */
+  --sheet: #fbf4e2;
+  --black: #1d1a16;
+  --cream: #efe7d3;
+  --moat: #75803f;
+  /* What's fixed along the bottom of the screen. */
+  --under: env(safe-area-inset-bottom);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 100dvh;
+  padding-bottom: calc(var(--under) + 0.5rem);
   /* Nothing may ever be wider than the phone, even mid-animation: the browser moves the page, and taps miss. */
   overflow-x: clip;
 }
+.party:has(.party-bar) {
+  --under: calc(3.9rem + env(safe-area-inset-bottom));
+}
+.party > * {
+  margin-block: 0;
+}
 .party h2 {
+  margin: 0;
   font-size: 1.3rem;
 }
 .party h2.rule {
-  margin: 1.75rem 0 0.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0.75rem 0 0;
   padding-bottom: 0.3rem;
   border-bottom: 1px solid var(--ink);
 }
+.party h2.rule span {
+  font-size: 1rem;
+  font-weight: 400;
+}
 .party p {
-  margin: 0.75rem 0;
+  margin-block: 0;
 }
 .party .standfirst {
-  margin: 0.9rem 0 1.4rem;
-}
-.party .kicker {
-  display: inline-block;
-  margin: 1rem 0 0;
-  padding: 0.15rem 0.6rem;
-  background: var(--ink);
-  color: var(--paper);
-  font-weight: 600;
+  margin: 0;
 }
 .party .headline {
-  margin: 0.6rem 0 0;
+  margin: 0;
   font-size: clamp(2.1rem, 10.5vw, 3.1rem);
   line-height: 1.02;
   letter-spacing: -0.02em;
 }
 .party .headline.small {
-  font-size: clamp(1.6rem, 7.4vw, 2.2rem);
+  font-size: clamp(1.5rem, 6.8vw, 2rem);
+}
+.party .notice {
+  margin: 0;
+}
+.party .nameplate-title {
+  margin: 0.4rem 0 0;
+  font-size: clamp(2.4rem, 13.6vw, 4.6rem);
+  white-space: nowrap;
+}
+.party button.link {
+  align-self: start;
+}
+@media (max-height: 700px) {
+  .party {
+    gap: 0.75rem;
+  }
+  .party .headline {
+    font-size: clamp(1.9rem, 9.4vw, 3.1rem);
+  }
 }
 .party button.main {
-  margin-top: 1.25rem;
+  min-height: 3.75rem;
+  font: 400 1.45rem/1.1 var(--poster);
+  letter-spacing: 0.02em;
+}
+.party button:not(:disabled) {
+  transition: scale 0.09s;
+}
+.party button:active:not(:disabled) {
+  scale: 0.97;
 }
 .sr {
   position: absolute;
@@ -49,59 +125,347 @@
   white-space: nowrap;
 }
 .waiting-room {
-  margin-top: 30vh;
+  margin-top: 30vh !important;
   text-align: center;
 }
 
-/* ---- The door and the lobby. */
-.code-form {
-  grid-template-columns: 1fr auto;
-  align-items: end;
-  margin: 2rem 0 1rem;
+/* What to do, in one line. */
+.party .cue {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: stretch;
+  border: 2px solid var(--ink);
+  font-size: 1.1rem;
+  line-height: 1.2;
 }
-.party input.code-input {
-  font: 400 2rem/1.2 var(--poster);
-  letter-spacing: 0.25em;
+.cue b {
+  display: grid;
+  place-items: center;
+  padding: 0.35rem 0.7rem;
+  background: var(--ink);
+  color: var(--paper);
+  font: 400 1.15rem/1.1 var(--poster);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
 }
-.room-code {
-  display: flex;
-  justify-content: center;
-  align-items: baseline;
-  gap: 0.75rem;
-}
-.room-code strong {
-  font: 400 clamp(4rem, 23vw, 6.5rem) / 1 var(--poster);
-  letter-spacing: 0.06em;
-}
-.join-at {
-  text-align: center;
-}
-.lads {
-  list-style: none;
-  margin: 0 0 1.5rem;
-  padding: 0;
-  font-size: 1.35rem;
+.cue span {
+  align-self: center;
+  min-width: 0;
+  padding: 0.35rem 0.7rem;
+  overflow-wrap: anywhere;
   font-weight: 600;
 }
-.lads li {
+
+/* The button that moves things on, always in the same place. */
+.dock {
+  position: sticky;
+  z-index: 10;
+  order: 2;
+  bottom: var(--under);
+  margin-top: auto !important;
+  padding: 1rem 0 0.75rem;
+  background: linear-gradient(transparent, var(--paper) 1rem);
+}
+.dock p {
+  text-align: center;
+}
+.dock .main {
+  margin: 0;
+}
+
+/* ---- Faces. */
+.party .newsprint::after {
+  background: radial-gradient(#1d1a16 28%, transparent 31%) 0 0 / 4px 4px;
+}
+.party .face {
+  display: block;
+  overflow: hidden;
+  background: var(--photo);
+}
+.party .face .portrait {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.outline {
+  display: block;
+  width: 100%;
+  height: auto;
+  fill: currentColor;
+}
+.outline .cut {
+  fill: var(--photo);
+}
+.mug {
+  position: relative;
+  display: block;
+  width: 100%;
+  border: 2px solid var(--black);
+  background: var(--black);
+  color: var(--cream);
+}
+.mug .face {
+  aspect-ratio: 1;
+  color: #5a5142;
+}
+.mug .face .outline {
+  padding: 12%;
+}
+.mug b {
+  display: block;
+  overflow: hidden;
+  padding: 0.2rem 0.25rem;
+  font: 400 0.95rem/1.2 var(--poster);
+  letter-spacing: 0.03em;
+  text-align: center;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.mug.you {
+  border-color: #a81e14;
+  background: #a81e14;
+  color: #fff6e6;
+}
+:root[data-mood] .mug {
+  border-color: var(--ink);
+}
+:root[data-mood='ink'] .mug.you {
+  border-color: #a81e14;
+}
+.mug.asleep .face {
+  opacity: 0.4;
+}
+.mugs {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  min-height: 2.75rem;
-  border-bottom: 1px solid var(--rule);
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
-.lads .away {
-  color: var(--ink-soft);
+.mugs .mug {
+  width: 5.6rem;
+}
+.mugs.crew .mug {
+  width: min(6.8rem, 30%);
+}
+.mugs.tiny {
+  gap: 0.35rem;
+}
+.mugs.tiny .mug {
+  width: 3.1rem;
+}
+.mugs.tiny .mug b {
+  padding: 0.1rem;
+  font-size: 0.68rem;
+}
+.mug.pending {
+  opacity: 0.45;
+}
+.mug.done::before {
+  content: '✓';
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto auto;
+  width: 1.1rem;
+  background: var(--black);
+  color: var(--cream);
+  font-size: 0.8rem;
+  text-align: center;
+}
+.line-up {
+  display: grid;
+  grid-template-columns: repeat(var(--across, 3), 1fr);
+  gap: 0.6rem;
+}
+.party .pick-mug {
+  position: relative;
+  display: block;
+  align-self: start;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-align: center;
+}
+.party .pick-mug:hover:not(:disabled) {
+  background: none;
+}
+.pick-mug small {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.85rem;
   font-weight: 400;
+  line-height: 1.15;
 }
-.lads button {
-  font-size: 1rem;
+.pick-mug .note {
+  color: var(--red-text);
+  font-weight: 700;
+}
+/* Red's you, so whoever's picked gets the ink. */
+.pick-mug.on .mug {
+  outline: 5px solid var(--ink);
+}
+.pick-mug.on .mug::after {
+  content: '✓';
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto auto;
+  width: 2rem;
+  height: 2rem;
+  background: var(--ink);
+  color: var(--paper);
+  font: 400 1.3rem/2rem var(--poster);
+}
+
+/* ---- The door. */
+.lineup {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 3px;
+  border: 3px solid var(--ink);
+  background: var(--ink);
+}
+.lineup > span {
+  position: relative;
+  overflow: hidden;
+  background: var(--photo);
+}
+.lineup .face {
+  aspect-ratio: 5 / 8;
+}
+.party .lineup .face .portrait {
+  width: 170%;
+  max-width: none;
+  margin-left: -35%;
+}
+.lineup .wrong-un {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #a81e14;
+  color: #fff6e6;
+}
+.lineup .wrong-un .cut {
+  fill: #a81e14;
+}
+.party .code-form {
+  margin-top: 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--ink);
+}
+.code-form label {
+  font-weight: 600;
+}
+.party input.code-input {
+  width: 13.2rem;
+  height: 4rem;
+  margin-top: 0.4rem;
+  padding: 0 0 0 0.75rem;
+  border: 0;
+  /* Four boxes, one for each letter. */
+  background:
+    repeating-linear-gradient(90deg, transparent 0 3rem, var(--paper) 3rem 3.3rem) 0 0 / 12.9rem 100% no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 0 0 / 12.9rem 2px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 0 100% / 12.9rem 2px no-repeat,
+    repeating-linear-gradient(90deg, var(--ink) 0 2px, var(--sheet) 2px calc(3rem - 2px), var(--ink) calc(3rem - 2px) 3rem, transparent 3rem 3.3rem) 0 0 / 12.9rem 100% no-repeat;
+  font: 400 2.2rem/4rem 'Courier New', monospace;
+  font-weight: 700;
+  /* A monospaced letter is 0.6 of its size across; the rest gets it to the next box. */
+  letter-spacing: calc(3.3rem - 0.6em);
+  overflow: hidden;
+}
+.who label {
+  font-weight: 600;
+}
+.party .who input {
+  min-height: 4rem;
+  padding: 0 0.75rem;
+  border: 2px solid var(--ink);
+  background: var(--sheet);
+  font: 700 1.8rem/1.2 var(--text);
+}
+
+/* ---- The lobby. */
+.join-at {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) 1fr;
+  gap: 1rem;
+  align-items: center;
+}
+.qr {
+  display: block;
+  width: 100%;
+  border: 3px solid var(--black);
+  background: #fff;
+  fill: #000;
+}
+.join-at > div {
+  display: grid;
+  gap: 0.5rem;
+}
+.join-at p {
+  line-height: 1.2;
+}
+.join-at button {
+  padding-inline: 0.25rem;
+  white-space: nowrap;
+}
+.join-at .code {
+  font: 400 clamp(3rem, 17vw, 5rem) / 0.95 var(--poster);
+  letter-spacing: 0.04em;
+}
+.party .by-hand {
+  margin-top: -0.4rem;
+}
+.lads {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lads li {
+  position: relative;
+  min-width: 0;
+}
+.lads small {
+  display: block;
+  font-size: 0.8rem;
+  text-align: center;
+}
+.lads .empty .mug {
+  border: 2px dashed var(--ink-soft);
+  background: none;
+  color: var(--ink-soft);
+}
+.lads .empty .face {
+  background: none;
+}
+/* A small box with a proper thumb's worth of button round it. */
+.party .lads .out {
+  position: absolute;
+  inset: -0.6rem -0.5rem auto auto;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: radial-gradient(closest-side, var(--black) 58%, transparent 60%);
+  color: var(--cream);
+  font-size: 1.2rem;
+}
+.party .lads .out.sure {
+  background: #a81e14;
+  font: 400 1rem/1 var(--poster);
 }
 .length {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.6rem;
-  margin: 1.5rem 0 0;
+  min-width: 0;
+  margin: 0;
   padding: 0;
   border: 0;
 }
@@ -113,7 +477,7 @@
 .length label {
   gap: 0;
   padding: 0.6rem 0.8rem;
-  border: 1.5px solid var(--ink);
+  border: 2px solid var(--ink);
   font-weight: 600;
   cursor: pointer;
 }
@@ -134,9 +498,6 @@
   display: block;
   font-weight: 400;
 }
-.how {
-  margin-top: 2rem;
-}
 .how summary {
   min-height: 2.75rem;
   cursor: pointer;
@@ -145,6 +506,12 @@
 }
 .how li {
   margin-bottom: 0.6rem;
+}
+.noises {
+  display: grid;
+  gap: 0.6rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--ink);
 }
 
 /* ---- The strip along the top while a game's on. */
@@ -156,6 +523,7 @@
   padding-bottom: 0.4rem;
   border-bottom: 4px double var(--ink);
   font-size: 0.9rem;
+  line-height: 1.2;
 }
 .tally ol {
   display: flex;
@@ -183,65 +551,105 @@
   color: var(--paper);
 }
 .tally li.disaster {
-  border-color: var(--red);
-  background: var(--red);
-  color: var(--on-red);
+  border-color: #a81e14;
+  background: #a81e14;
+  color: #fff6e6;
+}
+:root[data-mood='red'] .tally li.disaster {
+  border-color: var(--ink);
 }
 .tally p {
-  margin: 0;
   text-align: right;
   text-wrap: balance;
 }
 
 /* ---- Your orc, and what's nobody else's business. */
-.orc-card {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 1rem;
-  align-items: end;
-  margin: 0.9rem 0;
+.party .steps {
+  display: flex;
+  gap: 0.35rem;
 }
-.orc-card h1 {
+.steps i {
+  flex: 1;
+  height: 6px;
+  border: 1.5px solid var(--ink);
+}
+.steps i.on {
+  background: var(--ink);
+}
+.big-orc {
+  position: relative;
+  border: 3px solid var(--ink);
+  background: var(--black);
+  color: var(--cream);
+}
+.big-orc .face {
+  /* As much of him as leaves room for the words and the button. */
+  height: clamp(9.5rem, 100dvh - 29.5rem, 24rem);
+}
+.party .big-orc .face .portrait {
+  width: auto;
+  max-width: none;
+  height: 122%;
+  margin: 0 auto;
+}
+.big-orc > div {
+  position: relative;
+  padding: 0.6rem 0.9rem 0.8rem;
+}
+.big-orc h1 {
   margin: 0;
-  font-size: clamp(1.9rem, 9vw, 2.6rem);
-  overflow-wrap: anywhere;
+  font: 400 clamp(2.4rem, 12.5vw, 4rem) / 1 var(--poster);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
 }
-.orc-card p {
-  margin: 0.3rem 0 0;
+.big-orc p {
+  margin-top: 0.25rem;
+  font-size: 1.15rem;
+  line-height: 1.25;
 }
-.orc-card .say {
+.play-him small {
+  display: block;
+  margin-top: 0.4rem;
+  font-size: 1rem;
   font-style: italic;
-}
-.party .face {
-  align-self: end;
-  width: fit-content;
-}
-.party .face .portrait {
-  height: auto;
 }
 .party .secret {
   display: block;
   width: 100%;
-  min-height: 7.5rem;
-  margin: 1.25rem 0;
+  min-height: 7rem;
   padding: 1rem;
-  border: 2px solid var(--ink);
-  text-align: left;
+  border: 2px solid var(--black);
   font-weight: 400;
+  text-align: left;
+  -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
+}
+/* The big one. */
+.party .headline + .secret {
+  min-height: min(20rem, 45dvh);
+}
+/* In the row there's a lot else to look at. */
+.party .plans + .secret,
+.party .decide + .secret,
+.party .headline.small + .secret {
+  min-height: 5rem;
+  padding-block: 0.7rem;
 }
 .party .secret,
 .party .secret:hover:not(:disabled),
 .party .secret:active:not(:disabled) {
-  background: repeating-linear-gradient(135deg, var(--ink) 0 9px, #2c2720 9px 18px);
-  color: var(--paper);
+  background: repeating-linear-gradient(135deg, #1d1a16 0 9px, #332d25 9px 18px);
+  color: var(--cream);
+}
+:root[data-mood] .party .secret {
+  border-color: var(--ink);
 }
 .party .secret.open,
 .party .secret.open:hover:not(:disabled),
 .party .secret.open:active:not(:disabled) {
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--sheet);
+  color: var(--black);
 }
 .secret .cover {
   display: grid;
@@ -249,24 +657,36 @@
   text-align: center;
 }
 .secret .cover strong {
-  font-size: 1.25rem;
+  font: 400 1.6rem/1.15 var(--poster);
+  letter-spacing: 0.02em;
 }
 .secret .inside {
   display: grid;
   gap: 0.6rem;
-  font-size: 1.15rem;
+  font-size: 1.2rem;
+  line-height: 1.35;
+}
+.secret .inside .outline {
+  width: 7rem;
+  margin: 0 auto;
+}
+.secret .outline .cut {
+  fill: var(--sheet);
 }
 .secret .big {
-  font-size: 1.6rem;
-  line-height: 1.1;
+  font: 400 2.3rem/1.1 var(--poster);
+  text-align: center;
+  text-transform: uppercase;
 }
 .secret .bribe {
   padding-top: 0.6rem;
-  border-top: 1px solid var(--rule);
+  border-top: 1px solid #b9ae93;
   font-style: italic;
 }
-.laws h2 {
-  margin: 1.5rem 0 0.25rem;
+.secret .again {
+  color: #5a5142;
+  font-size: 0.9rem;
+  text-align: center;
 }
 .laws ol {
   margin: 0;
@@ -276,66 +696,173 @@
   margin: 0.35rem 0;
 }
 .script {
-  margin: 1rem 0;
-  font-size: clamp(1.6rem, 7.4vw, 2.1rem);
+  margin: 0;
+  font-size: clamp(1.75rem, 8vw, 2.4rem);
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.18;
 }
 .script p {
   text-indent: -0.42em;
 }
 .script p + p {
+  margin-top: 0.6rem;
   text-indent: 0;
+}
+.decree {
+  position: relative;
+  padding: 1.4rem 1.1rem 1.3rem;
+  border: 5px double var(--black);
+  background: var(--sheet);
+  color: var(--black);
+  text-align: center;
+  rotate: -1.2deg;
+}
+.party > .decree {
+  margin: 0.75rem 0.4rem;
+}
+/* The nail. */
+.decree::before {
+  content: '';
+  position: absolute;
+  inset: 0.45rem 0 auto;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: var(--black);
+}
+.decree small {
+  display: block;
+  margin-top: 0.3rem;
+  font: 400 1.4rem/1.2 var(--blackletter);
+}
+.decree p {
+  margin-top: 0.4rem;
+  font-size: clamp(1.5rem, 7vw, 2.1rem);
+  font-weight: 800;
+  line-height: 1.1;
+  text-wrap: balance;
 }
 
 /* ---- The row, and picking things. */
-.aloud {
-  font-size: clamp(1.3rem, 5.8vw, 1.6rem);
-  line-height: 1.38;
+.front-page {
+  padding: 0.9rem 1rem 1.3rem;
+  border: 2px solid var(--black);
+  background: var(--sheet);
+  box-shadow: 7px 7px 0 var(--black);
+  color: var(--black);
+  rotate: -1.5deg;
 }
-.party .clock {
-  margin: 0.75rem 0 0;
-  font: 400 clamp(5rem, 27vw, 8rem) / 0.95 var(--poster);
+.party > .front-page {
+  margin: 0.75rem 0.5rem 1rem 0.25rem;
+}
+.front-page .name {
+  font: 400 clamp(2.1rem, 11vw, 3.4rem) / 1 var(--blackletter);
+  text-align: center;
+  white-space: nowrap;
+}
+.front-page .date {
+  margin: 0.35rem 0 0.9rem;
+  border-block: 1px solid var(--black);
+  font-size: 0.9rem;
+  text-align: center;
+}
+.front-page .headline {
+  font-size: clamp(2.3rem, 11.5vw, 3.6rem);
+  text-align: center;
+}
+.aloud {
+  font-size: clamp(1.35rem, 6vw, 1.7rem);
+  line-height: 1.36;
+}
+.clock p {
+  font: 400 clamp(3.2rem, min(22vw, 11dvh), 7rem) / 0.95 var(--poster);
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
-.party .clock.last {
-  color: var(--red);
+/* It burns down. */
+.fuse {
+  display: block;
+  height: 10px;
+  margin-top: 0.4rem;
+  border: 2px solid var(--ink);
 }
-.party .clock.over {
-  font-size: clamp(3rem, 15vw, 5rem);
+.fuse::before {
+  content: '';
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  scale: var(--left) 1;
+  transform-origin: left;
+  transition: scale 0.25s linear;
+}
+.clock.last p {
+  color: var(--red-text);
+}
+.clock.last .fuse::before {
+  background: var(--red-text);
 }
 .plans {
-  margin: 0 0 0.5rem;
-  padding-left: 1.6rem;
-  font-size: 1.2rem;
-  font-weight: 600;
+  display: grid;
+  gap: 0.6rem;
 }
-.plans li {
-  margin: 0.5rem 0;
+.plans > * {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.8rem;
+  align-items: center;
+  min-height: 3.75rem;
+  padding: 0 0.8rem 0 0;
+  border: 2px solid var(--ink);
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
+}
+.plans b {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  width: 3rem;
+  background: var(--ink);
+  color: var(--paper);
+  font: 400 1.7rem/1 var(--poster);
+}
+.decide {
+  display: grid;
+  gap: 0.75rem;
+}
+/* Once he's got a plan he needs the room for the faces. */
+.party:has(.decide .line-up) > .headline {
+  display: none;
+}
+.chosen {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1rem;
+  align-items: center;
+  padding: 0 0.8rem;
+  background: var(--paper-shade);
+  font-weight: 600;
 }
 .picks {
   display: grid;
   gap: 0.6rem;
-  margin: 0.6rem 0;
-}
-.picks.two {
-  grid-template-columns: 1fr 1fr;
 }
 .picks button {
-  min-height: 3.25rem;
-  padding: 0.6rem 0.8rem;
-  text-align: left;
-  font-size: 1.1rem;
+  min-height: 3.5rem;
+  padding: 0.6rem 0.9rem;
+  border-width: 2px;
+  font-size: 1.15rem;
   line-height: 1.25;
+  text-align: left;
 }
 .picks button.on {
   background: var(--ink);
   color: var(--paper);
 }
-.decide h2,
-.party h1 + h2 {
-  margin: 1.4rem 0 0;
+.picks button:disabled {
+  border-width: 2px;
 }
 .choices {
   display: grid;
@@ -343,34 +870,137 @@
   gap: 0.75rem;
 }
 .choices button {
-  min-height: 7rem;
-  font-size: 1.4rem;
-  line-height: 1.15;
+  min-height: 8rem;
+  border-width: 3px;
+  font: 400 1.75rem/1.1 var(--poster);
+}
+.choices button.on {
+  background: var(--ink);
+  color: var(--paper);
 }
 .choices.flip button:first-child {
   order: 2;
 }
+/* The law, filling itself in. */
+.party .bill {
+  padding: 0.9rem 1rem;
+  border: 5px double var(--ink);
+  background: var(--sheet);
+  font-size: clamp(1.4rem, 6.4vw, 1.9rem);
+  font-weight: 800;
+  line-height: 1.35;
+}
+.party .bill .blank {
+  display: inline;
+  min-height: 0;
+  padding: 0 0.15em;
+  border: 0;
+  border-bottom: 3px solid var(--ink);
+  font-weight: 800;
+  line-height: inherit;
+  text-align: left;
+}
+.party .bill .blank.empty {
+  color: var(--ink-soft);
+  font-weight: 400;
+  font-style: italic;
+}
+.party .bill .blank.now {
+  border-color: var(--red);
+  background: #f3d9c4;
+}
 
 /* ---- What happened. */
+.verdict {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+}
+.verdict:not(.told) {
+  gap: 2rem;
+  padding-top: 1.5rem;
+}
+.verdict .crew {
+  justify-content: center;
+}
+.cards {
+  display: flex;
+  justify-content: center;
+  gap: 0.7rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cards li {
+  position: relative;
+  width: min(6.8rem, 30%);
+  aspect-ratio: 5 / 7;
+}
+.cards li > span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  border: 3px solid var(--ink);
+  font: 400 4rem/1 var(--poster);
+  backface-visibility: hidden;
+}
+.cards .cover {
+  background: repeating-linear-gradient(135deg, #1d1a16 0 9px, #332d25 9px 18px);
+  color: var(--cream);
+  animation: away 0.18s var(--turn) ease-in both;
+}
+.cards .mark {
+  background: var(--sheet);
+  color: var(--black);
+  animation: toward 0.24s calc(var(--turn) + 0.18s) ease-out both;
+}
+.cards .wrecked .mark {
+  background: #a81e14;
+  color: #fff6e6;
+}
+.cards small {
+  font: 600 0.85rem/1.2 var(--text);
+}
+.told .cards li {
+  width: min(4.6rem, 22%);
+}
+.told .cards li > span {
+  font-size: 2.6rem;
+}
+.told .cards small {
+  display: none;
+}
+@keyframes away {
+  to {
+    rotate: y 90deg;
+    visibility: hidden;
+  }
+}
+@keyframes toward {
+  from {
+    rotate: y -90deg;
+  }
+}
 .party .stamp {
   width: fit-content;
-  margin: 0.9rem auto 0.4rem;
+  margin: 0 auto;
   padding: 0.1em 0.35em;
   border: 0.08em solid;
-  font: 400 clamp(3rem, 16vw, 5rem) / 1.05 var(--poster);
+  background: var(--paper);
+  font: 400 clamp(3.2rem, 17vw, 5.5rem) / 1.05 var(--poster);
   letter-spacing: 0.01em;
   text-transform: uppercase;
   rotate: -4deg;
-  animation: stamp 0.28s 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+}
+.party .verdict .stamp {
+  position: relative;
+  margin-top: -2.2rem;
 }
 .party .stamp.bad {
-  color: var(--red);
-}
-@keyframes stamp {
-  from {
-    opacity: 0;
-    scale: 1.5;
-  }
+  color: var(--red-text);
 }
 .weird,
 .evidence {
@@ -378,21 +1008,102 @@
   padding: 0;
   list-style: none;
 }
-.weird li,
-.evidence li {
+.weird li {
   padding: 0.5rem 0;
   border-bottom: 1px solid var(--rule);
 }
+.evidence li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.2rem 0.75rem;
+  align-items: center;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--rule);
+}
 .evidence b {
-  display: block;
+  line-height: 1.2;
+}
+.evidence .mugs {
+  grid-area: 1 / 2 / span 2;
+  flex-wrap: nowrap;
+}
+.evidence .bad > span {
+  color: var(--red-text);
+  font-weight: 700;
+}
+.scraps {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.scraps i {
+  position: absolute;
+  top: -1.5rem;
+  left: var(--x);
+  width: 0.75rem;
+  height: 1.2rem;
+  background: var(--c);
 }
 
 /* ---- The moat, and the last edition. */
 .moat {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1rem;
+  padding-top: 1rem;
   text-align: center;
 }
-.moat .face {
-  margin: 1.25rem auto 0;
+.scene {
+  position: relative;
+  height: clamp(14rem, 44dvh, 22rem);
+  margin-inline: calc(50% - 50vw);
+  overflow: hidden;
+  /* A moon, for what it's worth. */
+  background: radial-gradient(circle at 80% 18%, #efe7d3 0 1.4rem, transparent 1.5rem);
+}
+.water {
+  position: absolute;
+  inset: auto -80px 0;
+  height: 40%;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='20'%3E%3Cpath d='M0 12 Q20 -6 40 12 T80 12 V20 H0Z' fill='%2375803f'/%3E%3C/svg%3E") repeat-x 0 0 / 80px 20px,
+    linear-gradient(var(--moat), #3f4724) 0 19px no-repeat;
+}
+.water.far {
+  height: 47%;
+  filter: brightness(0.7);
+  translate: 40px 0;
+}
+.scene .body {
+  position: absolute;
+  bottom: 42%;
+  left: calc(50% - 3.6rem);
+  width: 7.2rem;
+}
+.scene.in .body {
+  bottom: 20%;
+  rotate: 7deg;
+}
+.scene.floats .body {
+  bottom: 21%;
+  left: calc(50% - 5.5rem);
+  width: 11rem;
+  color: #fff6e6;
+  rotate: none;
+}
+.scene.sinks .body {
+  translate: 0 130%;
+}
+.scene .outline .cut {
+  fill: #1d1a16;
+}
+.last-edition {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
 }
 .last-edition .masthead h1 {
   margin: 0;
@@ -402,8 +1113,37 @@
   letter-spacing: 0;
   white-space: nowrap;
 }
+.winner {
+  display: grid;
+  gap: 0.8rem;
+  padding: 1.1rem 1rem;
+  background: var(--black);
+  color: var(--cream);
+  text-align: center;
+}
+.party .winner h2 {
+  font: 400 clamp(2.7rem, 14.5vw, 5rem) / 1 var(--poster);
+  text-transform: uppercase;
+}
+.winner .geese {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+}
+.winner .geese > .outline {
+  width: 7.5rem;
+}
+.winner .outline .cut {
+  fill: var(--black);
+}
+.winner .mug {
+  border-color: var(--cream);
+}
 .piece {
-  padding: 1rem 0 0.75rem;
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.25rem 0 1rem;
   border-bottom: 1px solid var(--ink);
 }
 .party .piece h2 {
@@ -417,79 +1157,115 @@
   font-size: 1.15rem;
 }
 .party .piece .reader {
-  margin: 0.4rem 0;
-  font-size: 0.95rem;
+  font-size: 1rem;
   font-style: italic;
 }
-.piece.mine .reader {
-  width: fit-content;
-  padding: 0.1rem 0.6rem;
-  background: var(--ink);
-  color: var(--paper);
+.piece.mine {
+  padding: 1rem;
+  border: 0;
+  background: #a81e14;
+  color: #fff6e6;
+}
+.party .piece.mine .reader {
   font-style: normal;
-  font-weight: 600;
+  font-weight: 700;
 }
 .turnips {
-  width: 100%;
-  border-collapse: collapse;
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.turnips th,
-.turnips td {
-  padding: 0.5rem 0.75rem 0.5rem 0;
-  border-top: 1px solid var(--rule);
-  text-align: left;
-  vertical-align: top;
+.turnips li {
+  display: grid;
+  grid-template-columns: 4.2rem 1fr auto;
+  gap: 0.8rem;
+  align-items: center;
 }
-.turnips td {
-  width: 1%;
-  padding-right: 0;
-  padding-left: 0.75rem;
-  font: 400 1.6rem/1.2 var(--poster);
-  text-align: right;
+.turnips .mug b {
+  font-size: 0.8rem;
 }
-.turnips thead th {
-  border: 0;
-  font-size: 0.9rem;
-  font-weight: 400;
-  white-space: nowrap;
-}
-.turnips thead th + th {
-  padding: 0.5rem 0 0.5rem 0.75rem;
-  text-align: right;
+.turnips p {
+  line-height: 1.25;
 }
 .turnips small {
   display: block;
   font-size: 0.95rem;
-  font-weight: 400;
+}
+.turnips strong {
+  font: 400 2.6rem/1 var(--poster);
+  text-align: right;
+}
+.turnips strong small {
+  font: 400 0.85rem/1.2 var(--text);
+}
+.turnips .best {
+  padding: 0.7rem;
+  background: var(--ink);
+  color: var(--paper);
+}
+.turnips .best p > b {
+  font: 400 1.4rem/1.1 var(--poster);
+  text-transform: uppercase;
 }
 
 /* ---- The bar at the thumb, its sheets, and the shout. */
 .waiting {
-  margin-top: 1.5rem;
   color: var(--ink-soft);
 }
+.waiting .mugs {
+  margin-top: 0.5rem;
+}
 .waiting button.link {
-  color: var(--ink);
+  color: var(--ink-soft);
 }
 .party-bar {
   position: fixed;
   z-index: 30;
   inset: auto 0 0;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
   padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   background: var(--paper);
   border-top: 4px double var(--ink);
 }
 .party-bar button {
   min-height: 3.75rem;
+  padding-inline: 0.25rem;
   border: 0;
-  font-size: 1.15rem;
+  font-size: 1.1rem;
+}
+.party .party-bar .heckle {
+  position: relative;
+  border-inline: 1.5px solid var(--ink);
+  font: 400 1.3rem/1 var(--poster);
+}
+.party-bar .heckle:disabled {
+  border-style: solid;
+  border-block: 0;
+}
+/* He's getting his breath back. */
+.party-bar .heckle.busy::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 5px;
+  background: var(--ink);
+  transform-origin: left;
+  animation: breath var(--busy) linear both;
+}
+@keyframes breath {
+  from {
+    scale: 0 1;
+  }
 }
 .party .party-bar .snitch,
 .party .party-bar .snitch:hover {
   background: var(--ink);
   color: var(--paper);
+  font: 400 1.3rem/1 var(--poster);
 }
 .party .sheet {
   width: 100%;
@@ -503,6 +1279,10 @@
   color: var(--ink);
   overscroll-behavior: contain;
 }
+.party .sheet[open]:not(.film) {
+  display: grid;
+  gap: 0.9rem;
+}
 .sheet::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
@@ -512,15 +1292,11 @@
   margin: 0;
   font-size: 1.6rem;
 }
-.sheet h2 {
-  margin: 1.25rem 0 0;
-}
 .sheet .manner {
   font-style: italic;
 }
 .sheet .close {
   width: 100%;
-  margin-top: 0.75rem;
 }
 .caught {
   position: fixed;
@@ -530,39 +1306,46 @@
   margin: 0;
   padding: calc(1rem + env(safe-area-inset-top)) 1.25rem 1.25rem;
   border: 0;
-  background: var(--ink);
-  color: var(--paper);
+  border-bottom: 4px double #efe7d3;
+  background: #1d1a16;
+  color: #efe7d3;
   z-index: 50;
-  animation: drop 0.22s ease-out;
 }
 .caught:not([hidden]) {
   display: grid;
   gap: 0.4rem;
 }
 .caught.me {
-  background: var(--red);
-  color: var(--on-red);
+  background: #a81e14;
+  color: #fff6e6;
+}
+/* It's you, so it's all you're looking at. */
+.caught.me:not([hidden]) {
+  inset: 0;
+  height: 100%;
+  align-content: center;
+  text-align: center;
 }
 .caught strong {
   font: 400 clamp(1.9rem, 9vw, 2.8rem) / 1.05 var(--poster);
   text-transform: uppercase;
+}
+.caught.me strong {
+  font-size: clamp(3rem, 16vw, 5rem);
 }
 .caught span {
   font-size: 1.3rem;
   font-weight: 600;
   line-height: 1.25;
 }
+.caught.me span {
+  font-size: 1.7rem;
+}
 .caught small {
   font-size: 1rem;
 }
-@keyframes drop {
-  from {
-    translate: 0 -100%;
-  }
-}
 .party .signal,
 .refused p {
-  margin: 0;
   padding: 0.5rem 0.8rem;
   background: var(--ink);
   color: var(--paper);
@@ -578,17 +1361,268 @@
   z-index: 40;
   inset: auto 1rem calc(5rem + env(safe-area-inset-bottom));
   max-width: 28rem;
-  margin: 0 auto;
+  margin: 0 auto !important;
 }
 
-.noises {
-  margin-top: 2rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--ink);
+/* ---- The title card between one part and the next. */
+.curtain {
+  position: fixed;
+  z-index: 45;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1rem;
+  padding: 1.5rem;
+  background: var(--cream);
+  color: var(--black);
+  text-align: center;
 }
-.noises h2 {
-  margin-top: 0;
+.curtain.red {
+  background: #a81e14;
+  color: #fff6e6;
 }
-.noises button + button {
-  margin-top: 0.75rem;
+.curtain.ink {
+  background: var(--black);
+  color: var(--cream);
+}
+.curtain strong {
+  font: 400 clamp(4rem, 22vw, 8rem) / 0.98 var(--poster);
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.curtain span {
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+/* ---- How it all arrives. With less motion, it's just there. */
+@media (prefers-reduced-motion: no-preference) {
+  .curtain {
+    animation: curtain 1.7s both;
+  }
+  .curtain strong {
+    animation: slam 0.2s 0.14s ease-in both;
+  }
+  .curtain span {
+    animation: rise 0.25s 0.4s ease-out both;
+  }
+  .party .stamp,
+  .decree {
+    animation: slam 0.2s ease-in backwards;
+  }
+  .moat .stamp {
+    animation-delay: 0.5s;
+  }
+  .shake {
+    animation: shake 0.45s 0.18s linear;
+  }
+  .front-page {
+    animation: press 0.95s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+  }
+  .big-orc,
+  .script,
+  .aloud,
+  .winner {
+    animation: rise 0.35s ease-out backwards;
+  }
+  .lads li,
+  .mugs.crew .mug,
+  .line-up > * {
+    animation: pop 0.3s calc(var(--i, 0) * 0.12s) cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+  }
+  .lineup > span {
+    animation: rise 0.35s calc(var(--i) * 0.08s) ease-out backwards;
+  }
+  .lineup .wrong-un {
+    animation: honk 4s 1.4s ease-out both;
+  }
+  .secret .inside,
+  .picks > *,
+  .plans > * {
+    animation: rise 0.22s ease-out backwards;
+  }
+  .picks > :nth-child(2),
+  .plans > :nth-child(2) {
+    animation-delay: 0.06s;
+  }
+  .picks > :nth-child(3) {
+    animation-delay: 0.12s;
+  }
+  .clock.last p {
+    animation: throb 1s ease-in-out infinite;
+  }
+  .scraps i {
+    animation: fall 2.6s var(--d) linear both;
+  }
+  .water {
+    animation: lap 4s linear 8;
+  }
+  .water.far {
+    animation: lap 6s linear 5 reverse;
+  }
+  .scene:not(.in) .mug {
+    transform-origin: top;
+    animation: dangle 1s ease-in-out infinite alternate;
+  }
+  .scene.in .body {
+    animation: plunge 0.55s cubic-bezier(0.5, 0, 0.8, 1.3) backwards;
+  }
+  .scene.in::after {
+    content: '';
+    position: absolute;
+    bottom: 34%;
+    left: calc(50% - 7rem);
+    width: 14rem;
+    height: 7rem;
+    background:
+      radial-gradient(circle at 12% 70%, var(--moat) 0 7px, transparent 8px),
+      radial-gradient(circle at 30% 25%, var(--moat) 0 10px, transparent 11px),
+      radial-gradient(circle at 52% 8%, var(--moat) 0 8px, transparent 9px),
+      radial-gradient(circle at 72% 28%, var(--moat) 0 11px, transparent 12px),
+      radial-gradient(circle at 90% 66%, var(--moat) 0 6px, transparent 7px);
+    transform-origin: bottom;
+    animation: splash 0.8s 0.4s ease-out both;
+  }
+  .scene.sinks .body {
+    animation: sink 2.4s ease-in both;
+  }
+  .scene.floats .body {
+    animation:
+      pop 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) backwards,
+      bob 1.5s 0.4s ease-in-out 16 alternate;
+  }
+  .caught {
+    animation: drop 0.22s ease-out;
+  }
+  .party .sheet[open] {
+    animation: rise 0.2s ease-out;
+  }
+}
+@keyframes curtain {
+  from {
+    translate: 0 100%;
+  }
+  9%,
+  88% {
+    translate: none;
+  }
+  to {
+    translate: 0 -100%;
+  }
+}
+@keyframes slam {
+  from {
+    opacity: 0;
+    scale: 2.2;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 1.2rem;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+@keyframes shake {
+  20%,
+  60% {
+    translate: -9px 4px;
+  }
+  40%,
+  80% {
+    translate: 9px -4px;
+  }
+}
+@keyframes press {
+  from {
+    opacity: 0;
+    rotate: -700deg;
+    scale: 0.05;
+  }
+}
+@keyframes throb {
+  50% {
+    scale: 1.07;
+  }
+}
+@keyframes fall {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    translate: 0 105dvh;
+    rotate: var(--r);
+  }
+}
+@keyframes honk {
+  0%,
+  100% {
+    translate: 0 101%;
+  }
+  8%,
+  80% {
+    translate: none;
+  }
+}
+@keyframes lap {
+  to {
+    translate: 80px 0;
+  }
+}
+@keyframes dangle {
+  from {
+    rotate: -6deg;
+  }
+  to {
+    rotate: 6deg;
+  }
+}
+@keyframes plunge {
+  from {
+    translate: 0 -160%;
+    rotate: -40deg;
+  }
+}
+@keyframes splash {
+  from {
+    opacity: 1;
+    scale: 0.2 0;
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 1.4;
+    translate: 0 1rem;
+  }
+}
+@keyframes sink {
+  from {
+    translate: none;
+  }
+  to {
+    translate: 0 130%;
+    rotate: 24deg;
+  }
+}
+@keyframes bob {
+  to {
+    translate: 0 9px;
+    rotate: 4deg;
+  }
+}
+@keyframes drop {
+  from {
+    translate: 0 -100%;
+  }
 }

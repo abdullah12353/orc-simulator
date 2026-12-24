@@ -18,7 +18,8 @@
     "@orc/party": "*",
     "@orc/sim": "*",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "uqr": "^0.1.3"
   },
   "devDependencies": {
     "@types/react": "^19.1.0",

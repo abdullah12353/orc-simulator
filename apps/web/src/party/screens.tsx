@@ -1,14 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { content } from '@orc/content';
 import { MIN_PLAYERS, NOBODY, orcName, type PlayerId, type View } from '@orc/party';
-import { bareFace, Portrait } from '../Portrait.tsx';
 import { buzz, honk } from './sound.ts';
-import { Laws, listed, MySecret, nameOf, Noises, orcOf, Secret, type Act } from './furniture.tsx';
-import { moatMs } from './score.ts';
+import { MySecret, Noises, Secret, TryNoise, type Act } from './furniture.tsx';
+import { columns, Cue, Dock, Face, Goose, listed, mateOf, Mug, Mugs, nameOf, orcOf, OrcHead, PickMug, QrCode, Scraps, useMood, useReached } from './pieces.tsx';
+import { moatMs, revealMs } from './score.ts';
 import { Tutorial } from './Tutorial.tsx';
 
-// One screen for each phase of the party (#83). The game happens in the room: a phone says who should be
-// talking, holds what only its owner may see, and otherwise gets out of the way.
+// One screen for each phase of the party (#83, #87). The game happens in the room: a phone says in one line
+// what you should be doing, asks for one thing at a time, and otherwise gets out of the way.
 
 interface Props {
   view: View;
@@ -38,22 +38,23 @@ export function Screen(props: Props) {
 }
 
 function Phase(props: Props) {
-  switch (props.view.phase) {
+  const { view } = props;
+  switch (view.phase) {
     case 'deal':
-      return <Deal {...props} />;
+      return <Deal key={view.game} {...props} />;
     case 'intros':
-      return <Intros {...props} />;
+      return <Intros key={view.intro} {...props} />;
     case 'crisis':
-      return <CrisisRead {...props} />;
+      return <CrisisRead key={view.round} {...props} />;
     case 'row':
     case 'plan':
-      return <Row {...props} />;
+      return <Row key={view.round} {...props} />;
     case 'deeds':
-      return <Deeds {...props} />;
+      return <Deeds key={view.round} {...props} />;
     case 'result':
-      return <ResultScreen key={props.view.round} {...props} />;
+      return <ResultScreen key={view.round} {...props} />;
     case 'bills':
-      return <Bills key={props.view.round} {...props} />;
+      return <Bills key={view.round} {...props} />;
     case 'ballot':
       return <Ballot {...props} />;
     case 'law':
@@ -75,10 +76,22 @@ function Waiting({ view, act }: Props) {
   const [sure, setSure] = useState('');
   const place = `${phase}.${view.round}.${view.intro}`;
   const everyone = ['deal', 'deeds', 'bills', 'ballot', 'accuse'].includes(phase);
+  const asleep = others.filter((id) => view.players.find((p) => p.id === id)?.away).map((id) => mateOf(view, id));
   return (
     <footer className="waiting">
-      {!mine && everyone && others.length > 0 && <p>Waiting for {listed(others.map((id) => (view.players.find((p) => p.id === id)?.away ? `${nameOf(view, id)}, whose phone’s asleep` : nameOf(view, id))))}.</p>}
-      {host === me && !(mine && others.length === 0) && (
+      {!mine && everyone && others.length > 0 && (
+        <>
+          <p>
+            Waiting for {listed(others.map((id) => mateOf(view, id)))}.{asleep.length > 0 && ` Wake ${listed(asleep)}’s phone up.`}
+          </p>
+          <div className="mugs tiny" aria-hidden="true">
+            {view.seats.map((id) => (
+              <Mug key={id} view={view} id={id} className={waiting.includes(id) ? 'pending' : 'done'} />
+            ))}
+          </div>
+        </>
+      )}
+      {host === me && !mine && others.length > 0 && (
         <button className="link" onClick={() => (sure === place ? (setSure(''), act({ t: 'force', phase })) : setSure(place))}>
           {sure === place ? 'Sure? Tap again to move everyone on' : 'Move on without waiting'}
         </button>
@@ -87,17 +100,13 @@ function Waiting({ view, act }: Props) {
   );
 }
 
-const Face = ({ orc, size }: { orc: string; size: number }) => (
-  <span className="newsprint face">
-    <Portrait face={bareFace(orc)} name={orcName(orc)} size={size} />
-  </span>
-);
-
 // ---- before the game
 
 function Lobby({ view, act }: Props) {
+  useMood('paper');
   const link = `${location.origin}/party/${view.code}`;
   const [copied, setCopied] = useState(false);
+  const [out, setOut] = useState<PlayerId | null>(null);
   const isHost = view.host === view.me;
   const missing = MIN_PLAYERS - view.players.filter((p) => !p.away).length;
   const share = async () => {
@@ -112,54 +121,69 @@ function Lobby({ view, act }: Props) {
   return (
     <>
       <h1 className="nameplate-title">Moat Means Moat</h1>
-      <p className="room-code">
-        <span>Room</span> <strong>{view.code}</strong>
+      <section className="join-at" aria-label="How to get in">
+        <QrCode text={link} />
+        <div>
+          <p>
+            <b>Point a camera at this</b> to get in
+          </p>
+          <strong className="code">{view.code}</strong>
+          <button onClick={() => void share()}>{copied ? 'Link copied' : 'Send the link'}</button>
+        </div>
+      </section>
+      <p className="quiet by-hand">
+        No camera? Go to <b>{location.host}/party</b>
       </p>
-      <div className="join-at">
-        <p>
-          Go to <b>{location.host}/party</b>
-        </p>
-        <button onClick={() => void share()}>{copied ? 'Link copied' : 'Or send them the link'}</button>
-      </div>
-      <h2 className="rule">In the Cabinet</h2>
+      <h2 className="rule">
+        In the Cabinet <span>{view.players.length} of 8</span>
+      </h2>
       <ul className="lads">
         {view.players.map((p) => (
-          <li key={p.id} className={p.away ? 'away' : ''}>
-            <span>
-              {p.name}
-              {p.id === view.me && ' (you)'}
-              {p.away && ' (phone asleep)'}
-            </span>
+          <li key={p.id}>
+            <Mug view={view} id={p.id} />
+            {p.away && <small>phone asleep</small>}
             {isHost && p.id !== view.me && (
-              <button className="link" onClick={() => act({ t: 'kick', who: p.id })} aria-label={`Take ${p.name} off the list`}>
-                Remove
+              <button
+                className={out === p.id ? 'out sure' : 'out'}
+                onClick={() => (out === p.id ? (setOut(null), act({ t: 'kick', who: p.id })) : setOut(p.id))}
+                aria-label={out === p.id ? `Sure? Tap again to throw ${p.name} out` : `Take ${p.name} off the list`}
+              >
+                {out === p.id ? 'Out?' : '×'}
               </button>
             )}
           </li>
         ))}
+        {Array.from({ length: Math.max(0, MIN_PLAYERS - view.players.length) }, (_, i) => (
+          <li key={`empty${i}`} className="empty" aria-hidden="true">
+            <span className="mug">
+              <span className="face" />
+              <b>Empty</b>
+            </span>
+          </li>
+        ))}
       </ul>
       <Tutorial view={view} act={act} className="watch" label="Never played? Watch this (1 minute)" />
-      {isHost ? (
-        <>
-          <Length view={view} act={act} />
-          <button className="main" disabled={missing > 0} onClick={() => act({ t: 'start' })}>
-            {missing > 0 ? `${missing} more and you can start` : 'Everyone’s here. Start'}
-          </button>
-        </>
-      ) : (
-        <p className="standfirst">{nameOf(view, view.host)} starts it when everyone’s in.</p>
-      )}
+      {isHost && <Length view={view} act={act} />}
       <Noises view={view} act={act} />
       <details className="how">
-        <summary>How it works</summary>
+        <summary>Rather read how it works?</summary>
         <ol>
-          <li>You each get an orc to play, a pointless job and a secret.</li>
-          <li>There’s a crisis. Somebody reads it out, and you all argue about it as your orcs. Your phone whispers something for you to do.</li>
+          <li>You each get an orc to play, a pointless job and a secret. One of you might be a goose.</li>
+          <li>There’s a crisis. You all argue about it as your orcs. Your phone whispers something for you to do.</li>
           <li>The Chair picks a plan and who to send. Each orc who’s sent secretly does his bit or wrecks it. One wrecker’s enough.</li>
           <li>Then you pass a law. It’s real, it’s for the rest of the game, and anyone can snitch.</li>
           <li>At the end you decide who’s the goose, and throw him in the moat.</li>
         </ol>
       </details>
+      <Dock>
+        {isHost ? (
+          <button className="main" disabled={missing > 0} onClick={() => act({ t: 'start' })}>
+            {missing > 0 ? `${missing} more and you can start` : 'Everyone’s here. Start'}
+          </button>
+        ) : (
+          <p className="standfirst">You’re in. {mateOf(view, view.host)} starts it when everyone’s here.</p>
+        )}
+      </Dock>
     </>
   );
 }
@@ -171,56 +195,127 @@ function Length({ view, act }: Pick<Props, 'view' | 'act'>) {
       {([3, 4] as const).map((n) => (
         <label key={n} className={view.crises === n ? 'on' : ''}>
           <input type="radio" name="crises" checked={view.crises === n} onChange={() => act({ t: 'crises', n })} />
-          {n} crises<small>about {n === 3 ? 20 : 25} minutes</small>
+          {n === 3 ? 20 : 25} minutes<small>{n} crises</small>
         </label>
       ))}
     </fieldset>
   );
 }
 
+/** Who you are, then your secret, then the law: one at a time, because it's the first thing anybody sees. */
 function Deal({ view, act }: Props) {
+  const [step, setStep] = useState(0);
+  const [seen, setSeen] = useState(false);
   const you = view.you;
+  const ready = !view.waiting.includes(view.me);
+  useMood(you && !ready && step === 1 ? 'ink' : 'paper');
+  useEffect(() => {
+    void scrollTo(0, 0);
+  }, [step]);
   if (!you) return <p className="standfirst">They’re finding out who they are.</p>;
   const card = content.cast.find((c) => c.id === you.orc)!;
-  const ready = !view.waiting.includes(view.me);
+  if (ready)
+    return (
+      <>
+        <Cue tag="Hang on">They’re still reading</Cue>
+        <Big orc={you.orc} under={you.job} />
+        <p className="standfirst">Practise your orc. {you.manner}.</p>
+      </>
+    );
+  const steps = (
+    <p className="steps">
+      <span className="sr">Step {step + 1} of 3</span>
+      {[0, 1, 2].map((i) => (
+        <i key={i} className={i <= step ? 'on' : ''} />
+      ))}
+    </p>
+  );
+  if (step === 0)
+    return (
+      <>
+        {steps}
+        <Cue tag="Tonight">You are</Cue>
+        <Big orc={you.orc} under={you.job} />
+        <p className="play-him">
+          <b>Play him</b> {you.manner.charAt(0).toLowerCase() + you.manner.slice(1)}. He’s always saying, “{card.catchphrase.replaceAll("'", '’')}”
+          {/* Not for the ones that are said how they're spelt. */}
+          {card.sayAs.toLowerCase() !== card.name.toLowerCase() && <small>You say it “{card.sayAs}”.</small>}
+        </p>
+        <Dock>
+          <button className="main" onClick={() => setStep(1)}>
+            That’s me
+          </button>
+        </Dock>
+      </>
+    );
+  if (step === 1)
+    return (
+      <>
+        {steps}
+        <Cue tag="Secret">Don’t let anyone see this one</Cue>
+        <h1 className="headline">Orc or goose?</h1>
+        <Secret label="Your secret" onSeen={() => setSeen(true)}>
+          <MySecret view={view} />
+        </Secret>
+        <Dock>
+          <button className="main" disabled={!seen} onClick={() => setStep(2)}>
+            {seen ? 'Got it' : 'Have a look first'}
+          </button>
+        </Dock>
+      </>
+    );
   return (
     <>
-      <p className="kicker">Tonight, you are</p>
-      <div className="orc-card">
-        <Face orc={you.orc} size={132} />
-        <div>
-          <h1>{card.name}</h1>
-          {/* Not for the ones that are said how they're spelt. */}
-          {card.sayAs.toLowerCase() !== card.name.toLowerCase() && <p className="say">Say it “{card.sayAs}”</p>}
-          <p>{you.job}</p>
-        </div>
-      </div>
-      <p>
-        <b>Play him</b> {you.manner.charAt(0).toLowerCase() + you.manner.slice(1)}. He’s always saying, “{card.catchphrase.replaceAll("'", '’')}”
-      </p>
+      {steps}
+      <Cue tag="The law">It’s real, and it starts now</Cue>
+      {view.laws.map((l) => (
+        <Decree key={l.text}>{l.text}</Decree>
+      ))}
+      <p className="standfirst">Break it and get caught, and you pay up. See somebody else break it? Hit Snitch.</p>
       {view.twist && (
         <p className="notice">
           <b>{view.twist.title}.</b> {view.twist.text}
         </p>
       )}
-      <Secret label="Your secret. Don’t let anyone see">
-        <MySecret view={view} />
-      </Secret>
-      <Laws view={view} />
-      <button className="main" disabled={ready} onClick={() => act({ t: 'ready' })}>
-        {ready ? 'You’re ready' : 'I know who I am'}
-      </button>
+      <Dock>
+        <button className="main" onClick={() => act({ t: 'ready' })}>
+          I know who I am
+        </button>
+      </Dock>
     </>
   );
 }
 
+/** An orc, as big as the phone allows. */
+const Big = ({ orc, name, under }: { orc: string; name?: string; under: string }) => (
+  <div className="big-orc">
+    <Face orc={orc} size={340} />
+    <div>
+      <h1>{orcName(orc)}</h1>
+      <p>
+        {name && <b>{name}, </b>}
+        {under}
+      </p>
+    </div>
+  </div>
+);
+
+/** A law, nailed to the gate. */
+const Decree = ({ children }: { children: ReactNode }) => (
+  <blockquote className="decree">
+    <small>By order of the Cabinet</small>
+    <p>{children}</p>
+  </blockquote>
+);
+
 function Intros({ view, act }: Props) {
   const mine = view.intro === view.me;
+  useMood(mine ? 'red' : 'paper');
   const p = view.players.find((x) => x.id === view.intro)!;
   if (mine) {
     return (
       <>
-        <p className="kicker">You’re up. Say it like you mean it</p>
+        <Cue tag="You’re on">Say it like you mean it</Cue>
         <blockquote className="script">
           <p>
             “I’m {orcName(view.you!.orc)}, {view.you!.job}.
@@ -228,27 +323,20 @@ function Intros({ view, act }: Props) {
           <p>{view.you!.reason}”</p>
         </blockquote>
         <p className="quiet">Finish the sentence however you like. {view.you!.manner}.</p>
-        <button className="main" onClick={() => act({ t: 'next' })}>
-          I’ve said my piece
-        </button>
+        <Dock>
+          <button className="main" onClick={() => act({ t: 'next' })}>
+            I’ve said my piece
+          </button>
+        </Dock>
       </>
     );
   }
   const next = view.seats[view.seats.indexOf(view.intro!) + 1];
   return (
     <>
-      <p className="kicker">Eyes up. Phones down</p>
-      <div className="orc-card">
-        <Face orc={p.orc} size={132} />
-        <div>
-          <h1>{orcName(p.orc)}</h1>
-          <p>
-            {p.name}, {p.job}
-          </p>
-        </div>
-      </div>
-      <p className="standfirst">He’s telling the Cabinet why he voted Leave.{next === view.me && ' You’re next.'}</p>
-      <Laws view={view} />
+      <Cue tag="Look up">{p.name}’s introducing himself</Cue>
+      <Big orc={p.orc} name={p.name} under={p.job} />
+      <p className="standfirst">He’s telling the Cabinet why he voted Leave.{next === view.me && <b> You’re next.</b>}</p>
     </>
   );
 }
@@ -257,30 +345,40 @@ function Intros({ view, act }: Props) {
 
 function CrisisRead({ view, act }: Props) {
   const c = view.crisis!;
-  if (view.reader === view.me) {
+  const mine = view.reader === view.me;
+  useMood(mine ? 'red' : 'paper');
+  if (mine) {
     return (
       <>
-        <p className="kicker">Read this out loud, as your orc</p>
+        <Cue tag="You’re on">Read it all out, as your orc</Cue>
         <h1 className="headline">{c.headline}</h1>
         <p className="aloud">{c.text}</p>
-        <button className="main" onClick={() => act({ t: 'next' })}>
-          Start the row
-        </button>
+        <Dock>
+          <button className="main" onClick={() => act({ t: 'next' })}>
+            Start the row
+          </button>
+        </Dock>
       </>
     );
   }
   return (
     <>
-      <p className="kicker">Crisis {view.round}</p>
-      <h1 className="headline">{c.headline}</h1>
-      <p className="standfirst">{nameOf(view, view.reader)} has the details. Listen to him.</p>
+      <Cue tag="Listen">{mateOf(view, view.reader)}’s got the details</Cue>
+      {/* Fresh off the press, spinning. */}
+      <article className="front-page">
+        <p className="name">The Gutter Herald</p>
+        <p className="date">
+          Crisis {view.round} of {view.crises}
+        </p>
+        <h1 className="headline">{c.headline}</h1>
+      </article>
       {view.chair === view.me && <p className="notice">You’re the Chair for this one. When they’ve finished shouting, you decide.</p>}
     </>
   );
 }
 
-/** Seconds left on the room's clock. */
-function useSeconds(deadline: number | null, skew: number): number {
+/** Milliseconds left on the room's clock. */
+function useLeft(deadline: number | null, skew: number): number {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     if (deadline === null) return;
@@ -288,27 +386,44 @@ function useSeconds(deadline: number | null, skew: number): number {
     const t = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(t);
   }, [deadline]);
-  return deadline === null ? 0 : Math.max(0, Math.ceil((deadline + skew - now) / 1000));
+  return deadline === null ? 0 : Math.max(0, deadline + skew - now);
 }
 
 function Clock({ view, skew }: Pick<Props, 'view' | 'skew'>) {
-  const s = useSeconds(view.deadline, skew);
-  if (view.deadline === null) return <p className="clock over">Time’s up</p>;
+  const left = useLeft(view.deadline, skew);
+  const s = Math.ceil(left / 1000);
+  const last = view.deadline !== null && s <= 10;
+  // The last three seconds, in your hand.
+  useEffect(() => {
+    if (last && s <= 3 && s > 0) buzz(40);
+  }, [last, s]);
+  if (view.deadline === null) return null;
   return (
-    <p className={`clock${s <= 10 ? ' last' : ''}`} role="timer">
-      {Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')}
-    </p>
+    <div className={`clock${last ? ' last' : ''}`}>
+      <p role="timer">
+        {Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')}
+      </p>
+      <span className="fuse" style={{ '--left': Math.min(1, left / Math.max(1, view.deadline - view.movedAt)) } as CSSProperties} />
+    </div>
   );
 }
 
 function Row({ view, skew, act }: Props) {
   const c = view.crisis!;
   const chair = view.chair === view.me;
+  const arguing = view.phase === 'row';
   const [more, setMore] = useState(false);
+  useMood(chair && !arguing ? 'red' : 'paper');
   return (
     <>
       <Clock view={view} skew={skew} />
+      {chair ? (
+        <Cue tag="You’re the Chair">{arguing ? 'Let them shout, then decide' : 'They’re all looking at you'}</Cue>
+      ) : (
+        <Cue tag={arguing ? 'Argue' : 'Shush'}>{arguing ? `${mateOf(view, view.chair)}’s the Chair, so work on him` : `${mateOf(view, view.chair)}’s deciding`}</Cue>
+      )}
       <h1 className="headline small">{c.headline}</h1>
+      {chair && <Decide view={view} act={act} />}
       {/* The cover never says there's a bribe under it. */}
       {view.whisper && (
         <Secret label="A word in your ear">
@@ -316,22 +431,16 @@ function Row({ view, skew, act }: Props) {
           {view.bribe && <span className="bribe">{view.bribe}</span>}
         </Secret>
       )}
-      {chair ? (
-        <Decide view={view} act={act} />
-      ) : (
-        <>
-          <p className="standfirst">
-            {view.phase === 'row' ? 'Argue about it. ' : 'That’s enough. '}
-            {nameOf(view, view.chair)} is the Chair, and {view.phase === 'row' ? 'he’ll decide' : 'he’s deciding'} what to do and who to send.
-          </p>
-          <ol className="plans" type="A">
-            {c.plans.map((p) => (
-              <li key={p}>{p}</li>
-            ))}
-          </ol>
-        </>
+      {!chair && (
+        <div className="plans">
+          {c.plans.map((p, i) => (
+            <p key={p}>
+              <b>{'AB'[i]}</b> {p}
+            </p>
+          ))}
+        </div>
       )}
-      <button className="link" onClick={() => setMore(!more)} aria-expanded={more}>
+      <button className="link again" onClick={() => setMore(!more)} aria-expanded={more}>
         {more ? 'Hide the details' : 'What was the crisis again?'}
       </button>
       {more && <p>{c.text}</p>}
@@ -339,67 +448,76 @@ function Row({ view, skew, act }: Props) {
   );
 }
 
+/** The plan, then who's going. */
 function Decide({ view, act }: Pick<Props, 'view' | 'act'>) {
   const [plan, setPlan] = useState<0 | 1 | null>(null);
   const [crew, setCrew] = useState<PlayerId[]>([]);
   const n = view.crewSize;
   const toggle = (id: PlayerId) => setCrew(crew.includes(id) ? crew.filter((x) => x !== id) : [...crew, id].slice(-n));
-  return (
-    <section className="decide">
-      <p className="notice">You’re the Chair. {view.phase === 'row' ? 'Let them shout, then decide. You can do it before the time’s up.' : 'They’re all looking at you. Decide.'}</p>
-      <h2>What’s the plan?</h2>
-      <div className="picks">
-        {view.crisis!.plans.map((p, i) => (
-          <button key={p} type="button" className={plan === i ? 'on' : ''} aria-pressed={plan === i} onClick={() => setPlan(i as 0 | 1)}>
-            {p}
-          </button>
-        ))}
-      </div>
-      <h2>Who’s going? Pick {n}</h2>
-      <div className="picks two">
-        {view.seats.map((id) => {
-          const bad = view.history.filter((h) => h.crew.includes(id) && h.wreckers > 0).length;
-          return (
-            <button key={id} type="button" className={crew.includes(id) ? 'on' : ''} aria-pressed={crew.includes(id)} onClick={() => toggle(id)}>
-              {orcOf(view, id)}
-              <small>
-                {id === view.me ? 'you' : view.players.find((p) => p.id === id)?.name}
-                {bad > 0 && `, on ${bad} disaster${bad > 1 ? 's' : ''}`}
-              </small>
+  if (plan === null)
+    return (
+      <section className="decide">
+        <h2>First, what’s the plan?</h2>
+        <div className="plans">
+          {view.crisis!.plans.map((p, i) => (
+            <button key={p} type="button" onClick={() => setPlan(i as 0 | 1)}>
+              <b>{'AB'[i]}</b> {p}
             </button>
-          );
-        })}
-      </div>
-      <button className="main" disabled={plan === null || crew.length !== n} onClick={() => act({ t: 'plan', plan: plan!, crew })}>
-        {plan === null ? 'Pick a plan' : crew.length !== n ? `Pick ${n - crew.length} more to send` : 'Send them'}
-      </button>
-    </section>
+          ))}
+        </div>
+      </section>
+    );
+  return (
+    <>
+      <section className="decide">
+        <p className="chosen">
+          <span>{view.crisis!.plans[plan]}</span>
+          <button type="button" className="link" onClick={() => setPlan(null)}>
+            Change
+          </button>
+        </p>
+        <h2>Who’s going? Pick {n}</h2>
+        <div className="line-up" style={columns(view.seats.length)}>
+          {view.seats.map((id) => {
+            const bad = view.history.filter((h) => h.crew.includes(id) && h.wreckers > 0).length;
+            return <PickMug key={id} view={view} id={id} on={crew.includes(id)} note={bad > 0 && `on ${bad} disaster${bad > 1 ? 's' : ''}`} pick={() => toggle(id)} />;
+          })}
+        </div>
+      </section>
+      <Dock>
+        <button className="main" disabled={crew.length !== n} onClick={() => act({ t: 'plan', plan, crew })}>
+          {crew.length !== n ? `Pick ${n - crew.length} more` : 'Send them'}
+        </button>
+      </Dock>
+    </>
   );
 }
 
 function Deeds({ view, act }: Props) {
+  useMood('ink');
   // The same thumb in the same place would give him away, so the two swap about.
   const [flip] = useState(() => Math.random() < 0.5);
+  const [wreck, setWreck] = useState<boolean | null>(null);
   const sent = view.crew.includes(view.me);
   const done = !view.waiting.includes(view.me);
-  const names = listed(view.crew.map((id) => nameOf(view, id)));
+  const plan = view.crisis!.plans[view.plan!];
   if (!view.you || done) {
     return (
       <>
-        <p className="kicker">{view.crisis!.plans[view.plan!]}</p>
+        <Cue tag="Shush">{sent && view.you ? 'Look innocent' : 'Watch their faces'}</Cue>
         <h1 className="headline">Off they go</h1>
-        <p className="standfirst">{names} {sent && view.you ? 'are on it. Look innocent.' : 'are on it. Watch their faces.'}</p>
+        <Mugs view={view} ids={view.crew} className="crew" />
+        <p className="standfirst">The plan: {plan}.</p>
       </>
     );
   }
   if (!sent) {
     return (
       <>
-        <p className="kicker">Side bet, for a turnip</p>
+        <Cue tag="Side bet">A turnip if you’re right</Cue>
         <h1 className="headline">How’s this going to go?</h1>
-        <p className="standfirst">
-          {names} are going. The plan: “{view.crisis!.plans[view.plan!]}.”
-        </p>
+        <Mugs view={view} ids={view.crew} className="crew" />
+        <p>The plan: {plan}.</p>
         <div className={`choices${flip ? ' flip' : ''}`}>
           <button onClick={() => act({ t: 'bet', disaster: false })}>It’ll be fine</button>
           <button onClick={() => act({ t: 'bet', disaster: true })}>Disaster</button>
@@ -410,59 +528,98 @@ function Deeds({ view, act }: Props) {
   }
   return (
     <>
-      <p className="kicker">You’ve been sent</p>
+      <Cue tag="Secret">You’ve been sent. Shield your phone</Cue>
       <h1 className="headline">What do you do?</h1>
-      <p className="standfirst">The plan: “{view.crisis!.plans[view.plan!]}.” Nobody will know it was you. They’ll only know how many.</p>
-      <Secret label="Choose in secret">
+      <p>The plan: {plan}. They’ll find out how many wrecked it, and never who.</p>
+      <div className={`choices${flip ? ' flip' : ''}`}>
+        {[false, true].map((w) => (
+          <button key={String(w)} className={wreck === w ? 'on' : ''} aria-pressed={wreck === w} onClick={() => setWreck(w)}>
+            {w ? 'Wreck it' : 'Do your bit'}
+          </button>
+        ))}
+      </div>
+      <Secret label="Whose side am I on?">
         <span>{view.you.goose ? 'You’re a goose. Wrecking it is rather the point, but they do keep count.' : 'You’re an orc. If anyone wrecks it, it’s a disaster.'}</span>
         {view.bribe && <span className="bribe">{view.bribe}</span>}
       </Secret>
-      <div className={`choices${flip ? ' flip' : ''}`}>
-        <button onClick={() => act({ t: 'deed', wreck: false })}>Do your bit</button>
-        <button onClick={() => act({ t: 'deed', wreck: true })}>Wreck it</button>
-      </div>
+      <Dock>
+        <button className="main" disabled={wreck === null} onClick={() => act({ t: 'deed', wreck: wreck! })}>
+          {wreck === null ? 'Pick one' : 'That’s decided, then'}
+        </button>
+      </Dock>
     </>
   );
 }
 
-function ResultScreen({ view, act }: Props) {
+/** One card for each of them, turned over in time with the drum, and then what it means. */
+function ResultScreen({ view, skew, act }: Props) {
   const r = view.result!;
   const bad = r.wreckers > 0;
   const chair = view.chair === view.me;
-  const backed = (disaster: boolean) => r.bets.filter((b) => b.disaster === disaster).map((b) => nameOf(view, b.who));
+  const ms = revealMs(view);
+  const told = useReached(view.movedAt + skew + ms.what);
+  // A phone that's come back late sees them already turned.
+  const [late] = useState(() => Date.now() - view.movedAt - skew);
+  const live = late < ms.what;
+  useMood(!told ? 'ink' : chair ? 'red' : 'paper');
+  useEffect(() => {
+    if (told && live) buzz(bad ? [300, 80, 300] : [60, 60, 60]);
+  }, [told, live, bad]);
+  const backed = (disaster: boolean) => r.bets.filter((b) => b.disaster === disaster).map((b) => mateOf(view, b.who));
+  const [right, wrong] = [backed(bad), backed(!bad)];
   return (
     <>
-      <p className="kicker">{chair ? 'Read this one out, Chair' : `${nameOf(view, view.chair)} has the news`}</p>
-      <h1 className={`stamp${bad ? ' bad' : ''}`}>{bad ? 'Disaster' : 'Sorted'}</h1>
-      <p className="aloud">{r.text}</p>
-      <p>
-        <b>
-          {bad
-            ? r.wreckers === r.crew.length
-              ? `All ${r.crew.length} of them wrecked it. All of them.`
-              : `${r.wreckers === 1 ? 'One of them' : `${r.wreckers} of them`} wrecked it.`
-            : 'Everybody did his bit. Suspicious.'}
-        </b>{' '}
-        Sent: {listed(r.crew.map((id) => nameOf(view, id)))}.
-      </p>
-      {r.bets.length > 0 && (
-        <p>
-          {backed(true).length > 0 && `Bet on a disaster: ${listed(backed(true))}. `}
-          {backed(false).length > 0 && `Thought it’d be fine: ${listed(backed(false))}.`}
-        </p>
-      )}
-      <h2 className="rule">Why everyone was being so weird</h2>
-      <ul className="weird">
-        {r.whispers.map((w) => (
-          <li key={w.who}>
-            <b>{nameOf(view, w.who)}</b> <span>{w.told}</span>
-          </li>
-        ))}
-      </ul>
-      {chair && (
-        <button className="main" onClick={() => act({ t: 'next' })}>
-          {view.round >= view.crises ? 'On to the goose' : 'Pass a law about it'}
-        </button>
+      {told ? <Cue tag={chair ? 'You’re on' : 'Listen'}>{chair ? 'Read this one out' : `${mateOf(view, view.chair)}’s got the news`}</Cue> : <Cue tag="Hold on">Here come their cards, shuffled</Cue>}
+      <div className={`verdict${told ? ' told' : ''}${told && bad ? ' shake' : ''}`}>
+        {!told && <Mugs view={view} ids={r.crew} className="crew" />}
+        <ul className="cards" aria-label={told ? `${r.wreckers} of ${r.crew.length} wrecked it` : 'Being counted'}>
+          {/* The good ones first, so nobody relaxes. */}
+          {r.crew.map((id, i) => {
+            const wrecked = i >= r.crew.length - r.wreckers;
+            return (
+              <li key={id} className={wrecked ? 'wrecked' : 'bit'} style={{ '--turn': `${ms.card(i) - late}ms` } as CSSProperties}>
+                <span className="cover">?</span>
+                <span className="mark">
+                  {wrecked ? '✗' : '✓'}
+                  <small>{wrecked ? 'Wrecked it' : 'Did his bit'}</small>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        {told && <h1 className={`stamp${bad ? ' bad' : ''}`}>{bad ? 'Disaster' : 'Sorted'}</h1>}
+      </div>
+      {told && (
+        <>
+          {!bad && live && <Scraps />}
+          <p className="aloud">{r.text}</p>
+          <p>
+            <b>
+              {bad
+                ? r.wreckers === r.crew.length
+                  ? r.crew.length === 2 ? 'Both of them wrecked it. Both.' : `All ${r.crew.length} of them wrecked it. All of them.`
+                  : `${r.wreckers === 1 ? 'One of them' : `${r.wreckers} of them`} wrecked it.`
+                : 'Everybody did his bit. Suspicious.'}
+            </b>{' '}
+            Sent: {listed(r.crew.map((id) => mateOf(view, id)))}. {right.length > 0 && `${listed(right)} saw it coming, so that’s a turnip${right.length > 1 ? ' each' : ''}. `}
+            {wrong.length > 0 && `${listed(wrong)} didn’t.`}
+          </p>
+          <h2 className="rule">Why everyone was being so weird</h2>
+          <ul className="weird">
+            {r.whispers.map((w) => (
+              <li key={w.who}>
+                <b>{mateOf(view, w.who)}</b> <span>{w.told}</span>
+              </li>
+            ))}
+          </ul>
+          {chair && (
+            <Dock>
+              <button className="main" onClick={() => act({ t: 'next' })}>
+                {view.round >= view.crises ? 'On to the goose' : 'Pass a law about it'}
+              </button>
+            </Dock>
+          )}
+        </>
       )}
     </>
   );
@@ -470,48 +627,56 @@ function ResultScreen({ view, act }: Props) {
 
 // ---- the law
 
+/** You fill in the blanks, one and then the other, and watch it turn into something terrible. */
 function Bills({ view, act }: Props) {
+  useMood('paper');
   const [trigger, setTrigger] = useState<string | null>(null);
   const [penalty, setPenalty] = useState<string | null>(null);
+  const [at, setAt] = useState<'trigger' | 'penalty'>('trigger');
   const done = !view.waiting.includes(view.me);
   if (!view.hand || done) {
     return (
       <>
-        <p className="kicker">Something must be done</p>
+        <Cue tag="Hang on">They’re still writing</Cue>
         <h1 className="headline">{view.hand ? 'Your bill’s in' : 'They’re writing laws'}</h1>
         <p className="standfirst">The best one becomes the law, for real, until the game ends.</p>
       </>
     );
   }
+  const blank = (which: typeof at, chosen: string | null) => (
+    <button type="button" className={`blank${at === which ? ' now' : ''}${chosen ? '' : ' empty'}`} onClick={() => setAt(which)}>
+      {chosen ?? (which === 'trigger' ? 'does what?' : 'do what?')}
+    </button>
+  );
+  const chosen = at === 'trigger' ? trigger : penalty;
   return (
     <>
-      <p className="kicker">Something must be done</p>
-      <h1 className="headline small">Write a law</h1>
-      <h2>Anyone who…</h2>
-      <Picks items={view.hand.triggers} on={trigger} pick={setTrigger} />
-      <h2>…must</h2>
-      <Picks items={view.hand.penalties} on={penalty} pick={setPenalty} />
-      <button className="main" disabled={!trigger || !penalty} onClick={() => act({ t: 'bill', trigger: trigger!, penalty: penalty! })}>
-        Put it to the Cabinet
-      </button>
+      <Cue tag="Everyone">Write a law, for real</Cue>
+      <p className="bill">
+        Anyone who {blank('trigger', trigger)} must {blank('penalty', penalty)}
+      </p>
+      <h2>{at === 'trigger' ? 'Anyone who…' : '…must'}</h2>
+      <div className="picks" key={at}>
+        {(at === 'trigger' ? view.hand.triggers : view.hand.penalties).map((t) => (
+          <button key={t} type="button" className={chosen === t ? 'on' : ''} aria-pressed={chosen === t} onClick={() => (at === 'trigger' ? (setTrigger(t), setAt('penalty')) : setPenalty(t))}>
+            {t}
+          </button>
+        ))}
+      </div>
+      <Dock>
+        <button className="main" disabled={!trigger || !penalty} onClick={() => act({ t: 'bill', trigger: trigger!, penalty: penalty! })}>
+          Put it to the Cabinet
+        </button>
+      </Dock>
     </>
   );
 }
 
-const Picks = ({ items, on, pick }: { items: string[]; on: string | null; pick: (item: string) => void }) => (
-  <div className="picks">
-    {items.map((t) => (
-      <button key={t} type="button" className={on === t ? 'on' : ''} aria-pressed={on === t} onClick={() => pick(t)}>
-        {t}
-      </button>
-    ))}
-  </div>
-);
-
 function Ballot({ view, act }: Props) {
+  useMood('paper');
   return (
     <>
-      <p className="kicker">All those in favour</p>
+      <Cue tag="Everyone">Vote for the one you want</Cue>
       <h1 className="headline small">Which one’s the law?</h1>
       <div className="picks">
         {view.bills.map((b, i) => (
@@ -527,17 +692,19 @@ function Ballot({ view, act }: Props) {
 
 function NewLaw({ view, act }: Props) {
   const law = view.laws.at(-1)!;
+  const mine = law.by === view.me;
+  useMood(mine ? 'red' : 'paper');
   return (
     <>
-      <p className="kicker">It’s the law</p>
-      <h1 className="headline">{law.text}</h1>
-      <p className="standfirst">
-        {law.by === view.me ? 'You wrote this. Read it out, slowly, and enjoy it.' : `${nameOf(view, law.by)} wrote this. It starts now. Anyone can snitch.`}
-      </p>
-      {law.by === view.me && (
-        <button className="main" onClick={() => act({ t: 'next' })}>
-          So it is written
-        </button>
+      <Cue tag={mine ? 'You’re on' : 'Listen'}>{mine ? 'You wrote this. Read it out, slowly' : `${mateOf(view, law.by)} wrote this one`}</Cue>
+      <Decree>{law.text}</Decree>
+      <p className="standfirst">It starts now, and it’s real. {mine ? 'Enjoy it.' : 'Catch somebody at it? Hit Snitch.'}</p>
+      {mine && (
+        <Dock>
+          <button className="main" onClick={() => act({ t: 'next' })}>
+            So it is written
+          </button>
+        </Dock>
       )}
     </>
   );
@@ -551,11 +718,10 @@ function Evidence({ view }: Pick<Props, 'view'>) {
       <h2 className="rule">The evidence</h2>
       <ul className="evidence">
         {view.history.map((h) => (
-          <li key={h.headline}>
+          <li key={h.headline} className={h.wreckers > 0 ? 'bad' : ''}>
             <b>{h.headline}</b>
-            <span>
-              {listed(h.crew.map((id) => nameOf(view, id)))}. {h.wreckers === 0 ? 'Nobody wrecked it.' : h.wreckers === 1 ? 'One of them wrecked it.' : `${h.wreckers} of them wrecked it.`}
-            </span>
+            <Mugs view={view} ids={h.crew} className="tiny" />
+            <span>{h.wreckers === 0 ? 'Nobody wrecked it' : h.wreckers === 1 ? 'One of them wrecked it' : `${h.wreckers} of them wrecked it`}</span>
           </li>
         ))}
       </ul>
@@ -564,34 +730,35 @@ function Evidence({ view }: Pick<Props, 'view'>) {
 }
 
 function LastRow({ view, skew, act }: Props) {
+  useMood('paper');
   return (
     <>
       <Clock view={view} skew={skew} />
+      <Cue tag="Argue">Point fingers. Make speeches</Cue>
       <h1 className="headline">Which one of you is a goose?</h1>
-      <p className="standfirst">Point fingers. Make speeches. When the time’s up, somebody’s going in the moat.</p>
       <Evidence view={view} />
       {view.chair === view.me && (
-        <button className="main" onClick={() => act({ t: 'next' })}>
-          Enough. Vote now
-        </button>
+        <Dock>
+          <button className="main" onClick={() => act({ t: 'next' })}>
+            Enough. Vote now
+          </button>
+        </Dock>
       )}
     </>
   );
 }
 
 function Accuse({ view, act }: Props) {
+  useMood('ink');
   const others = view.seats.filter((id) => id !== view.me);
   if (!view.you) return <h1 className="headline">They’re voting</h1>;
   return (
     <>
-      <p className="kicker">In secret</p>
+      <Cue tag="Secret">{view.accused ? 'You can still change your mind' : 'Tap his face'}</Cue>
       <h1 className="headline small">Who goes in the moat?</h1>
-      <div className="picks two">
+      <div className="line-up" style={columns(others.length)}>
         {others.map((id) => (
-          <button key={id} type="button" className={view.accused === id ? 'on' : ''} aria-pressed={view.accused === id} onClick={() => act({ t: 'accuse', who: id })}>
-            {orcOf(view, id)}
-            <small>{view.players.find((p) => p.id === id)?.name}</small>
-          </button>
+          <PickMug key={id} view={view} id={id} on={view.accused === id} pick={() => act({ t: 'accuse', who: id })} />
         ))}
       </div>
       <div className="picks">
@@ -599,28 +766,35 @@ function Accuse({ view, act }: Props) {
           Nobody’s a goose. We did this ourselves
         </button>
       </div>
-      {view.accused ? <p className="quiet">You can change your mind until the last vote’s in.</p> : null}
       <Evidence view={view} />
     </>
   );
 }
 
+/** Everybody's face goes past while they wait. */
+function Roulette({ view }: Pick<Props, 'view'>) {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setI((n) => n + 1), 400);
+    return () => clearInterval(t);
+  }, []);
+  return <Mug view={view} id={view.seats[i % view.seats.length]!} />;
+}
+
 /** The moat: who, then a wait, then what he was. */
-function Moat({ view, act }: Props) {
+function Moat({ view, skew, act }: Props) {
+  useMood('ink');
   const e = view.ending!;
-  const [shown, setShown] = useState(0);
   // As it was when they voted: the speaker going to sleep mustn't start it again.
   const [ms] = useState(() => moatMs(view));
-  useEffect(() => {
-    const t = [setTimeout(() => setShown(1), ms.who), setTimeout(() => setShown(2), ms.what)];
-    return () => t.forEach(clearTimeout);
-  }, [ms]);
+  const who = useReached(view.movedAt + skew + ms.who);
+  const what = useReached(view.movedAt + skew + ms.what);
   const goose = e.thrown !== null && e.geese.includes(e.thrown);
   useEffect(() => {
-    if (shown !== 2) return;
+    if (!what) return;
     buzz(goose ? [100, 60, 100, 60, 400] : 300);
     if (goose && view.speaker === null && view.me === view.host) honk();
-  }, [shown, goose, view.me, view.host, view.speaker]);
+  }, [what, goose, view.me, view.host, view.speaker]);
   const p = view.players.find((x) => x.id === e.thrown);
   const verdict = p
     ? goose
@@ -629,113 +803,132 @@ function Moat({ view, act }: Props) {
     : e.geese.length === 0
       ? { word: 'Silence', text: 'And nobody was a goose. You did this to yourselves.' }
       : { word: 'Honk', text: `${listed(e.geese.map((id) => nameOf(view, id)))} ${e.geese.length > 1 ? 'were geese' : 'was a goose'}. Dry as a bone.` };
+  const floating = what && (goose || (!p && e.geese.length > 0));
   return (
     <section className="moat" aria-live="polite">
-      <p className="kicker">The Cabinet has decided</p>
-      {shown === 0 && <h1 className="headline">Into the moat goes…</h1>}
-      {shown > 0 && (
-        <>
-          {p ? (
-            <>
-              <Face orc={p.orc} size={190} />
-              <h1 className="headline">{nameOf(view, p.id)}</h1>
-            </>
-          ) : (
-            <h1 className="headline">{e.tied ? 'Nobody. You couldn’t agree' : 'Nobody'}</h1>
-          )}
-          {shown === 1 && <p className="standfirst">{p ? 'Splash. He says he’s not a goose. They all say that.' : 'The moat’s very still.'}</p>}
-        </>
-      )}
-      {shown > 1 && (
+      <h1 className="headline">{!who ? 'Into the moat goes…' : p ? nameOf(view, p.id) : e.tied ? 'Nobody. You couldn’t agree' : 'Nobody'}</h1>
+      <div className={`scene${who ? ' in' : ''}${floating ? ' floats' : what ? ' sinks' : ''}`} aria-hidden="true">
+        <div className="water far" />
+        {!who ? (
+          <div className="body">
+            <Roulette view={view} />
+          </div>
+        ) : (
+          (p || floating) && (
+            <div className="body" key={floating ? 'goose' : 'orc'}>
+              {floating ? <Goose /> : <Mug view={view} id={p!.id} />}
+            </div>
+          )
+        )}
+        <div className="water" />
+      </div>
+      {who && !what && <p className="standfirst">{p ? 'Splash. He says he’s not a goose. They all say that.' : 'The moat’s very still.'}</p>}
+      {what && (
         <>
           <p className={`stamp${goose ? '' : ' bad'}`}>{verdict.word}</p>
           <p className="standfirst">{verdict.text}</p>
-          {view.host === view.me ? (
-            <button className="main" onClick={() => act({ t: 'next' })}>
-              Read the last edition
-            </button>
-          ) : (
-            <p className="quiet">{nameOf(view, view.host)} has the paper.</p>
-          )}
+          <Dock>
+            {view.host === view.me ? (
+              <button className="main" onClick={() => act({ t: 'next' })}>
+                Read the last edition
+              </button>
+            ) : (
+              <p className="quiet">{mateOf(view, view.host)} has the paper.</p>
+            )}
+          </Dock>
         </>
       )}
     </section>
   );
 }
 
-function LastEdition({ view, act }: Props) {
+function LastEdition({ view, skew, act }: Props) {
+  useMood('paper');
   const e = view.ending!;
+  const [fresh] = useState(() => Date.now() - view.movedAt - skew < 3_000);
   const won = {
     fortress: 'The fortress wins',
     geese: e.geese.length > 1 ? 'The geese win' : 'The goose wins',
     nobody: 'Nobody wins',
   }[e.winner];
   const isHost = view.host === view.me;
+  const best = Math.max(...e.score.map((s) => s.now));
   return (
-    <article className="last-edition">
-      <header className="masthead">
-        <h1>The Gutter Herald</h1>
-        <p className="strap">
-          <span>Last edition</span>
-          <span>{won}</span>
-        </p>
-      </header>
-      {e.paper.map((piece, i) => (
-        <section key={piece.title} className={`piece${i === 0 ? ' first' : ''}${piece.reader === view.me ? ' mine' : ''}`}>
-          <h2>{piece.title}</h2>
-          <p className="reader">{piece.reader === view.me ? 'You read this one out' : `${nameOf(view, piece.reader)} reads this one`}</p>
-          {piece.text.map((t) => (
-            <p key={t}>{t}</p>
-          ))}
+    <>
+      {fresh && e.winner !== 'nobody' && <Scraps />}
+      <article className="last-edition">
+        <header className="masthead">
+          <h1>The Gutter Herald</h1>
+          <p className="strap">
+            <span>Last edition</span>
+            <span>One turnip</span>
+          </p>
+        </header>
+        <section className="winner">
+          <h2>{won}</h2>
+          <div className="geese">
+            {e.geese.length > 0 ? (
+              <>
+                <Mugs view={view} ids={e.geese} />
+                <Goose />
+              </>
+            ) : (
+              <OrcHead />
+            )}
+          </div>
+          <p>{e.geese.length === 0 ? 'There was never a goose' : `${listed(e.geese.map((id) => mateOf(view, id)))} ${e.geese.length > 1 ? 'were geese' : 'was the goose'}${e.thrown !== null && e.geese.includes(e.thrown) ? ', and you got him' : ' all along'}`}</p>
         </section>
-      ))}
-      <section className="piece">
-        <h2>Turnips</h2>
-        <table className="turnips">
-          <thead>
-            <tr>
-              <th scope="col">Orc</th>
-              <th scope="col">Tonight</th>
-              {view.game > 1 && <th scope="col">In all</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {e.score.map((s) => (
-              <tr key={s.who} className={s.who === view.me ? 'me' : ''}>
-                <th scope="row">
-                  {nameOf(view, s.who)}
-                  <small>
-                    {e.geese.includes(s.who) ? 'Was a goose.' : s.aim && `${s.got ? 'Did it' : 'Didn’t manage it'}: ${s.aim}`}
-                  </small>
-                </th>
-                <td>{s.now}</td>
-                {view.game > 1 && <td>{s.total}</td>}
-              </tr>
+        <Cue tag="Out loud">Read a piece each, from the top</Cue>
+        {e.paper.map((piece, i) => (
+          <section key={piece.title} className={`piece${i === 0 ? ' first' : ''}${piece.reader === view.me ? ' mine' : ''}`}>
+            <h2>{piece.title}</h2>
+            <p className="reader">{piece.reader === view.me ? 'You read this one out' : `${mateOf(view, piece.reader)} reads this one`}</p>
+            {piece.text.map((t) => (
+              <p key={t}>{t}</p>
             ))}
-          </tbody>
-        </table>
-      </section>
-      <section className="piece">
-        <h2>How you voted</h2>
-        <ul className="weird">
-          {e.votes.map((v) => (
-            <li key={v.who}>
-              <b>{nameOf(view, v.who)}</b> <span>{v.on === NOBODY ? 'said nobody was a goose' : `wanted ${nameOf(view, v.on)} in the moat`}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
+          </section>
+        ))}
+        <section className="piece">
+          <h2>Turnips</h2>
+          <ol className="turnips">
+            {[...e.score]
+              .sort((a, b) => b.now - a.now)
+              .map((s) => (
+                <li key={s.who} className={s.now === best ? 'best' : ''}>
+                  <Mug view={view} id={s.who} />
+                  <p>
+                    <b>{s.now === best ? 'Turnip king' : orcOf(view, s.who)}</b>
+                    <small>{e.geese.includes(s.who) ? 'Was a goose.' : s.aim && `${s.got ? 'Did it' : 'Didn’t manage it'}: ${s.aim}`}</small>
+                  </p>
+                  <strong>
+                    {s.now}
+                    {view.game > 1 && <small>{s.total} in all</small>}
+                  </strong>
+                </li>
+              ))}
+          </ol>
+        </section>
+        <section className="piece">
+          <h2>How you voted</h2>
+          <ul className="weird">
+            {e.votes.map((v) => (
+              <li key={v.who}>
+                <b>{mateOf(view, v.who)}</b> <span>{v.on === NOBODY ? 'said nobody was a goose' : `wanted ${mateOf(view, v.on)} in the moat`}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </article>
+      {isHost && <Length view={view} act={act} />}
+      <p className="quiet">Next time: new orcs, new crises, new laws. And maybe not one goose.</p>
+      {/* At the end, not at the thumb: they're still reading. */}
       {isHost ? (
-        <>
-          <Length view={view} act={act} />
-          <button className="main" onClick={() => act({ t: 'again' })}>
-            Another go
-          </button>
-          <p className="quiet">New orcs, new crises, new laws. And maybe not one goose.</p>
-        </>
+        <button className="main" onClick={() => act({ t: 'again' })}>
+          Another go
+        </button>
       ) : (
-        <p className="standfirst">{nameOf(view, view.host)} can start another go.</p>
+        <p className="standfirst">{mateOf(view, view.host)} can start another go.</p>
       )}
-    </article>
+    </>
   );
 }
