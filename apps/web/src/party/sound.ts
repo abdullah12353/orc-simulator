@@ -1,0 +1,185 @@
+// The party's noises on a phone (#83): clips from /audio/party/, a loop underneath them, and a honk and a
+// gong made on the spot for when there's no clip. Phones only allow sound after a tap, so the first tap
+// anywhere wakes it. A missing clip is silence, never an error.
+let audio: AudioContext | null = null;
+let out: AudioNode | null = null;
+const clips = new Map<string, Promise<AudioBuffer | null>>();
+
+export function wakeSound(): void {
+  try {
+    if (!audio) {
+      audio = new AudioContext();
+      // Several things at once mustn't crackle.
+      const squash = audio.createDynamicsCompressor();
+      squash.connect(audio.destination);
+      out = squash;
+      // iPhones: play even with the switch on the side set to silent.
+      const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+      if (session) session.type = 'playback';
+    }
+    if (audio.state !== 'running') void audio.resume();
+  } catch {
+    // no sound on this phone
+  }
+}
+
+const awake = () => audio?.state === 'running';
+
+/** Fetched and decoded once, then kept. Null until there's been a tap, so ask again. */
+export function loadClip(name: string): Promise<AudioBuffer | null> {
+  if (!audio) return Promise.resolve(null);
+  let clip = clips.get(name);
+  if (!clip) {
+    const ctx = audio;
+    clip = fetch(`${import.meta.env.BASE_URL}audio/party/${name}.mp3`)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .then((bytes) => ctx.decodeAudioData(bytes))
+      .catch(() => {
+        // Perhaps only the signal: the next one to ask tries again.
+        clips.delete(name);
+        return null;
+      });
+    clips.set(name, clip);
+  }
+  return clip;
+}
+
+/** The loop at the bottom of it all. It drops while anything else is playing. */
+let bed: { clip: string; loud: number; gain: GainNode; stop: () => void } | null = null;
+let busyUntil = 0;
+
+/** Plays a clip, or `or` if it isn't there. False if neither could be. `chat` is an orc talking, who can be shut up. */
+export async function playClip(name: string, { or, loud = 1, rate = 1, chat = false, still = () => true }: { or?: string; loud?: number; rate?: number; chat?: boolean; still?: () => boolean } = {}): Promise<boolean> {
+  if (!awake()) return false;
+  const clip = (await loadClip(name)) ?? (or ? await loadClip(or) : null);
+  if (!clip || !audio || !out || !awake() || !still()) return false;
+  const source = audio.createBufferSource();
+  const gain = audio.createGain();
+  source.buffer = clip;
+  source.playbackRate.value = rate;
+  gain.gain.value = loud;
+  source.connect(gain).connect(out);
+  source.start();
+  const into = chat ? talking : playing;
+  into.add(source);
+  source.onended = () => into.delete(source);
+  if (bed && loud > 0.6) {
+    const t = audio.currentTime;
+    busyUntil = Math.max(busyUntil, t + clip.duration / rate);
+    bed.gain.gain.cancelScheduledValues(t);
+    bed.gain.gain.setTargetAtTime(bed.loud * 0.35, t, 0.1);
+    bed.gain.gain.setTargetAtTime(bed.loud, busyUntil, 0.6);
+  }
+  return true;
+}
+const playing = new Set<AudioBufferSourceNode>();
+const talking = new Set<AudioBufferSourceNode>();
+
+const FADE_S = 1.5;
+
+/** Puts a loop underneath, fading the old one out. Null stops it. Safe to call as often as you like. */
+export function setBed(next: { clip: string; loud: number } | null): void {
+  if (bed?.clip === next?.clip) return;
+  bed?.stop();
+  bed = null;
+  if (!next || !audio || !out || !awake()) return;
+  const ctx = audio;
+  const gain = ctx.createGain();
+  gain.gain.value = 0;
+  gain.gain.setTargetAtTime(next.loud, ctx.currentTime, 0.8);
+  gain.connect(out);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const sources = new Set<AudioBufferSourceNode>();
+  let stopped = false;
+  const mine = {
+    ...next,
+    gain,
+    stop: () => {
+      stopped = true;
+      clearTimeout(timer);
+      gain.gain.cancelScheduledValues(ctx.currentTime);
+      gain.gain.setTargetAtTime(0, ctx.currentTime, 0.4);
+      for (const s of sources) s.stop(ctx.currentTime + 2);
+    },
+  };
+  bed = mine;
+  void loadClip(next.clip).then((clip) => {
+    if (stopped) return;
+    if (!clip) {
+      // Nothing to play: leave the place free, so it's tried again next time the game moves.
+      if (bed === mine) bed = null;
+      return;
+    }
+    // Each time round starts before the last one ends, so an MP3's silent edges are never heard.
+    const round = (at: number) => {
+      const source = ctx.createBufferSource();
+      const edge = ctx.createGain();
+      source.buffer = clip;
+      edge.gain.setValueAtTime(0, at);
+      edge.gain.linearRampToValueAtTime(1, at + FADE_S);
+      edge.gain.setValueAtTime(1, at + clip.duration - FADE_S);
+      edge.gain.linearRampToValueAtTime(0, at + clip.duration);
+      source.connect(edge).connect(gain);
+      source.start(at);
+      sources.add(source);
+      source.onended = () => sources.delete(source);
+      const next = at + clip.duration - FADE_S;
+      // Woken a second early. After a sleep the time's long gone, so it picks up from now.
+      timer = setTimeout(() => round(Math.max(next, ctx.currentTime)), Math.max(0, (next - ctx.currentTime - 1) * 1000));
+    };
+    round(ctx.currentTime);
+  });
+}
+
+/** Whatever clip's still going, cut off. */
+export function hush(): void {
+  for (const s of playing) s.stop();
+  playing.clear();
+  shutUp();
+}
+
+/** Only the orc who's talking, mid-word. */
+export function shutUp(): void {
+  for (const s of talking) s.stop();
+  talking.clear();
+}
+
+/** One note: a wave sliding from one pitch to another, louder then gone. */
+function note(type: OscillatorType, from: number, to: number, start: number, length: number, loud: number): void {
+  if (!audio || !out || !awake()) return;
+  const t = audio.currentTime + start;
+  const wave = audio.createOscillator();
+  const nose = audio.createBiquadFilter();
+  const gain = audio.createGain();
+  wave.type = type;
+  wave.frequency.setValueAtTime(from, t);
+  wave.frequency.exponentialRampToValueAtTime(to, t + length);
+  nose.type = 'bandpass';
+  nose.frequency.value = from * 3;
+  nose.Q.value = 1.4;
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(loud, t + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+  wave.connect(nose).connect(gain).connect(out);
+  wave.start(t);
+  wave.stop(t + length + 0.05);
+}
+
+/** The goose, at once: a real one if it's been fetched in time, or the phone's own impression. */
+export function honk(): void {
+  void playClip('goose').then((played) => {
+    if (played) return;
+    note('sawtooth', 420, 300, 0, 0.22, 0.9);
+    note('sawtooth', 460, 270, 0.3, 0.38, 1);
+  });
+}
+
+export function gong(): void {
+  note('triangle', 196, 190, 0, 1.8, 0.9);
+  note('triangle', 293, 288, 0, 1.2, 0.5);
+}
+
+export function buzz(pattern: number | number[]): void {
+  // Not on iPhones, which have no vibration for web pages.
+  if ('vibrate' in navigator) navigator.vibrate(pattern);
+}

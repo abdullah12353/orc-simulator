@@ -10,13 +10,15 @@ export function InstallPrompt() {
   const { hint, install } = useInstall();
   if (hint === 'prompt') {
     return (
-      <p className="install">
-        Keep the fortress on your home screen. <button onClick={() => void install()}>Install the app</button>
+      <p className="notice">
+        Keep the fortress on your home screen.
+        <br />
+        <button onClick={() => void install()}>Install the app</button>
       </p>
     );
   }
   if (hint === 'ios') {
-    return <p className="install">To install: tap Share, then “Add to Home Screen”. Pushes on iPhone need the installed app.</p>;
+    return <p className="notice">To install: tap Share, then “Add to Home Screen”. Pushes on iPhone need the installed app.</p>;
   }
   return null;
 }
@@ -41,7 +43,7 @@ export function PushOptIn({ worldId }: { worldId: string }) {
   // No VAPID key configured, or a browser without Web Push: say nothing rather than offer a dead switch.
   if (support === 'not_configured' || support === 'unsupported') return null;
   if (support === 'install_first') return null; // InstallPrompt already explains
-  if (support === 'blocked') return <p className="pushes quiet">Notifications are blocked for this site in your browser settings.</p>;
+  if (support === 'blocked') return <p className="notice faint quiet">Notifications are blocked for this site in your browser settings.</p>;
   if (on === null) return null;
 
   async function toggle() {
@@ -59,14 +61,14 @@ export function PushOptIn({ worldId }: { worldId: string }) {
   }
 
   return (
-    <p className="pushes">
+    <p className="notice faint">
       {on
         ? 'Pushes are on for this fortress.'
-        : 'Get a nudge when the Captains you back die, come back or take the throne, or when your Meddles land.'}{' '}
+        : 'Get a nudge when the Captains you back die, come back or take the throne, or when your Meddles land. At most 3 a day, never at night.'}
+      <br />
       <button className="link" disabled={busy} onClick={() => void toggle()}>
         {on ? 'Turn off' : 'Turn on pushes'}
       </button>
-      {!on && <span className="quiet"> At most 3 a day, never at night.</span>}
       {error && <span className="error"> {error}</span>}
     </p>
   );

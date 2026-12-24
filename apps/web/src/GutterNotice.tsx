@@ -22,7 +22,7 @@ export function GutterNotice({ closed = false }: { closed?: boolean }) {
   const shown = closed ? gutterNotice({ state: 'closed' }) : notice;
   if (!shown) return null;
   return (
-    <p className="gutter" role="status">
+    <p className="notice" role="status">
       {shown.line} <span className="quiet">{shown.more}</span>
     </p>
   );

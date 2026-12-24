@@ -1,10 +1,15 @@
 import type { WorkersAi } from '@orc/server';
+import type { Party } from './party.ts';
 import type { World } from './world.ts';
 
 /** The Worker's bindings, secrets and vars (#62 item 4). */
 export interface Env {
   /** One Durable Object per world, named by the world's id. */
   WORLD: DurableObjectNamespace<World>;
+  /** One Durable Object per party room, named by its code (#83). */
+  PARTY: DurableObjectNamespace<Party>;
+  /** How fast one address can open party rooms. */
+  PARTY_LIMIT?: RateLimit;
   /** The world list the cron walks: `world:<id>` → when it was created. */
   WORLDS: KVNamespace;
   /** Workers AI, for narration. */

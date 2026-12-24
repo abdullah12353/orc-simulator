@@ -1,328 +1,909 @@
+/* The Paper (#82): the whole app is the Gutter Herald, on newsprint. Red ink means Blame, something about
+   you, or the one main button on a screen; nothing else is red. Clashes and Introductions leave the paper
+   for the dark Fight Night stage (#10), further down. */
 :root {
-  color-scheme: dark;
-  font-family: Georgia, 'Times New Roman', serif;
-  background: #1c1917;
-  color: #f5f5f4;
+  color-scheme: light;
+  --paper: #efe7d3;
+  --paper-shade: #e2d8be;
+  --photo: #cfc5ab;
+  --ink: #1d1a16;
+  --ink-soft: #5a5142;
+  --rule: #b9ae93;
+  --red: #a81e14;
+  --on-red: #fff6e6;
+  --text: 'Newsreader Variable', Newsreader, Georgia, 'Times New Roman', serif;
+  --blackletter: 'Pirata One', 'Newsreader Variable', Georgia, serif;
+  --poster: Anton, Impact, 'Arial Narrow Bold', sans-serif;
+  --bar: 3.5rem;
+  font: 400 1.0625rem/1.45 var(--text);
+  background: var(--paper);
+  color: var(--ink);
+  accent-color: var(--ink);
+  -webkit-text-size-adjust: 100%;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 body {
   margin: 0;
 }
+::selection {
+  background: var(--ink);
+  color: var(--paper);
+}
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
 .page {
   max-width: 40rem;
   margin: 0 auto;
-  padding: 1.5rem 1rem 4rem;
+  padding: max(0.5rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) calc(var(--bar) + 2.5rem + env(safe-area-inset-bottom))
+    max(1rem, env(safe-area-inset-left));
 }
-.bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
 }
-h1 {
-  letter-spacing: 0.08em;
+p,
+dd,
+li {
+  overflow-wrap: break-word;
+}
+.quiet {
+  color: var(--ink-soft);
+}
+.error {
+  border-left: 5px solid var(--ink);
+  padding-left: 0.6rem;
+  font-weight: 600;
+}
+
+/* ---- Controls. A plain button is an ink outline; `.main` is the screen's one red button. */
+input,
+select,
+button {
+  font: inherit;
+  color: inherit;
+}
+button {
+  min-height: 2.75rem;
+  padding: 0.45rem 0.9rem;
+  background: none;
+  border: 1.5px solid var(--ink);
+  border-radius: 0;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:active:not(:disabled) {
+  background: var(--ink);
+  color: var(--paper);
+}
+button.main {
+  width: 100%;
+  min-height: 3.25rem;
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--on-red);
+  font-size: 1.15rem;
+}
+button.main:active:not(:disabled) {
+  background: #7f150d;
+}
+button:disabled {
+  background: none;
+  border: 1.5px dashed var(--ink-soft);
+  color: var(--ink-soft);
+  cursor: default;
+}
+button.link {
+  min-height: 2.75rem;
+  padding: 0.45rem 0;
+  border: none;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+button.link:active:not(:disabled) {
+  background: none;
+  color: var(--ink-soft);
+}
+@media (hover: hover) {
+  button:hover:not(:disabled, .main, .link, .on) {
+    background: var(--paper-shade);
+  }
+  button.main:hover:not(:disabled) {
+    background: #8d180f;
+  }
+  button.link:hover:not(:disabled) {
+    text-decoration-thickness: 2px;
+  }
 }
 form {
   display: grid;
-  gap: 0.75rem;
+  gap: 1rem;
 }
 label {
   display: grid;
   gap: 0.25rem;
 }
-input,
-select,
-button {
-  font: inherit;
-  padding: 0.5rem;
+input:not([type='radio'], [type='checkbox']),
+select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.1rem;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid var(--ink);
+  border-radius: 0;
 }
-button.link {
-  background: none;
-  border: none;
-  color: inherit;
+::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
+  font-style: italic;
+}
+
+/* ---- The top strip: which fortress, and who's in it. */
+.top {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  min-height: 2.75rem;
+  font-size: 0.95rem;
+}
+.top h1 {
+  margin: 0;
+  font-size: 0.95rem;
+  letter-spacing: 0;
+}
+.top > select {
+  width: auto;
+  max-width: 55%;
+  border: 0;
+  font-weight: 800;
+  field-sizing: content;
+}
+.players summary {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  cursor: pointer;
   text-decoration: underline;
-  cursor: pointer;
+  text-underline-offset: 0.2em;
 }
-.error {
-  color: #fca5a5;
+.players summary::-webkit-details-marker {
+  display: none;
 }
-.quiet {
-  color: #a8a29e;
+.players-panel {
+  position: absolute;
+  z-index: 20;
+  inset: 100% 0 auto;
+  padding: 0.75rem 1rem 1rem;
+  background: var(--paper);
+  border: 2px solid var(--ink);
 }
-.facts {
+.players-panel > p {
+  margin: 0 0 0.75rem;
+}
+.players-panel ul {
   list-style: none;
+  margin: 0;
   padding: 0;
 }
-.facts li {
-  display: grid;
-  grid-template-columns: 3.5rem 1fr;
-  gap: 0.5rem;
-  padding: 0.6rem 0;
-  border-bottom: 1px solid #44403c;
-}
-.invites {
-  margin: 1rem 0;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid #44403c;
-}
-.invites summary {
-  cursor: pointer;
-}
-.invites ul {
-  list-style: none;
-  padding: 0;
-}
-.invites li {
+.players-panel li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0;
+  gap: 0.25rem 1rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--rule);
 }
-.invites li input {
+.players-panel li input {
   flex: 1 1 100%;
 }
-.facts time {
-  color: #a8a29e;
-  font-variant-numeric: tabular-nums;
-}
-.tabs {
+.colophon {
   display: flex;
-  gap: 0.5rem;
-  margin: 1rem 0;
-}
-.tabs button {
-  background: none;
-  border: 1px solid #44403c;
-  color: inherit;
-  cursor: pointer;
-}
-.tabs button.on {
-  border-color: #f5f5f4;
-}
-.captains {
-  list-style: none;
-  padding: 0;
-}
-.captain {
-  display: grid;
-  grid-template-columns: 96px 1fr;
-  gap: 1rem;
-  padding: 1rem 0;
-  border-bottom: 1px solid #44403c;
-}
-.captain.warlord h3 {
-  color: #fcd34d;
-}
-.captain h3 {
-  margin: 0 0 0.25rem;
-}
-.captain .quiet {
-  margin: 0 0 0.5rem;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 2.5rem;
+  border-top: 1px solid var(--ink);
   font-size: 0.9rem;
 }
-.captain dl {
+
+/* ---- The five sections: a bar at the thumb on a phone, a strip under the top line on a wide screen. */
+.sections {
+  position: fixed;
+  z-index: 30;
+  inset: auto 0 0;
   display: grid;
-  grid-template-columns: 4.5rem 1fr;
-  gap: 0.15rem 0.5rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--paper);
+  border-top: 4px double var(--ink);
+}
+.sections button {
+  min-height: var(--bar);
+  padding: 0;
+  border: 0;
+  font-weight: 400;
+}
+.sections button.on {
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+}
+.sections button:focus-visible {
+  outline-offset: -4px;
+}
+@media (min-width: 48rem) {
+  .sections {
+    position: sticky;
+    inset: 0 0 auto;
+    margin-bottom: 1.25rem;
+    border-top: 0;
+    border-bottom: 4px double var(--ink);
+  }
+  .page {
+    padding-bottom: 3rem;
+  }
+}
+
+/* A section's own heading ("Letters", "Your Stable"), with its count on the right. */
+.sect {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin: 1rem 0;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--ink);
+}
+.sect h2 {
   margin: 0;
+  font-size: 1.75rem;
 }
-.captain dt {
-  color: #a8a29e;
-}
-.captain dd {
+.sect p {
+  flex: none;
   margin: 0;
+  text-align: right;
 }
-.badge {
-  margin-left: 0.5rem;
-  padding: 0.05rem 0.4rem;
-  border: 1px solid #fcd34d;
-  border-radius: 0.25rem;
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  vertical-align: middle;
+.sect .pending {
+  display: block;
+  font-size: 0.9rem;
 }
-/* The Gutter Herald (#27): a newsprint page inside the dark app. */
-.edition {
-  background: #f5f0e6;
-  color: #1c1917;
-  padding: 1rem 1.25rem 1.5rem;
+.stable h3,
+.shelf h3 {
+  margin: 1.75rem 0 0.25rem;
+  font-size: 1.25rem;
 }
+
+/* A boxed notice: the paper's own small print (hints, first open, install, a slow gutter). */
+.notice {
+  margin: 0.75rem 0;
+  padding: 0.75rem 0.9rem;
+  border: 2px solid var(--ink);
+}
+.notice.faint {
+  border: 1px dashed var(--ink-soft);
+}
+.notice button {
+  margin-top: 0.5rem;
+}
+.first-open {
+  display: grid;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+.hint {
+  margin: 0.75rem 0;
+  font-style: italic;
+}
+
+/* ---- The front page (signed out, joining, founding). */
+.front {
+  max-width: 30rem;
+}
+.front .nameplate-title {
+  margin: 1.5rem 0 0;
+  border-bottom: 4px double var(--ink);
+  padding-bottom: 0.4rem;
+  text-align: center;
+  font: 400 clamp(2.9rem, 15vw, 4.6rem) / 0.95 var(--blackletter);
+  letter-spacing: 0;
+}
+.front .standfirst {
+  margin: 1rem 0 1.75rem;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+.front h2 {
+  margin: 0;
+  font-size: 1.75rem;
+}
+
+/* ---- The Gutter Herald (#27). */
 .masthead {
-  border-bottom: 3px double #1c1917;
-  margin-bottom: 1rem;
   text-align: center;
 }
 .masthead h2 {
-  font-size: 2rem;
-  letter-spacing: 0.04em;
-  margin: 0.25rem 0;
-  text-transform: uppercase;
+  margin: 0;
+  padding-bottom: 0.3rem;
+  border-bottom: 4px double var(--ink);
+  font: 400 clamp(2.5rem, 12.4vw, 4.4rem) / 0.95 var(--blackletter);
+  letter-spacing: 0;
+  white-space: nowrap;
 }
 .masthead .strap {
   display: flex;
-  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  border-top: 1px solid #1c1917;
-  border-bottom: 1px solid #1c1917;
-  padding: 0.25rem 0;
+  justify-content: space-between;
+  gap: 0 0.75rem;
   margin: 0;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--ink);
   font-size: 0.85rem;
 }
-.masthead .weather {
-  font-style: italic;
+.masthead .since {
+  margin: 0.4rem 0 0;
   font-size: 0.85rem;
-}
-.edition .quiet {
-  color: #57534e;
 }
 .lead h3 {
-  font-size: 1.6rem;
-  line-height: 1.2;
+  margin: 0.9rem 0 0.6rem;
+  font-size: clamp(1.85rem, 8.4vw, 2.9rem);
+  line-height: 1.02;
+  letter-spacing: -0.018em;
+}
+.lead h3.long {
+  font-size: clamp(1.5rem, 6.4vw, 2.1rem);
+  line-height: 1.12;
+}
+.headlines h4.long {
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0;
+  text-wrap: wrap;
+}
+.lead p,
+.headlines p {
   margin: 0.5rem 0;
 }
+.lead > .standfirst {
+  font-size: 1.15rem;
+  line-height: 1.35;
+}
+.lead > .body::first-letter {
+  float: left;
+  padding: 0.06em 0.08em 0 0;
+  font: 400 3.1em/0.78 var(--blackletter);
+}
+.lead .kicker {
+  display: inline-block;
+  margin: 0.9rem 0 0;
+  padding: 0.1rem 0.6rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+}
+.lead .kicker + h3 {
+  margin-top: 0.4rem;
+}
+
+/* The lead's photo: the Captains in it, screened to halftone dots. */
+.photo {
+  margin: 0;
+}
+.photo .plate {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  height: clamp(11.5rem, 52vw, 19rem);
+  overflow: hidden;
+  background: var(--photo);
+}
+.photo .plate .portrait {
+  flex: 0 1 auto;
+  width: auto;
+  height: 118%;
+  min-width: 0;
+}
+.photo .plate::after,
+.newsprint::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(var(--ink) 28%, transparent 31%) 0 0 / 4px 4px;
+  opacity: 0.26;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+.photo figcaption {
+  margin-top: 0.3rem;
+  font-size: 0.85rem;
+  font-style: italic;
+}
+/* Portraits print in one ink on the page, and in full colour on the Fight Night stage. */
+.photo .portrait,
+.newsprint .portrait {
+  filter: grayscale(1) contrast(1.35);
+}
+.newsprint {
+  position: relative;
+  display: block;
+  align-self: start;
+  overflow: hidden;
+  background: var(--photo);
+}
+.newsprint .portrait {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 .headlines {
-  list-style: none;
+  margin: 1.25rem 0 0;
   padding: 0;
-  border-top: 1px solid #1c1917;
+  list-style: none;
 }
 .headlines li {
-  padding: 0.5rem 0;
-  border-bottom: 1px solid #d6d3d1;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--ink);
 }
 .headlines h4 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 1.35rem;
 }
+@media (min-width: 34rem) {
+  .headlines {
+    columns: 2;
+    column-gap: 1.75rem;
+    column-rule: 1px solid var(--rule);
+  }
+  .headlines li {
+    break-inside: avoid;
+  }
+}
+.story-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.1rem;
+}
+
+/* Blame is printed in red. The reader's own name is reversed out of it. */
 .blame {
-  font-style: italic;
-  font-size: 0.9rem;
+  color: var(--red);
+  font-weight: 600;
 }
 .blame mark.me {
-  background: #fde047;
-  font-weight: bold;
-  padding: 0 0.15em;
+  padding: 0 0.25em;
+  background: var(--red);
+  color: var(--on-red);
 }
 .accusation {
-  margin: 0.5rem 0 0.25rem;
-  padding: 0.25rem 0.75rem;
-  border-left: 4px solid #dc2626;
-  font-family: Georgia, serif;
-  font-size: 1.05rem;
+  margin: 0.75rem 0;
+  padding: 0.5rem 0;
+  border-top: 2px solid var(--red);
+  border-bottom: 2px solid var(--red);
+  font-size: 1.2rem;
+  font-style: italic;
+  line-height: 1.3;
 }
 .accusation p {
   margin: 0;
-  font-weight: bold;
 }
-.accusation .play-name {
-  font-size: 0.8rem;
-  margin-top: 0.25rem;
+.accusation button {
+  font-size: 1rem;
+  font-style: normal;
 }
-.gutter summary {
+.also-in {
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+}
+.also-in summary {
+  padding: 0.7rem 0;
+  font-weight: 800;
   cursor: pointer;
-  font-weight: bold;
-  padding: 0.5rem 0;
 }
-.gutter ul {
-  padding-left: 1.25rem;
-  font-size: 0.9rem;
+.also-in ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.also-in li {
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--rule);
 }
 .stop-press {
-  border: 2px solid #dc2626;
-  padding: 0.5rem 1rem;
-  margin-bottom: 1rem;
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.9rem;
+  background: var(--ink);
+  color: var(--paper);
 }
 .stop-press h3 {
-  color: #fca5a5;
   margin: 0;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  font-size: 0.9rem;
+  font: 400 1.6rem/1 var(--blackletter);
 }
 .stop-press ul {
-  margin: 0.5rem 0 0;
-  padding-left: 1.25rem;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
 }
-/* Backing and gold (#36): private, so set apart from the shared Herald. */
+.stop-press li + li {
+  margin-top: 0.4rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid #5a5142;
+}
 .your-stable {
-  border: 1px dashed #a3a3a3;
-  padding: 0.5rem 1rem;
   margin-top: 1.5rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px dashed var(--ink);
 }
-.ledger {
-  padding-left: 1.25rem;
+.your-stable h3 {
+  margin: 0;
+  font-size: 1.25rem;
 }
-.ledger .credit {
-  color: #86efac;
+.your-stable p {
+  margin: 0.4rem 0;
 }
-.ledger .debit {
-  color: #fca5a5;
-}
-.back-form label {
-  display: block;
+.your-stable ul {
+  margin: 0.25rem 0;
 }
 .editions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.5rem;
-  align-items: baseline;
-  margin-top: 1rem;
+  margin-top: 1.5rem;
 }
 .editions button {
-  background: none;
-  border: 1px solid #44403c;
-  color: inherit;
-  cursor: pointer;
+  border: 1px solid var(--ink-soft);
+  font-weight: 400;
 }
 .editions button.on {
-  border-color: #f5f5f4;
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
 }
 
-/* The Rumour composer (#28) */
-.meddles-left {
-  font-size: 1.1rem;
+/* ---- Letters (#28, #35): the choices are blanks in a letter to the editor. */
+.letter {
+  margin: 0;
+  font-size: clamp(1.3rem, 5.8vw, 1.55rem);
+  line-height: 1.75;
 }
-.composer select,
-.composer input:not([type='radio']) {
-  width: 100%;
-}
-.composer .claims {
-  border: 1px solid #555;
-  padding: 0.5rem;
-}
-.composer .claims label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  margin-right: 1rem;
-}
-.composer .preview {
-  font-style: italic;
-}
-
-/* ---- Trophies on Captain cards (#30). */
-.trophies {
-  margin: 0.25rem 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.9rem;
-}
-.trophies li {
+/* Specific enough to beat the full-width fields above. */
+.letter select,
+.letter input:not([type='radio'], [type='checkbox']) {
   display: inline-block;
-  margin: 0 0.4rem 0.2rem 0;
-  padding: 0 0.4rem;
-  border: 1px solid #c9a94a;
-  color: #f1e3b5;
-}
-
-/* ---- The Clash card (#30): the prototype's "Fight Night" stage (#10). */
-.watch {
-  margin-top: 0.4rem;
-  background: #7f1d1d;
-  color: #f5f5f4;
-  border: 1px solid #a3171b;
+  width: auto;
+  max-width: 100%;
+  min-height: 2.5rem;
+  padding: 0 0.1em;
+  border-bottom: 2px solid var(--ink);
+  font-style: italic;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  field-sizing: content;
   cursor: pointer;
 }
+.letter input:not([type='radio'], [type='checkbox']) {
+  width: 100%;
+  cursor: text;
+}
+.letter-form {
+  gap: 0.9rem;
+}
+.letter-form .signed {
+  margin: 0;
+  text-align: right;
+  font-style: italic;
+}
+.preview {
+  margin: 0;
+  padding: 0.6rem 0.9rem;
+  background: var(--paper-shade);
+  font-size: 1.1rem;
+}
+.preview span {
+  display: block;
+  font-size: 0.9rem;
+}
+.dare-letter {
+  margin-top: 2.5rem;
+}
+.dares {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.dares legend {
+  padding: 0;
+  font-weight: 600;
+}
+.dares label {
+  display: grid;
+  grid-template-columns: 1.4rem 1fr;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--rule);
+  cursor: pointer;
+}
+.dares input {
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: 0;
+  align-self: center;
+}
+.dares label:has(:checked) {
+  font-weight: 600;
+}
+
+/* ---- Captains (#26): boxed small ads. */
+.captains {
+  display: grid;
+  gap: 1rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+.captain {
+  display: grid;
+  grid-template-columns: 6rem 1fr;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 2px solid var(--ink);
+}
+.captain.warlord {
+  border: 6px double var(--ink);
+}
+.captain.dead {
+  border-style: dashed;
+}
+.captain h3 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+.captain p {
+  margin: 0.3rem 0 0;
+  line-height: 1.35;
+}
+.badge {
+  display: inline-block;
+  margin-right: 0.4rem;
+  padding: 0 0.5rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.badge.legendary {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--ink);
+  color: var(--ink);
+}
+
+/* ---- Your Stable (#36). */
+.gold {
+  margin: 0.5rem 0 1rem;
+}
+.back-form .pair {
+  display: grid;
+  grid-template-columns: 1fr 6rem;
+  gap: 1rem;
+}
+.back-form p {
+  margin: 0;
+}
+.stakes,
+.ledger,
+.backers,
+.hall-list,
+.facts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stakes li,
+.ledger li,
+.backers li,
+.hall-list li {
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.stakes li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5rem;
+}
+.stakes li button {
+  margin-left: auto;
+}
+.ledger .debit {
+  color: var(--ink-soft);
+}
+
+/* ---- Everything as it happened, and a pushed story (#42). */
+.facts li {
+  display: grid;
+  grid-template-columns: 3.25rem 1fr;
+  gap: 0.5rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.facts time,
+.hall-list time,
+.trace time {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.story-view {
+  margin: 1rem 0;
+}
+
+/* ---- The Hall of Shame (#40). */
+.hall-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+}
+.hall-views button {
+  padding: 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  font-weight: 400;
+}
+.hall-views button.on {
+  border-bottom-color: var(--ink);
+  font-weight: 600;
+}
+.hall-list time,
+.trace time {
+  display: block;
+  font-size: 0.85rem;
+}
+.hall-list .story-line {
+  display: block;
+  font-size: 0.95rem;
+}
+.hall-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+}
+.shelf-tag {
+  margin-right: 0.4rem;
+  font-weight: 800;
+}
+.hall-pick {
+  margin: 0.75rem 0;
+}
+.trace {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--ink);
+}
+.trace h3 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.trace ol {
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+}
+.trace li + li {
+  margin-top: 0.5rem;
+}
+
+/* ---- Clippings (#41): the frozen card, cut out and laid over the page. */
+.clipping-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(29 26 22 / 0.72);
+}
+.clipping {
+  width: min(92vw, 28rem);
+  max-height: 92dvh;
+  overflow-y: auto;
+  padding: 1.1rem 1.25rem;
+  background: #f6f0e0;
+  transform: rotate(-0.6deg);
+}
+.clipping header {
+  border-bottom: 4px double var(--ink);
+  text-align: center;
+}
+.clipping header p {
+  margin: 0 0 0.3rem;
+}
+.clipping .masthead-mini {
+  font: 400 2.1rem/1 var(--blackletter);
+}
+.clipping h3 {
+  margin: 0.75rem 0;
+  font-size: 1.7rem;
+}
+.clipping-faces {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+}
+.clipping-faces figure {
+  flex: 0 1 9.5rem;
+  margin: 0;
+  text-align: center;
+}
+.clipping-faces figcaption {
+  margin-top: 0.25rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.pull-quote {
+  margin: 0.75rem 0;
+  font-size: 1.25rem;
+  font-style: italic;
+  line-height: 1.3;
+}
+.pull-quote p {
+  margin: 0;
+}
+.pull-quote cite {
+  font-size: 1rem;
+  font-style: normal;
+}
+.clipping-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+/* ---- Live (#31): a notable event while you watch. Clashes play as their full-screen card. */
+.live-notice {
+  position: fixed;
+  z-index: 40;
+  top: max(0.75rem, env(safe-area-inset-top));
+  left: 50%;
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  width: min(36rem, calc(100% - 2rem));
+  padding: 0.7rem 0.9rem;
+  background: var(--ink);
+  color: var(--paper);
+  transform: translateX(-50%);
+  cursor: pointer;
+  animation: live-in 0.25s ease-out;
+}
+.live-tag {
+  flex: none;
+  font: 400 1.3rem/1 var(--blackletter);
+}
+@keyframes live-in {
+  from {
+    transform: translate(-50%, -150%);
+  }
+}
+
+/* ======================================================================================================
+   Fight Night (#10, #30, #33): Clashes and Introductions, full screen, off the paper and in colour. */
 .clash-card {
   position: fixed;
   inset: 0;
@@ -361,7 +942,7 @@ button.link {
   position: absolute;
   top: 9vh;
   max-width: 46vw;
-  font: 900 clamp(1.6rem, 7vw, 4rem) / 1 Impact, 'Arial Black', sans-serif;
+  font: 400 clamp(1.6rem, 7vw, 4rem) / 1 var(--poster);
   text-transform: uppercase;
   color: #d8cfb8;
   text-shadow: 0 0 30px #f00a, 4px 4px 0 #000;
@@ -373,9 +954,9 @@ button.link {
   bottom: 30vh;
   transition: transform 0.35s cubic-bezier(0.2, 1.6, 0.4, 1), filter 0.3s;
 }
-.clash-card .side .portrait { width: min(40vw, 260px); height: auto; }
-.clash-card .left { left: 4vw; transform: translateX(-140%); }
-.clash-card .right { right: 4vw; transform: translateX(140%) scaleX(-1); }
+.clash-card .side .portrait { width: min(46vw, 300px); height: auto; }
+.clash-card .left { left: 2vw; transform: translateX(-140%); }
+.clash-card .right { right: 2vw; transform: translateX(140%) scaleX(-1); }
 .clash-card .left.in { transform: translateX(0); }
 .clash-card .right.in { transform: translateX(0) scaleX(-1); }
 .clash-card .side.dim { filter: brightness(0.35) grayscale(0.6); }
@@ -396,7 +977,7 @@ button.link {
   top: 40vh;
   left: 50%;
   transform: translate(-50%, -50%) scale(0);
-  font: 900 clamp(3rem, 12vw, 8rem) Impact, sans-serif;
+  font: 400 clamp(3rem, 12vw, 8rem) var(--poster);
   color: #a3171b;
   text-shadow: 0 0 40px #f00;
   transition: transform 0.25s cubic-bezier(0.2, 2, 0.4, 1);
@@ -414,7 +995,7 @@ button.link {
   position: absolute;
   top: -1.8rem;
   left: -2.5rem;
-  font: 900 2.75rem Impact, sans-serif;
+  font: 400 2.75rem var(--poster);
   color: #ffd400;
   -webkit-text-stroke: 2px #000;
   transform: rotate(-14deg);
@@ -426,7 +1007,7 @@ button.link {
   opacity: 0;
   white-space: nowrap;
   transform: translate(-50%, -50%) rotate(-12deg) scale(3);
-  font: 900 clamp(2.5rem, 9vw, 6rem) Impact, sans-serif;
+  font: 400 clamp(2.5rem, 9vw, 6rem) var(--poster);
   color: transparent;
   -webkit-text-stroke: 3px #a3171b;
   transition: all 0.3s cubic-bezier(0.2, 1.8, 0.4, 1);
@@ -502,7 +1083,7 @@ button.link {
 }
 .intro-card .intro-name .shout {
   display: block;
-  font: 900 clamp(2rem, 9vw, 5rem) / 1 Impact, 'Arial Black', sans-serif;
+  font: 400 clamp(2rem, 9vw, 5rem) / 1 var(--poster);
   color: #ffd400;
   -webkit-text-stroke: 2px #000;
   text-shadow: 0 0 30px #f80a;
@@ -511,7 +1092,7 @@ button.link {
 .intro-card .intro-name .epithet {
   display: block;
   margin-top: 0.4rem;
-  font: 700 clamp(1.1rem, 4vw, 2rem) / 1.1 Georgia, serif;
+  font: 700 clamp(1.1rem, 4vw, 2rem) / 1.1 var(--text);
   letter-spacing: 0.12em;
   color: #d8cfb8;
 }
@@ -528,238 +1109,36 @@ button.link {
   transform: translateX(-50%);
   width: min(800px, 90vw);
   text-align: center;
-  font: 700 clamp(1.1rem, 3vw, 1.8rem) Georgia, serif;
+  font: 700 clamp(1.1rem, 3vw, 1.8rem) var(--text);
   color: #f1e3b5;
 }
 @keyframes slam-in {
   from { transform: scale(2.5); opacity: 0; }
 }
-
-/* Live stage (#31): a notable event while you watch. Clashes play as their full-screen card. */
-.live-notice {
-  position: fixed;
-  top: 0.75rem;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 40;
-  width: min(36rem, calc(100% - 2rem));
-  display: flex;
-  gap: 0.75rem;
-  align-items: baseline;
-  padding: 0.6rem 0.9rem;
-  background: #292524;
-  border: 2px solid #dc2626;
-  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.5);
-  cursor: pointer;
-  animation: live-in 0.25s ease-out;
-}
-.live-tag {
-  flex: none;
-  color: #fca5a5;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  font-size: 0.8rem;
-}
-@keyframes live-in {
-  from {
-    transform: translate(-50%, -150%);
-  }
-}
-
-/* The throne and Legendary (#34). */
-.badge.legendary {
-  border-color: #c084fc;
-  color: #e9d5ff;
-}
-.lead.legendary {
-  border: 2px solid #c084fc;
-  padding: 0.75rem;
-}
-.lead .kicker {
-  margin: 0 0 0.25rem;
-  color: #c084fc;
-  font-weight: bold;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-}
 .intro-card .intro-name .title {
   display: block;
+  margin-top: 0.4rem;
   color: #fcd34d;
-  letter-spacing: 0.15em;
+  font: 400 1.4rem/1.1 var(--poster);
   text-transform: uppercase;
 }
-.intro-card .intro-name .title.legendary {
-  color: #c084fc;
-}
-
-/* The Hall of Shame (#40) */
-.hall-list {
-  list-style: none;
-  padding: 0;
-}
-.hall-list li {
-  padding: 0.5rem 0;
-  border-bottom: 1px solid #44403c;
-}
-.hall-list time,
-.trace time {
-  display: block;
-  color: #a8a29e;
-  font-size: 0.85rem;
-  font-variant-numeric: tabular-nums;
-}
-.hall-list .story-line {
-  display: block;
-  font-size: 0.9rem;
-}
-.hall-actions {
-  display: flex;
-  gap: 1rem;
-}
-.shelf-tag {
-  margin-right: 0.5rem;
-  padding: 0 0.35rem;
-  border: 1px solid #44403c;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-.shelf-tag.legend,
-.legend-name {
-  color: #c084fc;
-}
-.hall-pick {
-  display: block;
-  margin: 0.5rem 0;
-}
-.trace {
-  margin: 1rem 0;
-  padding: 0.75rem 1rem;
-  border-left: 3px solid #fcd34d;
-  background: #292524;
-}
-.trace ol {
-  padding-left: 1.25rem;
-}
-
-/* Clippings (#41): the frozen card, over the page. */
-.clip {
-  margin-left: 0.5rem;
-  font-size: 0.85rem;
-}
-.clipping-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-  background: rgba(12, 10, 9, 0.75);
-}
-.clipping {
-  width: min(92vw, 30rem);
-  max-height: 92vh;
-  overflow-y: auto;
-  padding: 1.25rem 1.5rem;
-  background: #f3ecd9;
-  color: #1c1917;
-  font-family: Georgia, serif;
-  box-shadow: 0 0.5rem 2rem rgba(0, 0, 0, 0.5);
-  transform: rotate(-0.6deg);
-}
-.clipping header {
-  text-align: center;
-  border-bottom: 3px solid #1c1917;
-  margin-bottom: 0.75rem;
-}
-.clipping .masthead-mini {
+.clash-card .blame {
   margin: 0;
-  font-weight: 900;
-  font-size: 1.4rem;
+  color: #ffb3a6;
 }
-.clipping h3 {
-  font-size: 1.5rem;
-  line-height: 1.15;
-  margin: 0.5rem 0;
-}
-.clipping-faces {
-  display: flex;
-  justify-content: space-around;
-  gap: 0.75rem;
-}
-.clipping-faces figure {
-  margin: 0;
-  text-align: center;
-}
-.clipping-faces figcaption {
-  font-weight: bold;
-}
-.pull-quote {
-  margin: 0.75rem 0;
-  font-style: italic;
-  font-size: 1.15rem;
-}
-.pull-quote p {
-  margin: 0;
-}
-.pull-quote cite::before {
-  content: '— ';
-}
-.clipping .trophy {
-  font-size: 0.95rem;
-}
-.clipping-actions {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  margin-top: 0.75rem;
+.clash-card .badge {
+  background: #fcd34d;
+  color: #120d09;
+  font: 700 0.8rem/1.6 system-ui, sans-serif;
+  text-shadow: none;
 }
 
-/* First open and hints (#43) */
-.hint {
-  border-left: 3px solid #d97706;
-  padding: 0.25rem 0.75rem;
-  color: #fde68a;
-  font-style: italic;
-}
-.first-open {
-  background: #292524;
-  border: 1px solid #d97706;
-  border-radius: 6px;
-  padding: 0.75rem;
-}
-.first-open button {
-  margin-left: 0.5rem;
-}
-
-/* Install and pushes (#42) */
-.install,
-.pushes {
-  margin: 0.25rem 0;
-  font-size: 0.9rem;
-}
-.story-view {
-  margin: 0.75rem 0;
-  padding: 0.75rem;
-  border: 1px solid #44403c;
-  border-radius: 8px;
-}
-
-/* The usage guard (#70): the gutter's gone slow, or it's closed till the 1st */
-.gutter {
-  margin: 0.25rem 0;
-  padding: 0.5rem 0.75rem;
-  background: #292524;
-  border: 1px solid #d97706;
-  border-radius: 6px;
-  font-size: 0.9rem;
-}
-
-/* Opening a world (#53): no `ready` from the fortress within 4 s, so the screens may be behind */
-.stale {
-  margin: 0.25rem 0;
-  padding: 0.5rem 0.75rem;
-  border: 1px dashed #78716c;
-  border-radius: 6px;
-  font-size: 0.9rem;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

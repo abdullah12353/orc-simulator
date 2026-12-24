@@ -10,9 +10,12 @@ import { Portrait } from './Portrait.tsx';
 const W = 1080;
 const H = 1350;
 const PAD = 72;
-const PAPER = '#f3ecd9';
-const INK = '#1c1917';
-const SERIF = 'Georgia, "Times New Roman", serif';
+const PAPER = '#f6f0e0';
+const PHOTO = '#cfc5ab';
+const INK = '#1d1a16';
+const RED = '#a81e14';
+const SERIF = '"Newsreader Variable", Georgia, "Times New Roman", serif';
+const BLACKLETTER = '"Pirata One", Georgia, serif';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -49,6 +52,10 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 async function portraitImage(p: ClippingSnapshot['portraits'][number], size: number): Promise<HTMLImageElement> {
   let svg = renderToStaticMarkup(createElement(Portrait, { face: p.face, name: p.name, size }));
   if (!svg.includes('xmlns=')) svg = svg.replace('<svg', `<svg xmlns="${SVG_NS}"`);
+  // One ink, as on the page. In the SVG itself, because Safari's canvas has no `filter`.
+  svg = svg
+    .replace(/(<svg[^>]*>)/, '$1<filter id="ink" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="1.35" intercept="-.175"/><feFuncG type="linear" slope="1.35" intercept="-.175"/><feFuncB type="linear" slope="1.35" intercept="-.175"/></feComponentTransfer></filter><g filter="url(#ink)">')
+    .replace(/<\/svg>\s*$/, '</g></svg>');
   svg = await inlineHrefs(svg);
   return loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
 }
@@ -69,6 +76,8 @@ const nameOf = (snap: ClippingSnapshot, id: string) => snap.portraits.find((p) =
 
 /** The Clipping as a PNG. */
 export async function clippingImage(snap: ClippingSnapshot): Promise<Blob> {
+  // A canvas doesn't wait for web fonts: without this the first share could print in Georgia.
+  await Promise.all([`800 56px ${SERIF}`, `400 26px ${SERIF}`, `italic 400 40px ${SERIF}`, `400 64px ${BLACKLETTER}`].map((f) => document.fonts.load(f))).catch(() => {});
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -80,13 +89,13 @@ export async function clippingImage(snap: ClippingSnapshot): Promise<Blob> {
   ctx.textBaseline = 'alphabetic';
 
   // Masthead.
-  let y = paragraph(ctx, 'The Gutter Herald', PAD + 40, `900 64px ${SERIF}`, 72, 'center');
-  if (snap.edition) y = paragraph(ctx, `${snap.edition.orcDate} · No. ${snap.edition.no}`, y - 10, `italic 28px ${SERIF}`, 36, 'center');
+  let y = paragraph(ctx, 'The Gutter Herald', PAD + 50, `400 104px ${BLACKLETTER}`, 84, 'center');
+  if (snap.edition) y = paragraph(ctx, `${snap.edition.orcDate} · No. ${snap.edition.no}`, y - 14, `italic 28px ${SERIF}`, 36, 'center');
   ctx.fillRect(PAD, y, W - 2 * PAD, 4);
   y += 70;
 
   // Headline.
-  y = paragraph(ctx, snap.headline, y, `bold 56px ${SERIF}`, 64);
+  y = paragraph(ctx, snap.headline, y, `800 60px ${SERIF}`, 64);
   y += 16;
 
   // Portraits, side by side, as they were when clipped.
@@ -98,12 +107,15 @@ export async function clippingImage(snap: ClippingSnapshot): Promise<Blob> {
     const h = (size * 640) / 512;
     images.forEach((img, i) => {
       const x = gap + i * (size + gap);
+      ctx.fillStyle = PHOTO;
+      ctx.fillRect(x, y, size, h);
+      ctx.fillStyle = INK;
       if (img) ctx.drawImage(img, x, y, size, h);
       ctx.font = `bold 30px ${SERIF}`;
       ctx.textAlign = 'center';
       ctx.fillText(snap.portraits[i]!.name, x + size / 2, y + h + 40);
     });
-    y += h + 90;
+    y += h + 105;
   }
 
   if (snap.pullQuote) {
@@ -115,7 +127,8 @@ export async function clippingImage(snap: ClippingSnapshot): Promise<Blob> {
     const t = snap.trophy;
     y = paragraph(ctx, `Trophy: ${nameOf(snap, t.to)} took ${nameOf(snap, t.from)}'s ${t.text}.`, y, `26px ${SERIF}`, 36);
   }
-  if (snap.blameLine) paragraph(ctx, snap.blameLine, Math.max(y + 10, H - PAD - 60), `italic 26px ${SERIF}`, 34);
+  ctx.fillStyle = RED;
+  if (snap.blameLine) paragraph(ctx, snap.blameLine, Math.max(y + 10, H - PAD - 60), `600 32px ${SERIF}`, 38);
 
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('The Clipping would not print.'))), 'image/png'));
 }

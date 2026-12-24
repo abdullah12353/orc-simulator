@@ -11,6 +11,7 @@ import { introductionHeads, loadIntroduction, type IntroductionCardData } from '
 import { legendaryDeeds } from './legendary.ts';
 import { HintLine } from './HintLine.tsx';
 import { OnStage } from './OnStage.tsx';
+import { StoryPhoto } from './StoryPhoto.tsx';
 import { YourStableSection } from './Stable.tsx';
 import type { YourStable } from './stable-lines.ts';
 import { db } from './db.ts';
@@ -310,7 +311,7 @@ export function Herald({ worldId }: { worldId: string }) {
         </aside>
       )}
       {isLatest && opened.generating && <p className="quiet">The subs are still at it. Fresh ink shortly.</p>}
-      <EditionView edition={edition} reader={opened.reader} pieces={pieces} deeds={deeds} onWatch={watch} onClip={(s) => void clip(s)} />
+      <EditionView worldId={worldId} edition={edition} reader={opened.reader} pieces={pieces} deeds={deeds} onWatch={watch} onClip={(s) => void clip(s)} />
       {edition.stable && <HintLine worldId={worldId} hint="stable" />}
       {archive.length > 1 && (
         <nav className="editions" aria-label="Your last editions">
@@ -329,6 +330,7 @@ export function Herald({ worldId }: { worldId: string }) {
 const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 
 function EditionView({
+  worldId,
   edition,
   reader,
   pieces,
@@ -336,6 +338,7 @@ function EditionView({
   onWatch,
   onClip,
 }: {
+  worldId: string;
   edition: Edition;
   reader: string;
   pieces: Map<number, SetPiece>;
@@ -349,19 +352,21 @@ function EditionView({
     const kind = pieces.get(s.storyNo);
     return (
       kind && (
-        <button className="watch" onClick={() => onWatch(s)}>
+        <button onClick={() => onWatch(s)}>
           {kind === 'clash' ? 'Watch the Clash' : 'Watch the Introduction'}
         </button>
       )
     );
   };
   const clipButton = (s: Story) => (
-    <button className="clip link" onClick={() => onClip(s)} aria-label={`Clip "${s.headline}"`}>
+    <button className="link" onClick={() => onClip(s)} aria-label={`Clip "${s.headline}"`}>
       Clip it
     </button>
   );
   // At most one Accusation per edition (D53), printed above its story's true Blame line.
   const accused = (s: Story) => edition.accusation?.storyNo === s.storyNo && <AccusationQuote accusation={edition.accusation} />;
+  // Until the subs have been at it (#38) a headline is the Fact's whole line, too long for poster type.
+  const long = (s: Story) => (s.headline.length > 80 ? 'long' : undefined);
   const lead = edition.stories.find((s) => s.slot === 'lead');
   const headlines = edition.stories.filter((s) => s.slot === 'headline');
   const gutter = edition.stories.filter((s) => s.slot === 'gutter');
@@ -372,43 +377,50 @@ function EditionView({
         <p className="strap">
           <span>{edition.masthead.orcDate}</span>
           <span>No. {edition.no}</span>
-          <span>Price: {edition.masthead.price}</span>
+          <span>
+            {edition.masthead.price.startsWith('Price') ? '' : 'Price: '}
+            {edition.masthead.price}
+          </span>
         </p>
-        <p className="weather">Weather: {edition.masthead.weather}</p>
-        <p className="quiet">
-          Since you left: {when(edition.coversFrom)} to {when(edition.coversTo)}
+        <p className="since quiet">
+          Since you left: {when(edition.coversFrom)} to {when(edition.coversTo)}. Weather: {edition.masthead.weather}
         </p>
       </header>
       {!lead && <p className="quiet">A quiet spell. Nothing happened that the Herald could print.</p>}
       {lead && (
         <div className={`lead${deeds.has(lead.storyNo) ? ' legendary' : ''}`}>
           {deeds.has(lead.storyNo) && <p className="kicker">A Legendary deed</p>}
-          <h3>{lead.headline}</h3>
+          <h3 className={long(lead)}>{lead.headline}</h3>
+          <StoryPhoto worldId={worldId} storyNo={lead.storyNo} />
           {lead.standfirst && <p className="standfirst">{lead.standfirst}</p>}
-          {lead.body && <p>{lead.body}</p>}
+          {lead.body && <p className="body">{lead.body}</p>}
           {accused(lead)}
           {lead.blameLine && <BlameLine line={lead.blameLine} reader={reader} />}
-          {watch(lead)}
-          {clipButton(lead)}
+          <div className="story-actions">
+            {watch(lead)}
+            {clipButton(lead)}
+          </div>
         </div>
       )}
       {headlines.length > 0 && (
         <ol className="headlines">
           {headlines.map((s) => (
             <li key={s.rank}>
-              <h4>{s.headline}</h4>
+              <h4 className={long(s)}>{s.headline}</h4>
               {s.standfirst && <p className="standfirst">{s.standfirst}</p>}
               {s.body && <p>{s.body}</p>}
               {accused(s)}
               {s.blameLine && <BlameLine line={s.blameLine} reader={reader} />}
-              {watch(s)}
-              {clipButton(s)}
+              <div className="story-actions">
+                {watch(s)}
+                {clipButton(s)}
+              </div>
             </li>
           ))}
         </ol>
       )}
       {gutter.length > 0 && (
-        <details className="gutter">
+        <details className="also-in">
           <summary>Also in the gutter ({gutter.length})</summary>
           <ul>
             {gutter.map((s) => (

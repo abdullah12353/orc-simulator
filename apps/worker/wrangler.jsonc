@@ -16,9 +16,20 @@
   // Every 30 minutes, :00 and :30 (#54 item 4): every world in the KV list catches up.
   "triggers": { "crons": ["*/30 * * * *"] },
 
-  "durable_objects": { "bindings": [{ "name": "WORLD", "class_name": "World" }] },
+  "durable_objects": {
+    "bindings": [
+      { "name": "WORLD", "class_name": "World" },
+      // A party room each (#83).
+      { "name": "PARTY", "class_name": "Party" }
+    ]
+  },
   // SQLite-backed: the only kind Workers Free has.
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["World"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["World"] },
+    { "tag": "v2", "new_sqlite_classes": ["Party"] }
+  ],
+  // Opening a party room needs no account, so one address can only open ten a minute.
+  "ratelimits": [{ "name": "PARTY_LIMIT", "namespace_id": "8301", "simple": { "limit": 10, "period": 60 } }],
 
   // The world list the cron walks: one key per world, `world:<id>`. No id: wrangler dev keeps it locally,
   // and scripts/provision.mjs creates the namespace and fills it in.
