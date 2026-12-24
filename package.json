@@ -12,7 +12,8 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && npm run typecheck -w @orc/web && npm run typecheck -w @orc/worker",
     "test": "npm run test:unit",
-    "test:unit": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test \"packages/content/test/**/*.test.ts\" \"packages/sim/test/**/*.test.ts\" \"apps/web/test/**/*.test.ts\"",
+    "test:unit": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test \"packages/content/test/**/*.test.ts\" \"packages/sim/test/**/*.test.ts\" \"packages/party/test/**/*.test.ts\" \"apps/web/test/**/*.test.ts\"",
+    "party:audio": "node scripts/party-audio.mjs",
     "test:db": "node scripts/test-db.mjs",
     "db:migrate": "node scripts/migrate.mjs",
     "audio:placeholders": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/placeholder-audio.ts",

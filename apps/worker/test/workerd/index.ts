@@ -87,6 +87,10 @@ export function fakeState() {
     async delete(key: string | string[]) {
       for (const k of Array.isArray(key) ? key : [key]) data.delete(k);
     },
+    async deleteAll() {
+      data.clear();
+      alarm = null;
+    },
     async getAlarm() {
       return alarm;
     },
