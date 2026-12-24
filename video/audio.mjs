@@ -38,7 +38,7 @@ function moved(id, t) {
 
 // ---- the mix
 
-const LENGTH_S = 61;
+const LENGTH_S = 63;
 const mix = new Float32Array(LENGTH_S * RATE);
 const cues = {};
 /** Adds a sound at a time, and returns when it ends. */
@@ -90,10 +90,15 @@ function anthem(at) {
   belt('vorgash', 'mudgut-noise-2', 0, 0.42, beat(5), { rate: SEMITONE ** 2 });
   // Then Skagrot takes over. His first word lands on the beat.
   const sings = beat(6) - 0.1;
-  add('skagrot', decode(join(HERE, 'lines', 'skagrot-anthem.mp3'), `loudnorm=I=-13:TP=-1.5,aresample=${RATE}`), sings);
-  choir.push(['skagrot', sings + 0.1, sings + 2.05]);
-  caption('skagrot', [['God', 0.1], ['save', 0.64], ['the', 1.04], ['moooooat!', 1.28]].map(([word, t]) => ({ word, at: sings + t })), [4], sings + 2.46);
-  return sings + 2.46;
+  // One take in three goes: the singing, the shriek (sped up, so it's higher) and the growl (slowed, so it's deeper).
+  const goes = [[0, 2.72, 'atempo=1.1', 1.1], [2.97, 3.6, `asetrate=${RATE * 1.2}`, 1.2], [3.8, 4.55, `asetrate=${RATE * 0.58}`, 0.58]];
+  const cut = goes.map(([from, to, how, rate], i) => `[0]aresample=${RATE},atrim=${from}:${to},asetpts=PTS-STARTPTS,${how},aresample=${RATE},afade=t=in:d=0.01,afade=t=out:st=${(to - from) / rate - 0.04}:d=0.04[g${i}]`);
+  add('skagrot', decode(join(HERE, 'lines', 'skagrot-anthem.mp3'), `${cut.join(';')};[g0][g1][g2]concat=n=3:v=0:a=1,loudnorm=I=-13:TP=-1.5,aresample=${RATE}`), sings);
+  cues['skagrot.high'] = sings + 2.15;
+  cues['skagrot.low'] = sings + 3;
+  choir.push(['skagrot', sings + 0.1, sings + 3.85]);
+  caption('skagrot', [['God', 0.1], ['save', 0.62], ['the', 1.03], ['moaaa', 1.36], ['AAAAAAH', 2.15], ['oooooat!', 3]].map(([word, t]) => ({ word, at: sings + t })), [3, 6], sings + 4.3);
+  return sings + 4.3;
 }
 
 // ---- in order
@@ -155,7 +160,7 @@ add('splash', clip('splash'), t - 0.1, 0.85);
 t = reuse('krug-float-2', 'krug', t + 0.75, [['Don’t', 0], ['tell', 0.25], ['me', 0.45], ['mum.', 0.6], ['Honk.', 1.7]], [5]);
 const length = Math.ceil((t + 0.5) * FPS) / FPS;
 console.log(`${length.toFixed(2)}s`, Object.fromEntries(Object.entries(starts).map(([k, v]) => [k, +v.toFixed(2)])));
-if (length > 60) throw new Error('Over a minute.');
+if (length > 62) throw new Error('Well over a minute.');
 
 // The dungeon underneath, from when the flag opens.
 const growls = clip('growls-loop');
