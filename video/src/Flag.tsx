@@ -115,8 +115,8 @@ export function Flag() {
         const up = pop(t, sings - 0.1, 0.35) - between(t, tear + 0.1, tear + 0.5, 0, 1.2, Easing.in(Easing.quad));
         // He leans into the long one, stretches till he shakes on the shriek, and squashes flat on the growl.
         const low = between(t, cue('skagrot.low') - 0.04, cue('skagrot.low') + 0.14);
-        const high = between(t, cue('skagrot.high'), cue('skagrot.high') + 0.3) - low;
-        const big = 1 + heaving('skagrot', t) * 0.05 + between(t, sings + 1.36, sings + 1.56) * 0.1;
+        const high = between(t, cue('skagrot.high'), cue('skagrot.high') + 0.15) - low;
+        const big = 1 + heaving('skagrot', t) * 0.05 + between(t, sings + 1.7, sings + 1.9) * 0.1;
         const tilt = Math.sin(t * 9) * 3 * (1 - high) + Math.sin(t * 74) * 5 * high;
         return (
           <Box x={140} y={H - up * 440} w={440} h={460}>

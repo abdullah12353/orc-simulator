@@ -89,16 +89,13 @@ function anthem(at) {
   belt('krug', 'burp-2', 0, 0.28, beat(4.5), { rate: 1.3 });
   belt('vorgash', 'mudgut-noise-2', 0, 0.42, beat(5), { rate: SEMITONE ** 2 });
   // Then Skagrot takes over. His first word lands on the beat.
-  const sings = beat(6) - 0.1;
-  // One take in three goes: the singing, the shriek (sped up, so it's higher) and the growl (slowed, so it's deeper).
-  const goes = [[0, 2.72, 'atempo=1.1', 1.1], [2.97, 3.6, `asetrate=${RATE * 1.2}`, 1.2], [3.8, 4.55, `asetrate=${RATE * 0.58}`, 0.58]];
-  const cut = goes.map(([from, to, how, rate], i) => `[0]aresample=${RATE},atrim=${from}:${to},asetpts=PTS-STARTPTS,${how},aresample=${RATE},afade=t=in:d=0.01,afade=t=out:st=${(to - from) / rate - 0.04}:d=0.04[g${i}]`);
-  add('skagrot', decode(join(HERE, 'lines', 'skagrot-anthem.mp3'), `${cut.join(';')};[g0][g1][g2]concat=n=3:v=0:a=1,loudnorm=I=-13:TP=-1.5,aresample=${RATE}`), sings);
-  cues['skagrot.high'] = sings + 2.15;
-  cues['skagrot.low'] = sings + 3;
-  choir.push(['skagrot', sings + 0.1, sings + 3.85]);
-  caption('skagrot', [['God', 0.1], ['save', 0.62], ['the', 1.03], ['moaaa', 1.36], ['AAAAAAH', 2.15], ['oooooat!', 3]].map(([word, t]) => ({ word, at: sings + t })), [3, 6], sings + 4.3);
-  return sings + 4.3;
+  const sings = beat(6) - 0.17;
+  add('skagrot', decode(join(HERE, 'lines', 'skagrot-anthem.mp3'), `loudnorm=I=-13:TP=-1.5,aresample=${RATE}`), sings);
+  cues['skagrot.high'] = sings + 2.98;
+  cues['skagrot.low'] = sings + 3.82;
+  choir.push(['skagrot', sings + 0.17, sings + 4.3]);
+  caption('skagrot', [['God', 0.17], ['save', 0.86], ['the', 1.28], ['moaaa', 1.6], ['AAAAAAH', 2.98], ['oooooat!', 3.82]].map(([word, t]) => ({ word, at: sings + t })), [3, 6], sings + 4.7);
+  return sings + 4.7;
 }
 
 // ---- in order
