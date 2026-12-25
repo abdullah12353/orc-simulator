@@ -190,6 +190,10 @@ _Avoid_: Level, strength, rank
 
 Moat Means Moat is its own game, in the same fortress. Where's Barry? is another, in a pub down the road called the Leavers Arms. They share the cast, Rooms and the Speaker with each other, and only the cast with the world: no Players, no Infamy.
 
+**Front door**:
+The page that offers both party games, and takes a code for a Room in either. Nobody has to say which game a code's for.
+_Avoid_: Menu, home, lobby
+
 **Room**:
 One group's place to play a party game, with a four-letter code. It lasts until nobody's touched it for 12 hours.
 _Avoid_: World, lobby (that's only the part before a game starts)

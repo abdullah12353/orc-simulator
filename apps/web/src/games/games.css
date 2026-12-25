@@ -1,0 +1,149 @@
+/* The front door (#91): the two games, pasted up side by side like bills outside a hall. Each one's in its own game's
+   clothes, and everything on it goes by how wide the bill is, not the phone. */
+.front-door .headline {
+  text-align: center;
+}
+.playbills {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  /* The picture, the name, the pitch and the damage line up across both. */
+  grid-template-rows: repeat(4, auto);
+  column-gap: 0.75rem;
+}
+.playbill {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  min-width: 0;
+  overflow: hidden;
+  container-type: inline-size;
+  border: 3px solid var(--black);
+  box-shadow: 0 5px 0 rgb(29 26 22 / 0.3);
+  background: var(--sheet);
+  color: var(--black);
+  text-align: center;
+  text-decoration: none;
+  touch-action: manipulation;
+  transition:
+    scale 0.09s,
+    rotate 0.15s;
+}
+.playbill:first-child {
+  rotate: -1.2deg;
+}
+.playbill:last-child {
+  rotate: 1deg;
+}
+.playbill:active {
+  scale: 0.97;
+}
+@media (hover: hover) {
+  .playbill:hover {
+    rotate: 0deg;
+    scale: 1.015;
+  }
+}
+.party .playbill h3 {
+  align-self: center;
+  margin: 0;
+  padding: 0.6rem 0.25rem 0;
+  text-wrap: initial;
+}
+.party .playbill p {
+  padding: 0.45rem 0.5rem 0.7rem;
+  font-size: clamp(1rem, 7.5cqi, 1.3rem);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.playbill small {
+  display: grid;
+  place-items: center;
+  padding: 0.45rem 0.4rem;
+  border-top: 3px solid var(--black);
+  background: #a81e14;
+  color: #fff6e6;
+  font: 400 clamp(1rem, 7.5cqi, 1.4rem) / 1.2 var(--poster);
+  letter-spacing: 0.03em;
+  text-wrap: balance;
+}
+
+/* Black and white, and a goose. */
+.playbill.for-moat h3 {
+  font: 400 clamp(2rem, 28cqi, 5rem) / 0.98 var(--poster);
+  text-transform: uppercase;
+}
+.playbill .lineup {
+  grid-template: 1fr / repeat(3, 1fr);
+  border: 0;
+  border-bottom: 3px solid var(--black);
+}
+/* As tall as Barry's picture is, next door. */
+.playbill .lineup .face {
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+/* The sign outside the pub, with him on it. */
+.playbill.for-pub {
+  background: linear-gradient(var(--green), var(--green-dark));
+  color: #f3e3b8;
+}
+.playbill.for-pub h3 {
+  font: 400 clamp(2.1rem, 31cqi, 5.4rem) / 0.92 var(--blackletter);
+}
+.playbill.for-pub .frame {
+  align-self: end;
+  width: min(62cqi, 12rem);
+  margin-top: 0.6rem;
+}
+.playbill.for-pub .frame > span {
+  padding: 0.35rem;
+}
+.playbill.for-pub .frame :is(img, svg) {
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+/* On a short phone, everything budges up so the box for a code is on the first screen too. */
+@media (max-height: 700px) {
+  .front-door {
+    gap: 0.5rem;
+  }
+  .playbill.for-moat h3 {
+    font-size: clamp(2rem, 25cqi, 5rem);
+  }
+  .playbill.for-pub .frame {
+    width: min(48cqi, 12rem);
+  }
+  .front-door .code-form {
+    margin-top: 0.25rem;
+    padding-top: 0.6rem;
+  }
+}
+
+/* The code stays put while it's looked up, so there has to be room for the gap after the last letter. The ring still
+   goes round the four boxes. */
+.front-door .boxes {
+  display: block;
+  width: 12.9rem;
+  margin-top: 0.4rem;
+}
+.front-door .boxes:has(:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.front-door input.code-input {
+  display: block;
+  width: 14.2rem;
+  margin: 0;
+  outline: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .playbill {
+    animation: rise 0.35s ease-out backwards;
+  }
+  .playbill:last-child {
+    animation-delay: 0.1s;
+  }
+}

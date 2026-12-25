@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { isCode, MAX_NAME } from '@orc/party';
 import type { Action } from '@orc/barry';
+import { OtherGame } from '../games/OtherGame.tsx';
 import { listed } from '../party/pieces.tsx';
 import { buzz, wakeSound } from '../party/sound.ts';
 import { BarrySocket, lastName, openRoom, type Line } from './socket.ts';
@@ -94,6 +95,7 @@ function Door({ enter }: { enter: (code: string) => void }) {
       )}
       <Frame picture={null} caption="He voted Leave. He’s never left." />
       <p className="quiet">3 to 8 of you in one room, a phone each, 10 minutes. Rude words, no sign-in.</p>
+      <OtherGame>There’s another game. It’s got a goose in it.</OtherGame>
     </>
   );
 }

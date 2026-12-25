@@ -10,16 +10,20 @@ import './styles.css';
 // The party games (#83, #89) are their own pages with no sign-in, so they never load the app's Neon client, or
 // the other way round.
 const at = (path: string) => location.pathname.toLowerCase().split('/')[1] === path;
+// Their front door (#91) is at /games, and it's every other page there is at their own address (games.html).
+const games = at('games') || 'games' in document.documentElement.dataset;
 const page = at('party')
   ? import('./party/PartyPage.tsx').then((m) => m.PartyPage)
   : at('barry')
     ? import.meta.env.DEV && /^\/barry\/table/i.test(location.pathname)
       ? import('./barry/Table.tsx').then((m) => m.Table)
       : import('./barry/BarryPage.tsx').then((m) => m.BarryPage)
-    : Promise.all([import('./App.tsx'), import('./push.ts')]).then(([app, push]) => {
-        push.registerServiceWorker();
-        return app.App;
-      });
+    : games
+      ? import('./games/FrontDoor.tsx').then((m) => m.FrontDoor)
+      : Promise.all([import('./App.tsx'), import('./push.ts')]).then(([app, push]) => {
+          push.registerServiceWorker();
+          return app.App;
+        });
 
 void page.then((Page) =>
   createRoot(document.getElementById('root')!).render(

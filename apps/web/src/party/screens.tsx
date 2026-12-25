@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { content } from '@orc/content';
 import { MIN_PLAYERS, NOBODY, orcName, type PlayerId, type View } from '@orc/party';
+import { OtherGame } from '../games/OtherGame.tsx';
 import { buzz, honk } from './sound.ts';
 import { MySecret, Noises, Secret, TryNoise, type Act } from './furniture.tsx';
 import { columns, Cue, Dock, Face, Goose, listed, mateOf, Mug, Mugs, nameOf, orcOf, OrcHead, PickMug, QrCode, Scraps, useMood, useReached } from './pieces.tsx';
@@ -929,6 +930,7 @@ function LastEdition({ view, skew, act }: Props) {
       ) : (
         <p className="standfirst">{mateOf(view, view.host)} can start another go.</p>
       )}
+      <OtherGame>There’s another game. It’s in the pub.</OtherGame>
     </>
   );
 }

@@ -3,9 +3,9 @@
 // the pub from one night to the next.
 import { KICKED_CODE, NO_ROOM_CODE } from '@orc/party';
 import type { Action, FromPhone, Memory, ToPhone, View } from '@orc/barry';
+import { WORKER_URL } from '../worker-url.ts';
 import { fromTheFolder } from './picture.ts';
 
-const WORKER_URL = ((import.meta.env.VITE_WORKER_URL as string | undefined) || 'http://127.0.0.1:8787').trim().replace(/\/+$/, '');
 const PING_MS = 15_000;
 
 export type Line =
@@ -47,6 +47,8 @@ function phoneKey(): string {
   return madeUp;
 }
 export const lastName = () => asked.get('name') ?? kept(own('party.name')) ?? '';
+/** The picture this phone hung behind the bar last time, if it did. */
+export const hungLastTime = (): string | null => kept('barry.picture');
 
 /** How long Barry's been out, and everything the pub's already heard. The longest-running pub this phone's been in wins. */
 function remembered(): Memory | null {
@@ -169,7 +171,7 @@ export class BarrySocket {
         this.set({ at: 'in', view: m.view, skew: Date.now() - m.now, live: true });
         if (justOpened === this.code) {
           justOpened = null;
-          const picture = kept('barry.picture');
+          const picture = hungLastTime();
           if (picture) this.hang(picture);
           else void fromTheFolder().then((found) => found && this.hang(found));
         }

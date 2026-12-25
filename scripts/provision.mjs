@@ -18,16 +18,21 @@
 //   Worker       the KV world list, then the Worker with its vars and secrets (#62's table), deployed only
 //                when its bundle, config or secrets changed (tracked in the version's tag)
 //   Pages        the PWA built with the production values, deployed only when the build changed
+//   Games        only with GAMES_HOST set, e.g. games.example.com, on a domain in the same Cloudflare account:
+//                the same build with the party games' front door (#91) as its front page, on a Worker of its
+//                own. Cloudflare makes the address's DNS record and certificate
 //   Files        what it learned goes back into the env file (the NEON_*, WORKER_URL, PAGES_URL, VAPID keys),
 //                and the `dev` branch's values into .env.local (for `npm run web:env`) and
 //                apps/worker/.dev.vars (for `npm run dev:worker` and `npm run smoke`)
 //
 // Names come from the env file, with these defaults: NEON_PROJECT_NAME=orc-nonsense,
-// NEON_REGION=aws-eu-west-2, WORKER_NAME=orc-worker, KV_NAMESPACE=orc-worlds, PAGES_PROJECT=orc-simulator.
+// NEON_REGION=aws-eu-west-2, WORKER_NAME=orc-worker, KV_NAMESPACE=orc-worlds, PAGES_PROJECT=orc-simulator,
+// GAMES_WORKER=orc-games.
 // A throwaway copy (`--env .env.deploy.probe` with -probe names) provisions a full second stack to test on.
 import { spawnSync } from 'node:child_process';
 import { createHash, generateKeyPairSync, randomUUID } from 'node:crypto';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { Resolver } from 'node:dns/promises';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -47,7 +52,7 @@ const NEON_KEYS = ['NEON_PROJECT_ID', 'NEON_DB_URL', 'NEON_DB_URL_DIRECT', 'NEON
 /** Every value `.env.deploy` holds now: the wizard's, the names, and what this script writes. */
 const KNOWN = new Set([
   ...['CF_ACCOUNT_ID', 'GMAIL_USER', 'GMAIL_APP_PASSWORD', 'GROQ_API_KEY', 'VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT'],
-  ...['NEON_PROJECT_NAME', 'NEON_REGION', 'NEON_ORG_ID', 'WORKER_NAME', 'KV_NAMESPACE', 'PAGES_PROJECT'],
+  ...['NEON_PROJECT_NAME', 'NEON_REGION', 'NEON_ORG_ID', 'WORKER_NAME', 'KV_NAMESPACE', 'PAGES_PROJECT', 'GAMES_WORKER', 'GAMES_HOST'],
   ...NEON_KEYS,
   ...['WORKER_URL', 'PAGES_URL'],
 ]);
@@ -239,6 +244,7 @@ const names = {
   worker: cur.WORKER_NAME || 'orc-worker',
   kv: cur.KV_NAMESPACE || 'orc-worlds',
   pages: cur.PAGES_PROJECT || 'orc-simulator',
+  games: cur.GAMES_WORKER || 'orc-games',
 };
 console.log(`provision from ${ENV_FILE}`);
 console.log(`  Neon ${names.neonProject} (${names.region}) · Worker ${names.worker} · KV ${names.kv} · Pages ${names.pages}`);
@@ -527,15 +533,15 @@ wrangler(['deploy', '--config', CONFIG, '--dry-run', '--outdir', bundle], { cwd:
 const workerBuild = hashDir(bundle, (name) => name === 'README.md' || name.endsWith('.map'));
 const tag = `p${sha256(workerBuild, JSON.stringify(config), JSON.stringify(secrets)).slice(0, 20)}`;
 
-function deployedTag() {
-  const status = wrangler(['deployments', 'status', '--name', names.worker, '--json'], { check: false });
+function deployedTag(name) {
+  const status = wrangler(['deployments', 'status', '--name', name, '--json'], { check: false });
   if (status.status !== 0) return null;
   const versionId = json(status.stdout).versions?.find((v) => v.percentage === 100)?.version_id ?? json(status.stdout).versions?.[0]?.version_id;
   if (!versionId) return null;
-  const view = wrangler(['versions', 'view', versionId, '--name', names.worker, '--json'], { check: false });
+  const view = wrangler(['versions', 'view', versionId, '--name', name, '--json'], { check: false });
   return view.status === 0 ? (json(view.stdout).annotations?.['workers/tag'] ?? null) : null;
 }
-if (deployedTag() === tag) same(`Worker ${names.worker} is up to date (${tag})`);
+if (deployedTag(names.worker) === tag) same(`Worker ${names.worker} is up to date (${tag})`);
 else {
   const secretsFile = join(TMP, `secrets-${randomUUID()}.json`);
   writeFileSync(secretsFile, JSON.stringify(secrets), { mode: 0o600 });
@@ -548,10 +554,16 @@ else {
 }
 rmSync(CONFIG, { force: true });
 
-const { token: cfToken } = json(wrangler(['auth', 'token', '--json']).stdout);
-const sub = await getJson(`https://api.cloudflare.com/client/v4/accounts/${account}/workers/subdomain`, { authorization: `Bearer ${cfToken}` });
-if (!sub.ok || !sub.body.result?.subdomain) fail(`couldn't read the account's workers.dev subdomain: ${sub.status} ${JSON.stringify(sub.body).slice(0, 300)}`);
-const WORKER_URL = `https://${names.worker}.${sub.body.result.subdomain}.workers.dev`;
+/** A read of Cloudflare's API with Wrangler's login. */
+async function cloudflare(path) {
+  const { token } = json(wrangler(['auth', 'token', '--json']).stdout);
+  const r = await getJson(`https://api.cloudflare.com/client/v4${path}`, { authorization: `Bearer ${token}` });
+  if (!r.ok) fail(`Cloudflare GET ${path} → ${r.status} ${JSON.stringify(r.body).slice(0, 300)}`);
+  return r.body.result;
+}
+const { subdomain } = (await cloudflare(`/accounts/${account}/workers/subdomain`)) ?? {};
+if (!subdomain) fail("couldn't read the account's workers.dev subdomain");
+const WORKER_URL = `https://${names.worker}.${subdomain}.workers.dev`;
 save({ WORKER_URL });
 
 // ---- Pages ----
@@ -581,6 +593,65 @@ else {
   did(`Pages ${names.pages} deployed (build ${build.slice(0, 12)}), ${PAGES_URL}`);
 }
 save({ PAGES_PROJECT: names.pages, PAGES_URL });
+
+// ---- the party games, at an address of their own ----
+
+const host = cur.GAMES_HOST?.trim().toLowerCase();
+if (host) {
+  section('Games');
+  const url = `https://${host}`;
+  const zone = (await cloudflare('/zones?per_page=50')).find((z) => z.account?.id === account && (host === z.name || host.endsWith(`.${z.name}`)));
+  if (!zone) fail(`GAMES_HOST ${host} isn't on a domain in Cloudflare account ${account}.`);
+
+  // Nobody's at the keyboard, so Wrangler would take the address off whatever has it without asking.
+  const owner = (await cloudflare(`/accounts/${account}/workers/domains`)).find((d) => d.hostname === host)?.service;
+  if (owner && owner !== names.games) fail(`GAMES_HOST ${host} already belongs to the Worker ${owner}. Pick another address.`);
+  if (!owner && (await inUse(host, zone.name_servers))) fail(`GAMES_HOST ${host} already goes somewhere. Pick another address, or delete its DNS record first.`);
+
+  // The same build, with the games' front page as the only page. A link's preview needs whole addresses.
+  const site = join(TMP, 'games');
+  cpSync(WEB_DIST, site, { recursive: true });
+  writeFileSync(join(site, 'index.html'), readFileSync(join(site, 'games.html'), 'utf8').replaceAll('content="/', `content="${url}/`));
+  for (const appOnly of ['games.html', 'sw.js']) rmSync(join(site, appOnly), { force: true });
+
+  const gamesConfig = {
+    name: names.games,
+    compatibility_date: baseConfig.compatibility_date,
+    workers_dev: false,
+    preview_urls: false,
+    routes: [{ pattern: host, custom_domain: true }],
+    assets: { not_found_handling: 'single-page-application' },
+  };
+  const gamesTag = `p${sha256(hashDir(site), JSON.stringify(gamesConfig)).slice(0, 20)}`;
+  if (owner && deployedTag(names.games) === gamesTag) same(`Worker ${names.games} is up to date (${gamesTag}), ${url}`);
+  else {
+    writeFileSync(CONFIG, `${JSON.stringify({ ...gamesConfig, assets: { ...gamesConfig.assets, directory: site } }, null, 2)}\n`);
+    try {
+      wrangler(['deploy', '--config', CONFIG, '--tag', gamesTag, '--message', `provision ${gamesTag}`], { cwd: WORKER_DIR, timeout: 600_000 });
+    } finally {
+      rmSync(CONFIG, { force: true });
+    }
+    did(`Worker ${names.games} deployed (${gamesTag}), ${url}${owner ? '' : ' (a new address can take a few minutes to answer)'}`);
+  }
+}
+
+/**
+ * Whether an address goes anywhere yet. It asks the domain's own nameservers: any other would remember the "no" for
+ * half an hour, and that's how long the new address wouldn't work for whoever ran this.
+ */
+async function inUse(name, nameservers) {
+  const dns = new Resolver();
+  const ips = (await Promise.all(nameservers.map((n) => dns.resolve4(n)))).flat();
+  dns.setServers(ips);
+  for (const look of ['resolve4', 'resolve6', 'resolveCname']) {
+    try {
+      if ((await dns[look](name)).length) return true;
+    } catch (e) {
+      if (e.code !== 'ENOTFOUND' && e.code !== 'ENODATA') throw e;
+    }
+  }
+  return false;
+}
 
 // ---- local dev: the dev branch ----
 
@@ -621,4 +692,4 @@ for (const [file, keys] of [
   else same(`${relative(ROOT, file) || file}`);
 }
 
-console.log(`\n${changes ? `✓ ${changes} change(s)` : '✓ no changes'}. Worker ${WORKER_URL} · site ${PAGES_URL}`);
+console.log(`\n${changes ? `✓ ${changes} change(s)` : '✓ no changes'}. Worker ${WORKER_URL} · site ${PAGES_URL}${host ? ` · games https://${host}` : ''}`);

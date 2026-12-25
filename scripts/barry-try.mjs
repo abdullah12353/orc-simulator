@@ -1,6 +1,6 @@
 // Where's Barry? on your own Wi-Fi (#89): the pub's server and the page, on ports of their own. Nothing's deployed,
 // and it can't touch the real thing or whatever `dev:web` and `dev:worker` are up to. `npm run barry` starts it and
-// prints the address for the phones; Ctrl+C shuts the pub.
+// prints the address for the phones; Ctrl+C shuts the pub. The other game's there too, through the front door (#91).
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -29,6 +29,7 @@ const at = `http://${ip}:${PORTS.web}`;
 const WHERE = `
   On the phones (same Wi-Fi):  ${at}/barry
   On your own, four at once:   ${at}/barry/table
+  Both games, pick one:        ${at}/games
 `;
 /** There's a room to be had. */
 const open = (url) => fetch(`${url}/barry`).then((r) => r.status === 405, () => false);

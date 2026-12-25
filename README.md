@@ -17,6 +17,7 @@ Everything runs on free plans: Neon Free and Cloudflare Workers Free.
 | World jobs and the clock | One Cloudflare Worker, `orc-worker` | A thin router that checks the JWT, a Durable Object per world (its tick, create-world, the Herald, clippings, narration, pushes, live sockets), the 30-min catch-up cron, and a KV list of worlds |
 | Narration | Workers AI (the `AI` binding), Groq as the fallback | |
 | The PWA | Cloudflare Pages, `orc-simulator.pages.dev` | React + Vite |
+| The party games' own address | A second Worker, `orc-games`, that only serves files | The PWA's build with the games' front door as its front page. Optional |
 
 ## Layout (npm workspaces)
 
@@ -49,11 +50,12 @@ ORC_DB_URL=<url> npm run db:migrate   # apply the migrations not yet applied to 
 
 ## Party games
 
-Moat Means Moat is at `/party` and Where's Barry? is at `/barry`. They're for phones round one table, with a room code
-and no sign-in, and they never touch Postgres.
+Moat Means Moat is at `/party` and Where's Barry? is at `/barry`. The front door at `/games` offers both, and takes a
+code for a room in either. They're for phones round one table, with a room code and no sign-in, and they never touch
+Postgres.
 
 ```sh
-npm run barry            # Where's Barry? on this machine's Wi-Fi, for real phones or several at once on one screen. Nothing's deployed
+npm run barry            # both of them on this machine's Wi-Fi, for real phones or several at once on one screen. Nothing's deployed
 npm run barry:audio      # make its sounds again, and cut Barry's lines from voices/takes/barry/ (needs ffmpeg)
 ```
 
@@ -114,11 +116,15 @@ there and changes only what differs, so a second run in a row prints "no changes
 - The KV namespace, then the Worker with its vars and secrets. It's only redeployed when its code, config or
   secrets changed.
 - The PWA built with production's values and deployed to Pages, only when the build changed.
+- The party games at an address of their own, if `.env.deploy` has a `GAMES_HOST` such as `games.example.com`. It has
+  to be on a domain in the same Cloudflare account, and it can't be in use. It's the same build on a second Worker,
+  `orc-games`, with the front door as its front page. The rooms are still `orc-worker`'s, so a code works at both
+  addresses.
 
 It writes what it learns back to `.env.deploy` (the `NEON_*` values, `WORKER_URL`, `PAGES_URL`, the VAPID keys
 it makes on the first run), and names any value nothing reads any more (the old stack's), so you can delete it. To redeploy after new audio or
 art, or after a migration, run `npm run provision` again.
 
 `node scripts/provision.mjs --env <file>` provisions from another env file. With its own names
-(`NEON_PROJECT_NAME`, `WORKER_NAME`, `KV_NAMESPACE`, `PAGES_PROJECT`), that's a full throwaway stack to try
-changes on. `--help` lists the options.
+(`NEON_PROJECT_NAME`, `WORKER_NAME`, `KV_NAMESPACE`, `PAGES_PROJECT`, `GAMES_WORKER`), that's a full throwaway stack to
+try changes on. `--help` lists the options.
