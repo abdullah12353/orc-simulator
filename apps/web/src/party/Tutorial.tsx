@@ -1,37 +1,54 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import type { View } from '@orc/party';
-import type { Act } from './furniture.tsx';
 import { PARTS } from './tutorial-parts.ts';
 import './tutorial.css';
 
-// The minute that explains the game (#83), made in /video. In the lobby it plays out loud on the Speaker's
-// phone, with the rest of the room's noises off so nothing burps over it. Anywhere else it starts silent: the
-// words are in the picture. It's only fetched once somebody asks for it.
+// The minute that explains a game (#83, and #92 for Barry's), made in /video. In the lobby it plays out loud on the
+// Speaker's phone, with the rest of the room's noises off so nothing burps over it. Anywhere else it starts silent:
+// the words are in the picture. It's only fetched once somebody asks for it.
 
-const FILE = `${import.meta.env.BASE_URL}video/how-it-works`;
+export interface Film {
+  /** What it's called in /video/, without the ending. There's a .mp4, and a .jpg for before it's playing. */
+  file: string;
+  /** What each button says, and where that part starts and ends, in seconds. */
+  parts: readonly { label: string; from: number; to: number }[];
+}
+const MOAT: Film = { file: 'how-it-works', parts: PARTS };
+
+const at = (film: Film) => `${import.meta.env.BASE_URL}video/${film.file}`;
 /** Kept, so watching a bit again costs nothing. Whole, because not every host can serve a video in pieces. */
-let film: Promise<string> | null = null;
-function fetchFilm(): Promise<string> {
-  film ??= fetch(`${FILE}.mp4`)
-    .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
-    .then((b) => URL.createObjectURL(new Blob([b], { type: 'video/mp4' })));
-  film.catch(() => (film = null));
-  return film;
+const films = new Map<string, Promise<string>>();
+function fetchFilm(film: Film): Promise<string> {
+  let got = films.get(film.file);
+  if (!got) {
+    got = fetch(`${at(film)}.mp4`)
+      .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
+      .then((b) => URL.createObjectURL(new Blob([b], { type: 'video/mp4' })));
+    films.set(film.file, got);
+    got.catch(() => films.delete(film.file));
+  }
+  return got;
 }
 
-export function Tutorial({ view, act, label, className }: { view: View; act: Act; label: string; className?: string }) {
+/** Either game's room: they both have one phone that makes the noise. */
+interface Props {
+  film?: Film;
+  view: { phase: string; speaker: string | null; me: string };
+  act: (action: { t: 'speaker'; on: boolean }) => void;
+}
+
+export function Tutorial({ film = MOAT, view, act, label, className }: Props & { label: string; className?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" className={className} onClick={() => setOpen(true)}>
         {label}
       </button>
-      {open && <Player view={view} act={act} close={() => setOpen(false)} />}
+      {open && <Player film={film} view={view} act={act} close={() => setOpen(false)} />}
     </>
   );
 }
 
-function Player({ view, act, close }: { view: View; act: Act; close: () => void }) {
+function Player({ film, view, act, close }: Required<Props> & { close: () => void }) {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -63,7 +80,7 @@ function Player({ view, act, close }: { view: View; act: Act; close: () => void 
 
   const load = () => {
     setFailed(false);
-    fetchFilm().then(setSrc, () => setFailed(true));
+    fetchFilm(film).then(setSrc, () => setFailed(true));
   };
   useEffect(load, []);
 
@@ -115,7 +132,7 @@ function Player({ view, act, close }: { view: View; act: Act; close: () => void 
         <video
           ref={video}
           src={src ?? undefined}
-          poster={`${FILE}.jpg`}
+          poster={`${at(film)}.jpg`}
           muted={muted}
           playsInline
           disablePictureInPicture
@@ -129,7 +146,7 @@ function Player({ view, act, close }: { view: View; act: Act; close: () => void 
         {(!src || (!playing && now === 0)) && <p role="status">{src ? 'Tap to play' : failed ? 'It won’t load.' : 'Fetching it…'}</p>}
       </div>
       <div className="parts" role="group" aria-label="Watch one part">
-        {PARTS.map((p) => {
+        {film.parts.map((p) => {
           const on = now >= p.from - 0.03 && now < p.to - 0.03;
           return (
             <button key={p.label} type="button" disabled={!src} className={on ? 'on' : ''} aria-current={on} onClick={() => jump(p.from, p.to)}>

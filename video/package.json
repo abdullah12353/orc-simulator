@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "audio": "node audio.mjs",
+    "audio:barry": "node barry/audio.mjs",
     "studio": "remotion studio src/index.ts",
     "still": "node still.mjs",
     "render": "node render.mjs"
