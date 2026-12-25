@@ -74,10 +74,21 @@ export function Fuse({ view, skew }: { view: View; skew: number }) {
 
 // ---- Barry
 
-/** He's behind the bar, and he's got the best frame in the pub. It's the host's picture (./picture.ts), just as it came. */
+/** The drawing of him (#91). It's made from a photo of a real man and this repo's public, so it isn't in here:
+ *  `npm run provision` and `npm run barry` put it on the page. */
+export const CARTOON = import.meta.env.VITE_BARRY_CARTOON as string | undefined;
+
+/** The host's picture of him (./picture.ts), just as it came. Until there's one he's drawn, and failing that it's him
+ *  from behind, which is how most people see him. */
+const Him = ({ picture }: { picture: string | null }) =>
+  picture ? <img src={picture} alt="Barry" /> : CARTOON ? <img src={CARTOON} alt="Barry" width={720} height={720} /> : <BackOfHisHead />;
+
+/** He's behind the bar, and he's got the best frame in the pub. */
 export const Frame = ({ picture, className = '', caption }: { picture: string | null; className?: string; caption?: ReactNode }) => (
   <figure className={`frame ${className}`}>
-    <span>{picture ? <img src={picture} alt="Barry" /> : <BackOfHisHead />}</span>
+    <span>
+      <Him picture={picture} />
+    </span>
     {caption && <figcaption>{caption}</figcaption>}
   </figure>
 );
@@ -124,7 +135,6 @@ export const FromTheBar = ({ picture, children }: { picture: string | null; chil
   </div>
 );
 
-/** Until there's a picture: it's him, from behind, which is how most people see him. */
 export const BackOfHisHead = () => (
   <svg viewBox="0 0 200 240" role="img" aria-label="The back of Barry’s head">
     <path fill="#24452f" d="M0 0h200v240H0z" />
@@ -216,7 +226,13 @@ export function Mug({ view, id, barry, className = '', style, children }: { view
   const p = view.players.find((x) => x.id === id);
   return (
     <span className={`mug${id === view.me ? ' you' : ''}${p?.away ? ' asleep' : ''} ${className}`} style={style}>
-      {barry ? <span className="face as-barry">{barry.picture ? <img src={barry.picture} alt="Barry" /> : <BackOfHisHead />}</span> : <Face orc={p?.orc ?? ''} />}
+      {barry ? (
+        <span className="face as-barry">
+          <Him picture={barry.picture} />
+        </span>
+      ) : (
+        <Face orc={p?.orc ?? ''} />
+      )}
       <b>{p?.name ?? '?'}</b>
       {children}
     </span>

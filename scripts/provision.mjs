@@ -18,10 +18,11 @@
 //   Worker       the KV world list, then the Worker with its vars and secrets (#62's table), deployed only
 //                when its bundle, config or secrets changed (tracked in the version's tag)
 //   Pages        the PWA built with the production values, deployed only when the build changed. The drawing of
-//                Barry on the games' front door (#91) comes from barry-cartoon.webp, next to the env file
+//                Barry (#91) and the film of his day (#92) come from barry-cartoon.webp, barry-film.mp4 and
+//                barry-film.jpg, next to the env file
 //   Games        only with GAMES_HOST set, e.g. games.example.com, on a domain in the same Cloudflare account:
 //                the same build with the party games' front door (#91) as its front page, on a Worker of its
-//                own. Cloudflare makes the address's DNS record and certificate
+//                own that sends the films in pieces (#92). Cloudflare makes the address's DNS record and certificate
 //   Files        what it learned goes back into the env file (the NEON_*, WORKER_URL, PAGES_URL, VAPID keys),
 //                and the `dev` branch's values into .env.local (for `npm run web:env`) and
 //                apps/worker/.dev.vars (for `npm run dev:worker` and `npm run smoke`)
@@ -570,12 +571,14 @@ save({ WORKER_URL });
 // ---- Pages ----
 
 section('Pages');
-// Barry, for the games' front door (#91). He's drawn from a photo of a real man and this repo's public, so the drawing's
+// Barry, drawn from a photo of a real man (#91), and the film with the photo in it (#92). This repo's public, so they're
 // kept out of it, next to the env file, and put in with the build.
-const CARTOON = 'barry-cartoon.webp';
-const cartoon = join(dirname(ENV_FILE), CARTOON);
-const drawn = existsSync(cartoon);
-if (!drawn) warn(`no ${CARTOON} next to ${envName}, so the games' front door only has the back of Barry's head.`);
+const kept = (...files) => files.map((f) => join(dirname(ENV_FILE), f));
+const cartoon = kept('barry-cartoon.webp');
+const film = kept('barry-film.mp4', 'barry-film.jpg');
+const [drawn, filmed] = [cartoon, film].map((files) => files.every((f) => existsSync(f)));
+if (!drawn) warn(`no barry-cartoon.webp next to ${envName}, so it's only the back of Barry's head.`);
+if (!filmed) warn(`no barry-film.mp4 and .jpg next to ${envName}, so there's no film in Barry's lobby.`);
 run('npm', ['run', 'build:web'], {
   cwd: ROOT,
   timeout: 600_000,
@@ -585,10 +588,12 @@ run('npm', ['run', 'build:web'], {
     VITE_DATA_API_URL: prod.dataApiUrl,
     VITE_WORKER_URL: WORKER_URL,
     VITE_VAPID_PUBLIC_KEY: cur.VAPID_PUBLIC_KEY,
-    VITE_BARRY_CARTOON: drawn ? `/${CARTOON}` : '',
+    VITE_BARRY_CARTOON: drawn ? '/barry-cartoon.webp' : '',
+    VITE_BARRY_FILM: filmed ? '/video/barry-film' : '',
   },
 });
-if (drawn) copyFileSync(cartoon, join(WEB_DIST, CARTOON));
+if (drawn) for (const f of cartoon) copyFileSync(f, join(WEB_DIST, basename(f)));
+if (filmed) for (const f of film) copyFileSync(f, join(WEB_DIST, 'video', basename(f)));
 const build = hashDir(WEB_DIST).slice(0, 40);
 const deployments = json(wrangler(['pages', 'deployment', 'list', '--project-name', names.pages, '--environment', 'production', '--json']).stdout);
 const live = deployments.find((d) => d.Branch === 'main');
@@ -625,13 +630,15 @@ if (host) {
 
   const gamesConfig = {
     name: names.games,
+    // All it does is send the films in pieces (#92). Everything else goes out as a plain file.
+    main: 'src/films.ts',
     compatibility_date: baseConfig.compatibility_date,
     workers_dev: false,
     preview_urls: false,
     routes: [{ pattern: host, custom_domain: true }],
-    assets: { not_found_handling: 'single-page-application' },
+    assets: { binding: 'ASSETS', run_worker_first: ['/video/*'], not_found_handling: 'single-page-application' },
   };
-  const gamesTag = `p${sha256(hashDir(site), JSON.stringify(gamesConfig)).slice(0, 20)}`;
+  const gamesTag = `p${sha256(hashDir(site), readFileSync(join(WORKER_DIR, gamesConfig.main)), JSON.stringify(gamesConfig)).slice(0, 20)}`;
   if (owner && deployedTag(names.games) === gamesTag) same(`Worker ${names.games} is up to date (${gamesTag}), ${url}`);
   else {
     writeFileSync(CONFIG, `${JSON.stringify({ ...gamesConfig, assets: { ...gamesConfig.assets, directory: site } }, null, 2)}\n`);

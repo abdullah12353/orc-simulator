@@ -50,9 +50,11 @@ writeFileSync(config, JSON.stringify({ ...settings, name: 'orc-barry-try', main:
 // His picture, if there's one here (git-ignored). It's only ever used by this script, so it can't end up on the live site.
 const picture = ['barry.webp', 'barry.jpg', 'barry.png'].map((f) => join(ROOT, f)).find(existsSync);
 if (picture) process.env.VITE_BARRY_PICTURE = `/@fs/${picture.replaceAll('\\', '/')}`;
-// And the drawing of him, for the front door (#91).
+// And the drawing of him (#91), and the film of his day (#92).
 const cartoon = join(ROOT, 'barry-cartoon.webp');
 if (existsSync(cartoon)) process.env.VITE_BARRY_CARTOON = `/@fs/${cartoon.replaceAll('\\', '/')}`;
+const film = join(ROOT, 'barry-film');
+if (existsSync(`${film}.mp4`)) process.env.VITE_BARRY_FILM = `/@fs/${film.replaceAll('\\', '/')}`;
 
 // The rooms, which only this machine can reach.
 const wrangler = join(dirname(resolve('wrangler/package.json')), 'bin', 'wrangler.js');

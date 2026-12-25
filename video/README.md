@@ -1,17 +1,17 @@
 # The tutorial videos
 
-The one-minute films that explain the party games, made with [Remotion](https://www.remotion.dev): Moat Means Moat's ([#83](https://github.com/abdullah12353/orc-simulator/issues/83)) and Where's Barry?'s ([#92](https://github.com/abdullah12353/orc-simulator/issues/92)). It isn't an npm workspace: the game's install, tests and build never touch it. What the games use is only what it writes: the films in `apps/web/public/video/`, and when each part of them starts, in `apps/web/src/party/tutorial-parts.ts` and `apps/web/src/barry/film-parts.ts`.
+The one-minute films that explain the party games, made with [Remotion](https://www.remotion.dev): Moat Means Moat's ([#83](https://github.com/abdullah12353/orc-simulator/issues/83)) and Where's Barry?'s ([#92](https://github.com/abdullah12353/orc-simulator/issues/92)). It isn't an npm workspace: the game's install, tests and build never touch it. What the games use is only what it writes: the films, and when each part of them starts, in `apps/web/src/party/tutorial-parts.ts` and `apps/web/src/barry/film-parts.ts`.
 
 ```powershell
 cd video
 npm install                # the first render also fetches a headless Chrome, about 130 MB
 npm run audio              # Moat's script and lines to the soundtrack, the timings and the part times
 npm run still 3 12.5       # frames at those seconds, in out/
-npm run render             # the video, one frame at a time. Needs ffmpeg
+npm run render             # the video, one frame at a time, into apps/web/public/video/. Needs ffmpeg
 
 npm run audio:barry        # and the same for Barry's
 npm run still barry 3 12.5
-npm run render barry       # or `npm run render barry out` to put it in out/ and leave the web app alone
+npm run render barry       # into barry-film.mp4 and .jpg, at the top of the checkout. `npm run render barry out` puts it in out/
 ```
 
 ## Moat Means Moat
@@ -31,6 +31,6 @@ A day in the life of Barry: 26 stills with hard cuts. He's proud of all of it, t
 - **`barry/audio.mjs`**: mixes it all, and lands the cuts on the beat.
 - **`src/barry/`**: the pictures. Things turn up when they're heard (`<After mark="busted">`).
 
-His photo isn't in here, because it's a real man and this is public. The film wants it as `barry.webp` at the top of the checkout, which git ignores.
+His photo isn't in here, because he's a real man and this is public. The film wants it as `barry.webp` at the top of the checkout, which git ignores. The film's got the photo in it, so git ignores that too: `npm run barry` plays it from there, and to put it on the site, move it next to `.env.deploy` and `npm run provision` takes it from there.
 
 Remotion is free for individuals and companies of up to 3 people, commercial use included. Bigger than that needs [their paid licence](https://www.remotion.dev/docs/license). The version's pinned to 4: 5 changes the terms.

@@ -171,7 +171,7 @@ for (const [file, as] of [
   ['@fontsource-variable/newsreader/files/newsreader-latin-wght-italic', 'newsreader-italic'],
 ])
   copyFileSync(join(fonts, `${file}.woff2`), join(PUBLIC, `${as}.woff2`));
-// It's a real man, and both git and the site are public, so it's never kept in either.
+// It's a real man, and this repo's public, so it's never kept in here. Nor's the film.
 const photo = join(VIDEO, '..', 'barry.webp');
 if (existsSync(photo)) copyFileSync(photo, join(PUBLIC, 'barry.webp'));
 else console.warn('There’s no barry.webp at the top of the checkout, so there’s nobody in the frame.');

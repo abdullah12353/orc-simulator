@@ -1,7 +1,9 @@
-// The two films there are, and what each one's called on the way out. Moat's is the one you get if you don't say.
+// The two films there are, and where each one goes, without the ending. Moat's is the one you get if you don't say.
 const FILMS = {
-  moat: { id: 'Tutorial', sound: 'tutorial.wav', file: 'how-it-works', poster: 2.5 },
-  barry: { id: 'Barry', sound: 'barry.wav', file: 'wheres-barry', poster: 1 },
+  moat: { id: 'Tutorial', sound: 'tutorial.wav', poster: 2.5, to: 'apps/web/public/video/how-it-works' },
+  // His photo's in it, he's a real man, and the web app's in a public repo. So it's the top of the checkout, where git
+  // ignores it.
+  barry: { id: 'Barry', sound: 'barry.wav', poster: 1, to: 'barry-film' },
 };
 /** Which film, going by the first thing after the command, and the rest of what was typed. */
 export function pick([first, ...rest]) {

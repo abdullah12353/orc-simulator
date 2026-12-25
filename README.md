@@ -17,7 +17,7 @@ Everything runs on free plans: Neon Free and Cloudflare Workers Free.
 | World jobs and the clock | One Cloudflare Worker, `orc-worker` | A thin router that checks the JWT, a Durable Object per world (its tick, create-world, the Herald, clippings, narration, pushes, live sockets), the 30-min catch-up cron, and a KV list of worlds |
 | Narration | Workers AI (the `AI` binding), Groq as the fallback | |
 | The PWA | Cloudflare Pages, `orc-simulator.pages.dev` | React + Vite |
-| The party games' own address | A second Worker, `orc-games`, that only serves files | The PWA's build with the games' front door as its front page. Optional |
+| The party games' own address | A second Worker, `orc-games`, that serves files, and the tutorial films in pieces, which iPhones want | The PWA's build with the games' front door as its front page. Optional |
 
 ## Layout (npm workspaces)
 
@@ -63,12 +63,16 @@ What a pub remembers from one night to the next is kept on the phones, never on 
 the bar: the host hangs it from their own phone, it's sent to that room's phones and nobody else's, and it's deleted
 with the room. `npm run barry` hangs `barry.webp` (or `.jpg` or `.png`) from the top of this folder if there is one.
 
-The front door has a drawing of him on it, `barry-cartoon.webp`. `npm run barry` takes it from the top of this folder, and
-`npm run provision` takes it from next to `.env.deploy` and puts it on the site. Without it, the front door has the back
-of his head.
+There are two more things of his, both made from his photo. `npm run barry` takes them from the top of this folder, and
+`npm run provision` takes them from next to `.env.deploy` and puts them on the site:
 
-The drawing's made from the photo, and it's a photo of a real man. They're both git-ignored, and this repo's public, so
-keep it that way.
+- `barry-cartoon.webp` is a drawing of him, for the front door, and for behind the bar until somebody hangs a picture.
+  Without it, it's the back of his head.
+- `barry-film.mp4` and `barry-film.jpg` are the one-minute film in his lobby (`video/README.md` says how it's made).
+  Without them, the lobby only has the written rules.
+
+It's a photo of a real man, and this repo's public. The photo, the drawing and the film are all git-ignored, so keep it
+that way.
 
 ## Local dev, against the `dev` branch
 

@@ -7,26 +7,28 @@ import './tutorial.css';
 // the words are in the picture. It's only fetched once somebody asks for it.
 
 export interface Film {
-  /** What it's called in /video/, without the ending. There's a .mp4, and a .jpg for before it's playing. */
-  file: string;
+  /** Where it is, without the ending. There's a .mp4, and a .jpg for before it's playing. */
+  at: string;
   /** What each button says, and where that part starts and ends, in seconds. */
   parts: readonly { label: string; from: number; to: number }[];
 }
-const MOAT: Film = { file: 'how-it-works', parts: PARTS };
+const MOAT: Film = { at: `${import.meta.env.BASE_URL}video/how-it-works`, parts: PARTS };
 
-const at = (film: Film) => `${import.meta.env.BASE_URL}video/${film.file}`;
-/** Kept, so watching a bit again costs nothing. Whole, because not every host can serve a video in pieces. */
+/** Where to play each one from. Straight off the site starts quickest, and it's all some iPhones will have, but only
+ *  if the site sends it in pieces (apps/worker/src/films.ts). If it only comes whole, this phone keeps hold of it. */
 const films = new Map<string, Promise<string>>();
-function fetchFilm(film: Film): Promise<string> {
-  let got = films.get(film.file);
-  if (!got) {
-    got = fetch(`${at(film)}.mp4`)
-      .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
-      .then((b) => URL.createObjectURL(new Blob([b], { type: 'video/mp4' })));
-    films.set(film.file, got);
-    got.catch(() => films.delete(film.file));
+function findFilm({ at }: Film): Promise<string> {
+  let found = films.get(at);
+  if (!found) {
+    const site = `${at}.mp4`;
+    found = fetch(site, { headers: { range: 'bytes=0-1' }, cache: 'no-store' }).then(async (r) => {
+      if (!r.ok) throw new Error(String(r.status));
+      return r.status === 206 ? site : URL.createObjectURL(new Blob([await r.blob()], { type: 'video/mp4' }));
+    });
+    films.set(at, found);
+    found.catch(() => films.delete(at));
   }
-  return got;
+  return found;
 }
 
 /** Either game's room: they both have one phone that makes the noise. */
@@ -80,9 +82,16 @@ function Player({ film, view, act, close }: Required<Props> & { close: () => voi
 
   const load = () => {
     setFailed(false);
-    fetchFilm(film).then(setSrc, () => setFailed(true));
+    findFilm(film).then(setSrc, () => setFailed(true));
   };
   useEffect(load, []);
+  /** It turned up, but the phone can't play it, or the signal went halfway through. */
+  const broke = () => {
+    films.delete(film.at);
+    setSrc(null);
+    setPlaying(false);
+    setFailed(true);
+  };
 
   // The phone may not allow it this long after the tap. Then it says to tap again.
   const play = () => void video.current?.play().catch(() => {});
@@ -132,7 +141,7 @@ function Player({ film, view, act, close }: Required<Props> & { close: () => voi
         <video
           ref={video}
           src={src ?? undefined}
-          poster={`${at(film)}.jpg`}
+          poster={`${film.at}.jpg`}
           muted={muted}
           playsInline
           disablePictureInPicture
@@ -141,6 +150,7 @@ function Player({ film, view, act, close }: Required<Props> & { close: () => voi
           // In case one of those is missed: the button mustn't say Play while it's playing.
           onTimeUpdate={(e) => setPlaying(!e.currentTarget.paused)}
           onEnded={() => (stopAt.current = null)}
+          onError={broke}
           onClick={toggle}
         />
         {(!src || (!playing && now === 0)) && <p role="status">{src ? 'Tap to play' : failed ? 'It won’t load.' : 'Fetching it…'}</p>}
