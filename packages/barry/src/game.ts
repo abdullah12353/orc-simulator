@@ -86,7 +86,7 @@ export const MS = {
   last: 16_000,
   /** After he's said it, she looks at her notes. */
   notes: 4_000,
-  door: 19_000,
+  door: 19_500,
   lineup: 16_000,
   pick: 25_000,
 } as const;

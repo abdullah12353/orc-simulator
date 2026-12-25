@@ -22,7 +22,7 @@ export const AT = {
   photo: 6_500,
   /** She thinks about it, and then it's either Barry cheering, or where she's got to and Barry not cheering. */
   verdict: { stamp: 1_500, cheered: 2_900, place: 3_100, barry: 4_900 },
-  door: { brake: 2_300, barry: 3_900, car: 6_400, feet: 7_600, opens: 9_700, asks: 11_500, stand: 13_300, count: 14_200, shout: 15_700 },
+  door: { brake: 2_300, barry: 3_900, car: 6_950, feet: 8_150, opens: 10_250, asks: 12_050, stand: 13_850, count: 14_750, shout: 16_250 },
   /** Whether he's staying, or who she's taken. Then what Barry makes of it. If there's a grass, everybody points at
       somebody, there's a drum roll, and then they find out. */
   end: { what: 1_500, line: 5_200, point: 8_400, roll: 11_600, grass: 14_000 },
