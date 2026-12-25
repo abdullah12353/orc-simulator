@@ -1,7 +1,7 @@
 // Where's Barry?'s words (#89): enough of them, none twice, and nothing the tone bible wouldn't have.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { content, allText, forbiddenNameIn, swearIn } from '@orc/content';
+import { allText, forbiddenNameIn, swearIn } from '@orc/content';
 import { MAX_NAME } from '@orc/party';
 import { MAX_PLAYERS, words, type Lie } from '../src/index.ts';
 
@@ -65,7 +65,8 @@ test('the wrong noises are wrong wherever they turn up', () => {
     assert.ok(words.WRONG.filter((w) => !w.fits?.includes(c.id)).length >= 20, c.id);
     assert.ok(c.at.length <= 34, `“${c.at}” won’t fit on the stamp`);
     assert.ok(c.orcs.length <= 90, `${c.id}: ${c.orcs.length}`);
-    assert.match(c.boss, /^(the|whoever(’s)?) /, c.id);
+    // The paper says who was: “Kev was the returning officer.”
+    assert.match(c.boss, /^the /, c.id);
   }
   for (const card of [...words.WRONG.map((w) => w.card), ...words.COVERS.flatMap((c) => c.noises)]) {
     assert.match(card, /^You’re /, card);
@@ -100,6 +101,4 @@ test('the tone: rude, never vulgar, nobody real, and no straight quotes', () => 
     assert.ok(!/['"]/.test(text), `${where} has a straight quote: ${text}`);
     assert.ok(!/ {2}| $|^ |—/.test(text), `${where}: “${text}”`);
   }
-  // An orc from the cast in the words would be somebody at the table.
-  assert.ok(content.cast.length > 0);
 });

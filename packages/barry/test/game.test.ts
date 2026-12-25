@@ -146,6 +146,7 @@ test('hundreds of nights play to the last edition, at every size, and no phone e
         if (b) seen.add(b.t);
         if (b?.t === 'check') {
           assert.notEqual(s.told[b.of]!.by, b.to, 'she’s asking him about his own lie');
+          assert.notEqual(s.told[b.of]!.about, b.to, 'she’s asking him about himself');
           assert.notEqual(b.of, 0, 'where he is, is up on the screen');
         }
         // A bit of grassing and shouting on the way.
@@ -173,6 +174,7 @@ test('hundreds of nights play to the last edition, at every size, and no phone e
           callers.push(s.caller!);
         }
         if (s.phase === 'call') before = s.caller;
+        if (s.phase === 'last') for (const t of s.turns) assert.ok(![s.told[t.of]!.by, s.told[t.of]!.about].includes(t.who), 'closing time, and it’s his own or it’s about him');
         s = JSON.parse(JSON.stringify(s)) as State;
       }
       if (callers.length === callsFor(n, s.long)) assert.ok(new Set(callers).size >= Math.min(n, callers.length) - 1, 'somebody never got a call');

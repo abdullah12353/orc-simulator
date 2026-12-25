@@ -12,6 +12,8 @@ export interface Lie {
   told: string;
   /** If it proves something was there that shouldn't have been, what: "a goose". The paper prints it. */
   thing?: string;
+  /** Which player it's about, if it's about one of them. She asks somebody else. */
+  about?: string;
 }
 
 export interface Cover {
@@ -188,7 +190,7 @@ export const COVERS: readonly Cover[] = [
     id: 'spa',
     at: 'At a spa',
     orcs: 'They boil you, and put vegetables on your eyes. It’s how you’d do a goblin.',
-    boss: 'whoever’s waxing him',
+    boss: 'the beautician',
     asks: [
       { label: 'What he had waxed', ask: 'What’s he had waxed?', told: 'what he’s had waxed' },
       { label: 'The cucumber', ask: 'Where did he put the cucumber?', told: 'where he put the cucumber' },
@@ -227,7 +229,7 @@ export const COVERS: readonly Cover[] = [
     id: 'marathon',
     at: 'Running a marathon',
     orcs: 'It’s running away, but nobody’s after you.',
-    boss: 'whoever’s carrying him',
+    boss: 'the first-aider',
     asks: [
       { label: 'How far he got', ask: 'How far’s he got?', told: 'how far he got' },
       { label: 'What he’s dressed as', ask: 'What’s he dressed as?', told: 'what he’s dressed as' },
@@ -253,7 +255,7 @@ export const COVERS: readonly Cover[] = [
     id: 'cakes',
     at: 'Judging a cake competition',
     orcs: 'You eat somebody’s best work in front of them, and tell them it’s dry.',
-    boss: 'whoever came second',
+    boss: 'the runner-up',
     asks: [
       { label: 'Which cake won', ask: 'Which one won?', told: 'which cake won' },
       { label: 'The lemon drizzle', ask: 'What did he say about the lemon drizzle?', told: 'what he said about the lemon drizzle' },
@@ -422,7 +424,7 @@ export const COVERS: readonly Cover[] = [
     id: 'count',
     at: 'Counting votes in a sports hall',
     orcs: 'They pick a chief by writing it down. It takes all night, and nobody gets hit.',
-    boss: 'whoever’s counting',
+    boss: 'the returning officer',
     asks: [
       { label: 'What they voted on', ask: 'What are they voting on?', told: 'what they were voting on' },
       { label: 'Who won', ask: 'Who won?', told: 'who won' },

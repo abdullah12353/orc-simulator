@@ -233,8 +233,12 @@
   font-size: 0.95rem;
   line-height: 1.2;
 }
+.progress > p b {
+  white-space: nowrap;
+}
 .progress > p span {
   text-align: right;
+  text-wrap: balance;
 }
 .strip {
   display: grid;
@@ -300,18 +304,20 @@
 
 /* ---- Susan. It's only ever her notebook. */
 .notebook {
+  --margin: 2.2rem;
   position: relative;
   margin: 0;
-  padding: 1.5rem 1rem 0.35rem 2.9rem;
+  padding: 1.5rem 1rem 0.35rem calc(var(--margin) + 0.7rem);
   border: 2px solid var(--black);
   /* The holes along the top, the margin, and the lines, one under each line of writing. */
   background:
     radial-gradient(circle at 50% 50%, var(--black) 0 0.2rem, transparent 0.23rem) 0.4rem 0.3rem / 1.35rem 0.75rem repeat-x,
-    linear-gradient(90deg, transparent 2.2rem, #d9776c 2.2rem calc(2.2rem + 1.5px), transparent calc(2.2rem + 1.5px)),
+    linear-gradient(90deg, transparent var(--margin), #d9776c var(--margin) calc(var(--margin) + 1.5px), transparent calc(var(--margin) + 1.5px)),
     repeating-linear-gradient(transparent 0 calc(1lh - 1.5px), #b9cbd8 calc(1lh - 1.5px) 1lh) 0 1.5rem,
     #fffcf0;
   color: var(--black);
   font: italic 600 clamp(1.7rem, 7.9vw, 2.3rem) / 1.24 var(--text);
+  overflow-wrap: break-word;
 }
 .party > .notebook {
   rotate: -0.7deg;
@@ -452,7 +458,7 @@
 }
 .scene-of-it {
   display: grid;
-  grid-template-columns: 7.2rem 1fr;
+  grid-template-columns: 7.2rem minmax(0, 1fr);
   gap: 1.1rem;
   align-items: start;
   margin-top: 0.4rem;
@@ -607,6 +613,9 @@
   min-height: 3.5rem;
   background: var(--paper);
 }
+.barry .dock p {
+  text-wrap: balance;
+}
 .party .dock .backing {
   margin-bottom: 0.5rem;
   font-weight: 700;
@@ -732,9 +741,21 @@
 .plaque strong > i {
   visibility: hidden;
 }
-.taken {
+.taken,
+.the-grass {
   width: 11rem;
   margin: 0 auto;
+}
+/* Clear of the button at the bottom when it opens. */
+.is-it-you {
+  scroll-margin-block: 1rem 7rem;
+}
+.barry .waiting .is-it-you {
+  margin-top: 0.6rem;
+}
+/* Clear of the edge of whoever's picked. */
+.barry .pick-mug small {
+  margin-top: 0.45rem;
 }
 .tonight {
   display: grid;
@@ -806,10 +827,16 @@
 
 @media (max-width: 350px) {
   .scene-of-it {
-    grid-template-columns: 5.6rem 1fr;
+    grid-template-columns: 4.6rem minmax(0, 1fr);
   }
   .on-the-phone {
-    width: 5.6rem;
+    width: 4.6rem;
+  }
+  /* Room for "qualifications". */
+  .scene-of-it .notebook {
+    --margin: 0.9rem;
+    padding-right: 0.5rem;
+    font-size: 1.2rem;
   }
 }
 /* Most phones, once the browser's had its share. Whatever he's got to read comes before the furniture. */
@@ -836,7 +863,8 @@
   .plaque strong {
     font-size: 3.2rem;
   }
-  .taken {
+  .taken,
+  .the-grass {
     width: 8.5rem;
   }
   .frame.little {
@@ -859,6 +887,16 @@
 @media (max-height: 600px) {
   .progress .strip {
     display: none;
+  }
+  .party > .notebook:not(.small) {
+    font-size: 1.45rem;
+  }
+  .taken,
+  .the-grass {
+    width: 6rem;
+  }
+  .party > .on-the-phone {
+    width: 7rem;
   }
 }
 
@@ -915,6 +953,15 @@
   }
   .taken .mug {
     animation: led-away 2.8s 1.5s ease-in-out both;
+  }
+}
+/* The site's rule for less motion shortens every transition instead of stopping it (../styles.css), so when the
+   page changes colour the words catch up a layer at a time, and for a blink they're black on red. */
+@media (prefers-reduced-motion: reduce) {
+  :root:has(.barry) *,
+  :root:has(.barry) *::before,
+  :root:has(.barry) *::after {
+    transition-property: none;
   }
 }
 @keyframes swing {

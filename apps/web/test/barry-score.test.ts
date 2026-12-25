@@ -2,7 +2,7 @@
 // phone gives away whose is ringing.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { act, host, MS, newRoom, setAway, tick, view, waitingFor, words, type State, type View } from '@orc/barry';
 import { LENGTHS } from '../src/barry/clips.ts';
@@ -61,6 +61,12 @@ test('every clip’s there, and every clip that’s there can be found', () => {
 test('none of Barry’s lines shares a name with a noise, or one would play for the other', () => {
   for (const clip of [...EFFECTS, ...ANYONES, 'hall-loop']) assert.ok(!HIS.includes(clip), clip);
   assert.equal(new Set(HIS).size, HIS.length);
+});
+
+test('everything Barry says is down to be recorded, once', () => {
+  const { takes } = JSON.parse(readFileSync(join(import.meta.dirname, '..', '..', '..', 'voices', 'barry.json'), 'utf8')) as { takes: { lines: Record<string, string> }[] };
+  // The other two came with the voice.
+  assert.deepEqual(takes.flatMap((t) => Object.keys(t.lines)).sort(), HIS.filter((clip) => clip !== 'oi-oi' && clip !== 'just-the-one').sort());
 });
 
 test('every sound comes out of one phone and no other', () => {
@@ -145,4 +151,6 @@ test('it’s all over before the next thing starts', () => {
   fits(words.SHOUTS, MS.barry - 500);
   fits(words.CHEERS, MS.verdict - AT.verdict.cheered);
   fits(words.WINCES, MS.verdict - AT.verdict.barry);
+  fits([words.HAS_SHE_GONE], AT.end.point - AT.end.line);
+  fits([words.ONE_MORE_YEAR], AT.end.point - 3_000);
 });

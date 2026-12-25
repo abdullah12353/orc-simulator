@@ -1007,10 +1007,10 @@ function mishap(s: State, event: EventId): Beat[] {
       return [{ t: 'hush', line: deal(s, 'shushes')[0]! }, { t: 'gaffe', by: pick(s, awake(s)), clip: g.clip, spelt: g.spelt }, ask(s, g)];
     }
     case 'photo': {
-      const who = nameOf(s, pick(s, others));
+      const about = pick(s, others);
       const { label, ask: line, told } = deal(s, 'photos')[0]!;
-      const fill = (x: string) => x.replaceAll('{who}', who);
-      return [{ t: 'photo', line: deal(s, 'snaps')[0]! }, ask(s, { label: fill(label), ask: fill(line), told: fill(told) })];
+      const fill = (x: string) => x.replaceAll('{who}', nameOf(s, about));
+      return [{ t: 'photo', line: deal(s, 'snaps')[0]! }, ask(s, { label: fill(label), ask: fill(line), told: fill(told), about })];
     }
   }
 }
@@ -1020,9 +1020,17 @@ const capital = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 /** Everything she's been told but where he is, which is written along the top of everybody's phone. */
 const known = (s: State): number[] => s.told.map((_, i) => i).slice(1);
 
+/** How daft it'd be to ask him about this one: he told her it himself, or it's about him. */
+const daft = (t: Told, id: PlayerId): number => (t.by === id ? 2 : t.about === id ? 1 : 0);
+/** Takes the first of the least daft out of the pile. */
+function least<T>(from: T[], score: (x: T) => number): T {
+  const scores = from.map(score);
+  return from.splice(scores.indexOf(Math.min(...scores)), 1)[0]!;
+}
+
 /** Things somebody else has told her, whichever she's asked about least. */
 function checks(s: State, n: number, on: { to: PlayerId; as: string | null }): Beat[] {
-  const from = shuffle(s, known(s)).filter((i) => s.told[i]!.by !== on.to);
+  const from = shuffle(s, known(s)).filter((i) => daft(s.told[i]!, on.to) === 0);
   from.sort((a, b) => s.told[a]!.checked - s.told[b]!.checked);
   return from.slice(0, n).map((of): Beat => {
     const t = s.told[of]!;
@@ -1055,7 +1063,7 @@ function beatOver(s: State, now: number): void {
   s.phase = 'vote';
   go(s, now, MS.vote);
 }
-const plain = ({ label, ask, told, thing }: Lie): Lie => ({ label, ask, told, ...(thing ? { thing } : {}) });
+const plain = ({ label, ask, told, thing, about }: Lie): Lie => ({ label, ask, told, ...(thing ? { thing } : {}), ...(about ? { about } : {}) });
 
 /** Somebody says he's broken Barry's rule, or changed the story. It takes two of them. */
 function grass(s: State, me: Player, now: number): void {
@@ -1132,13 +1140,12 @@ function lastOrders(s: State, now: number): void {
   go(s, now, MS.last);
 }
 
-/** Round the table, a lie each, and nobody gets his own if there's anybody else. */
+/** Round the table, a lie each, and nobody gets his own, or one about himself, if there's anybody else. */
 function goes(s: State, lies: readonly number[], line: (t: Told, i: number) => string): Turn[] {
   const queue = shuffle(s, awake(s));
   return lies.map((of, i) => {
     const t = s.told[of]!;
-    const at = Math.max(0, queue.findIndex((id) => id !== t.by));
-    const who = queue.splice(at, 1)[0]!;
+    const who = least(queue, (id) => daft(t, id));
     queue.push(who);
     return { who, of, line: line(t, i), slipped: null };
   });
@@ -1158,7 +1165,7 @@ function lineup(s: State, now: number): void {
   let left: number[] = [];
   s.turns = shuffle(s, awake(s)).map((who, i) => {
     if (left.length === 0) left = shuffle(s, known(s));
-    const of = left.splice(Math.max(0, left.findIndex((x) => s.told[x]!.by !== who)), 1)[0]!;
+    const of = least(left, (x) => daft(s.told[x]!, who));
     return { who, of, line: lines[i % lines.length]!.replaceAll('{told}', s.told[of]!.told), slipped: null };
   });
   s.turn = 0;
@@ -1237,7 +1244,8 @@ function paper(s: State, taken: PlayerId | null, home: number): PaperPiece[] {
   const was = new Map<PlayerId, Set<string>>();
   for (const { by, as } of s.told) if (as) was.set(by, (was.get(by) ?? new Set()).add(as));
   const roles = [...was].slice(-3).map(([id, parts]) => `${nameOf(s, id)} was ${list([...parts])}`);
-  if (roles.length > 0) story.push(`At various points ${roles.join(', and ')}. ${deal(s, 'shrugs')[0]}`);
+  const listed = roles.map((r, i) => (i === 0 ? r : i === roles.length - 1 ? `, and ${r}` : `, ${r}`)).join('');
+  if (listed) story.push(`At various points ${listed}. ${deal(s, 'shrugs')[0]}`);
   story.push(deal(s, 'written')[0]!);
   pieces.push({ title: 'What Susan was told', text: story });
 
@@ -1255,7 +1263,14 @@ function paper(s: State, taken: PlayerId | null, home: number): PaperPiece[] {
   const most = Math.max(...s.seats.map((id) => player(s, id).catches));
   const grasses = s.seats.filter((id) => player(s, id).catches === most);
   const order = most === 0 ? [deal(s, 'loyal')[0]!] : [fill(deal(s, 'grassed')[0]!, pick(s, grasses)).replaceAll('{times}', times(most))];
-  if (s.grass) order.push(`And ${nameOf(s, s.grass)} had promised Susan that Barry’d be home tonight. ${taken ? `He was paid ${GRASS_PAY} pork scratchings for it, and he’s eaten them.` : 'He isn’t. She’d like her money back.'}`);
+  if (s.grass) {
+    const paid = !taken
+      ? 'He isn’t. She’d like her money back.'
+      : taken === s.grass
+        ? `She gave him ${GRASS_PAY} pork scratchings for it. Then she took him home as well.`
+        : `He was paid ${GRASS_PAY} pork scratchings for it, and he’s eaten them.`;
+    order.push(`And ${nameOf(s, s.grass)} had promised Susan that Barry’d be home tonight. ${paid}`);
+  }
   pieces.push({ title: 'Grass of the night', text: order });
 
   const last = deal(s, 'finally')[0]!;

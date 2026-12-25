@@ -23,8 +23,9 @@ export const AT = {
   /** She thinks about it, and then it's either Barry cheering, or where she's got to and Barry not cheering. */
   verdict: { stamp: 1_500, cheered: 2_900, place: 3_100, barry: 4_900 },
   door: { brake: 2_300, barry: 3_900, car: 6_400, feet: 7_600, opens: 9_700, asks: 11_500, stand: 13_300, count: 14_200, shout: 15_700 },
-  /** Who she's taken, and then who told her to come. */
-  end: { what: 1_500, grass: 6_500 },
+  /** Whether he's staying, or who she's taken. Then what Barry makes of it. If there's a grass, everybody points at
+      somebody, there's a drum roll, and then they find out. */
+  end: { what: 1_500, line: 5_200, point: 8_400, roll: 11_600, grass: 14_000 },
 } as const;
 /** Between one number and the next in a 3, 2, 1. */
 export const COUNT_MS = 500;
@@ -95,10 +96,15 @@ export function cues(view: View): Cue[] {
       return [pub('engine'), pub('brake', brake), ...barry(view.barry?.clip, AT.door.barry), pub('car-door', car), pub('steps', feet), pub('creak', opens), ...pips(from, shout), pub('go', shout)];
     }
     case 'end': {
-      const { stayed } = view.ending!;
-      const said = barry(view.barry?.clip, stayed ? 3_000 : 5_200);
-      // Until he's got a line for it, he's off home. Then he isn't.
-      return [...(stayed ? [pub('cheer', AT.end.what)] : [pub('car-door', 300), pub('drive-off', 1_900)]), ...(said.length > 0 ? said : [pub('just-the-one', 5_200)])];
+      const { stayed, grass } = view.ending!;
+      const { what, line, point, roll, grass: outed } = AT.end;
+      const said = barry(view.barry?.clip, stayed ? 3_000 : line);
+      return [
+        ...(stayed ? [pub('cheer', what)] : [pub('car-door', 300), pub('drive-off', 1_900)]),
+        // Until he's got a line for it, he's off home. Then he isn't.
+        ...(said.length > 0 || grass ? said : [pub('just-the-one', line)]),
+        ...(grass ? [pub('bell', point), pub('drumroll', roll), pub('bang', outed)] : []),
+      ];
     }
     default:
       return [];
@@ -144,7 +150,7 @@ export function accused(view: View): Cue[] {
 
 /** What any phone might have to do on its own, what only the Speaker's does, and everything Barry could come out with. */
 export const ANYONES: readonly string[] = ['ring', 'pickup', 'hangup', ...Array.from({ length: TONES }, (_, i) => `susan-${i + 1}`), ...words.HUSHES.map((h) => h.clip)];
-export const EFFECTS: readonly string[] = ['bang', 'cheer', 'groan', 'bell', 'pip', 'go', 'shutter', 'buzzer', 'engine', 'brake', 'car-door', 'steps', 'creak', 'drive-off', ...Object.values(PLACE_SOUNDS)];
+export const EFFECTS: readonly string[] = ['bang', 'cheer', 'groan', 'bell', 'drumroll', 'pip', 'go', 'shutter', 'buzzer', 'engine', 'brake', 'car-door', 'steps', 'creak', 'drive-off', ...Object.values(PLACE_SOUNDS)];
 export const HIS: readonly string[] = [
   ...['oi-oi', 'just-the-one'],
   ...[...words.SHOUTS, ...words.RINGS, ...words.CHEERS, ...words.WINCES, words.HANDBRAKE, words.ONE_MORE_YEAR, words.HAS_SHE_GONE].map((l) => l.clip),

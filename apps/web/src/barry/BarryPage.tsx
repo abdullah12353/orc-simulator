@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { isCode, MAX_NAME } from '@orc/party';
 import type { Action } from '@orc/barry';
+import { listed } from '../party/pieces.tsx';
 import { buzz, wakeSound } from '../party/sound.ts';
 import { BarrySocket, lastName, openRoom, type Line } from './socket.ts';
 import { Curtain, Frame, mateOf } from './pieces.tsx';
@@ -188,7 +189,7 @@ function WhoAreYou({ code, line, join }: { code: string; line: Extract<Line, { a
     <>
       <h1 className="nameplate-title">Where’s Barry?</h1>
       <p className="standfirst">
-        {line.names.length > 0 ? `${line.names.join(', ')} ${line.names.length > 1 ? 'are' : 'is'} already in.` : `The pub’s open. It’s ${code}, and you’re the first one in.`}
+        {line.names.length > 0 ? `${listed(line.names)} ${line.names.length > 1 ? 'are' : 'is'} already in.` : `The pub’s open. It’s ${code}, and you’re the first one in.`}
         {line.playing && ' They’ve started, so you’ll watch this one and play the next.'}
       </p>
       <form

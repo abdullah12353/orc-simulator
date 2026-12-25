@@ -22,6 +22,7 @@ interface Props {
 }
 
 const small = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
+const grassy = (view: View): boolean => view.twist?.title === words.TWISTS.grass.title && view.seats.includes(view.me);
 
 export function Screen(props: Props) {
   const { view } = props;
@@ -97,10 +98,11 @@ function Foot({ view, skew, act }: Props) {
   const [sure, setSure] = useState(false);
   const late = useReached(view.movedAt + skew + SMALL_PRINT_MS);
   const voting = view.phase === 'vote' || view.phase === 'pick';
-  const others = view.waiting.filter((id) => id !== view.me);
+  // The room doesn't wait for a phone that's off, so it doesn't say so.
+  const others = view.waiting.filter((id) => id !== view.me && !view.players.some((p) => p.id === id && p.away));
   // Everywhere else, the clock does it for him.
   const stuck = view.host === view.me && (view.phase === 'brief' || view.phase === 'ring');
-  if (view.phase === 'door' || NO_SMALL_PRINT.includes(view.beat?.t)) return null;
+  if (view.phase === 'door' || view.phase === 'end' || NO_SMALL_PRINT.includes(view.beat?.t)) return null;
   return (
     <footer className="waiting">
       {voting && !view.waiting.includes(view.me) && others.length > 0 && <p>Waiting for {listed(others.map((id) => mateOf(view, id)))}.</p>}
@@ -108,6 +110,12 @@ function Foot({ view, skew, act }: Props) {
         <button className="link" onClick={() => (sure ? (setSure(false), act({ t: 'force', at: view.at })) : setSure(true))}>
           {sure ? 'Sure? Tap again to move everybody on' : 'Move everybody on'}
         </button>
+      )}
+      {late && grassy(view) && view.phase !== 'brief' && (
+        <details className="how">
+          <summary>Are you the grass?</summary>
+          <IsItYou view={view} />
+        </details>
       )}
       {late && (
         <details className="how">
@@ -315,7 +323,6 @@ function Noises({ view, act }: Pick<Props, 'view' | 'act'>) {
 function Brief({ view, act, picture }: Props) {
   const mine = view.reader === view.me;
   useMood(mine ? 'red' : 'paper');
-  const grassy = view.twist?.title === words.TWISTS.grass.title;
   const lines = view.brief ?? [`Barry’s been out for ${view.years} years. ${view.year}`];
   const caption = (
     <>
@@ -332,7 +339,7 @@ function Brief({ view, act, picture }: Props) {
           ))}
         </div>
       ) : (
-        <Frame picture={picture} caption={caption} />
+        <Frame picture={picture} caption={caption} className={grassy(view) ? 'little' : ''} />
       )}
       {view.twist && (
         <section className="tonight">
@@ -341,22 +348,7 @@ function Brief({ view, act, picture }: Props) {
           {mine && <p className="aloud">{view.twist.text}</p>}
         </section>
       )}
-      {grassy && view.seats.includes(view.me) && (
-        <Secret label="Is it you?">
-          {view.grass ? (
-            <>
-              <strong className="big">You’re the grass.</strong>
-              <span>You’ve told Susan he’ll be home tonight. Get her through that door and it’s five pork scratchings.</span>
-              <span>Get a few things wrong. Doubt a good lie. Don’t enjoy it so much that they can tell.</span>
-            </>
-          ) : (
-            <>
-              <strong className="big">It isn’t you.</strong>
-              <span>But somebody round this table’s on Susan’s side. Have a look at their faces.</span>
-            </>
-          )}
-        </Secret>
-      )}
+      {grassy(view) && <IsItYou view={view} />}
       {mine && (
         <Dock>
           <button className="main" onClick={() => act({ t: 'next', at: view.at })}>
@@ -365,6 +357,30 @@ function Brief({ view, act, picture }: Props) {
         </Dock>
       )}
     </>
+  );
+}
+
+/** Somebody's told Susan he'll be home tonight, and only he knows it's him. */
+function IsItYou({ view }: Pick<Props, 'view'>) {
+  // It's bigger once it's open, and the bottom of it might be under a button.
+  const show = (box: HTMLElement) => requestAnimationFrame(() => box.scrollIntoView({ block: 'nearest' }));
+  return (
+    <div className="is-it-you" onClick={(e) => show(e.currentTarget)}>
+      <Secret label="Is it you?">
+        {view.grass ? (
+          <>
+            <strong className="big">You’re the grass.</strong>
+            <span>You’ve told Susan he’ll be home tonight. Get her through that door and it’s five pork scratchings.</span>
+            <span>Get a few things wrong. Doubt a good lie. Don’t enjoy it so much that they can tell.</span>
+          </>
+        ) : (
+          <>
+            <strong className="big">It isn’t you.</strong>
+            <span>But somebody round this table’s on Susan’s side. Have a look at their faces.</span>
+          </>
+        )}
+      </Secret>
+    </div>
   );
 }
 
@@ -995,20 +1011,63 @@ function Pick({ view, skew, act, picture }: Props) {
 function End({ view, skew, act, picture }: Props) {
   const e = view.ending!;
   const from = view.movedAt + skew;
-  const passed = usePassed([from + AT.end.what, from + AT.end.grass]);
-  const [told, outed] = [passed >= 1, passed >= 2];
+  // The last three are only for a night with a grass in it.
+  const { what, line, point, roll, grass } = AT.end;
+  const passed = usePassed((e.grass ? [what, line, point, roll, grass] : [what, line]).map((ms) => from + ms));
+  const [told, spoken, pointing, rolling, outed] = [passed >= 1, passed >= 2, passed === 3, passed === 4, passed === 5];
   const mine = e.taken === view.me;
   const again = e.times > 1;
-  const [live] = useState(() => Date.now() < from + AT.end.grass);
-  useMood(!told ? 'ink' : e.stayed || mine ? 'red' : 'paper');
+  const [live] = useState(() => Date.now() < from + AT.end.line);
+  useMood(!told || rolling ? 'ink' : (outed ? e.grass === view.me : pointing || e.stayed || mine) ? 'red' : 'paper');
   useEffect(() => {
     if (told && live) buzz(e.stayed ? [60, 60, 60, 60, 300] : mine ? [300, 80, 300, 80, 300] : 120);
   }, [told, live, e.stayed, mine]);
+  useEffect(() => {
+    if (outed && live) buzz(e.grass === view.me ? [300, 80, 300] : 120);
+  }, [outed, live, e.grass, view.me]);
   if (!told) {
     return (
       <>
         <Cue tag="Ssh">{e.stayed ? 'She’s thinking about it' : 'She’s made her mind up'}</Cue>
         <Shout className="huge alone">{e.stayed ? 'Well…' : 'You.'}</Shout>
+      </>
+    );
+  }
+  if (pointing) {
+    return (
+      <>
+        <Cue tag="Everybody">Somebody in here’s been talking to Susan</Cue>
+        <Shout className="huge">Point at the grass!</Shout>
+        <p className="aloud">Whoever you think it is. Now, all of you, and don’t put your hand down.</p>
+      </>
+    );
+  }
+  if (rolling) {
+    return (
+      <>
+        <Cue tag="Ssh">Keep pointing</Cue>
+        <Shout className="alone">And the grass was…</Shout>
+      </>
+    );
+  }
+  const paper = (
+    <Dock>
+      {e.grass && !outed ? (
+        <p className="standfirst">Don’t go anywhere. There’s one more thing.</p>
+      ) : view.host === view.me ? (
+        <button className="main" onClick={() => act({ t: 'next', at: view.at })}>
+          Get the paper
+        </button>
+      ) : (
+        <p className="standfirst">{mateOf(view, view.host)}’s gone for the paper.</p>
+      )}
+    </Dock>
+  );
+  if (outed) {
+    return (
+      <>
+        <Outed view={view} live={live} />
+        {paper}
       </>
     );
   }
@@ -1036,25 +1095,38 @@ function End({ view, skew, act, picture }: Props) {
                 : 'She’s got you a cardigan. It’s shepherd’s pie. You’re called Barry now.'
               : `${again ? 'He knew the way. He got in the front.' : 'He’s got a cardigan on already.'} The real Barry was a coat the whole time.`}
           </p>
-          {outed && view.barry && <FromTheBar picture={picture}>{view.barry.line}</FromTheBar>}
+          {spoken && view.barry && <FromTheBar picture={picture}>{view.barry.line}</FromTheBar>}
         </>
       )}
-      {e.grass && outed && (
-        <section className="tonight">
-          <small>The grass was</small>
-          <h1 className="headline">{mateOf(view, e.grass)}</h1>
-          <p className="aloud">{e.grass === view.me ? 'They’re all pointing at you. That’s fair.' : 'Everybody point at him. Now.'}</p>
-        </section>
-      )}
-      <Dock>
-        {view.host === view.me ? (
-          <button className="main" onClick={() => act({ t: 'next', at: view.at })}>
-            Get the paper
-          </button>
-        ) : (
-          <p className="standfirst">{mateOf(view, view.host)}’s gone for the paper.</p>
-        )}
-      </Dock>
+      {paper}
+    </>
+  );
+}
+
+/** It was him all along. */
+function Outed({ view, live }: { view: View; live: boolean }) {
+  const e = view.ending!;
+  const mine = e.grass === view.me;
+  const sold = e.taken === view.me ? 'you' : mateOf(view, e.taken);
+  const what = e.stayed
+    ? mine
+      ? 'That’s fair. You promised Susan he’d be home, and she’d like her money back.'
+      : 'He promised Susan he’d be home tonight, and she’d like her money back.'
+    : e.taken === e.grass
+      ? `${mine ? 'You got her here, and she took you home.' : 'He got her here, and she took him home.'} Nobody’s ever deserved a cardigan more.`
+      : mine
+        ? `You sold ${sold} for five pork scratchings. You’d have done it for three.`
+        : `He sold ${sold} for five pork scratchings. He’d have done it for three.`;
+  return (
+    <>
+      <Cue tag={mine ? 'Busted' : 'Everybody'}>{mine ? 'You can stop pointing now' : 'Say sorry to whoever you’re pointing at'}</Cue>
+      <Shout as="h1" className={live ? 'lands' : ''}>
+        {mine ? 'It was you' : `It was ${mateOf(view, e.grass)}`}
+      </Shout>
+      <div className="the-grass">
+        <Mug view={view} id={e.grass!} />
+      </div>
+      <p className="aloud">{what}</p>
     </>
   );
 }
@@ -1118,6 +1190,10 @@ function Paper({ view, skew, act, picture }: Props) {
       ) : (
         <p className="standfirst">{mateOf(view, view.host)} can start another one.</p>
       )}
+      <details className="how">
+        <summary>The noises</summary>
+        <Noises view={view} act={act} />
+      </details>
     </>
   );
 }

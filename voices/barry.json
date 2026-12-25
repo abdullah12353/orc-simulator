@@ -1,0 +1,83 @@
+{
+  "voice": "ga5RMF50FQgHO45flCJg",
+  "model": "eleven_v4",
+  "picked": "voices/designs/barry-7.mp3 (oi-oi, which-tea, moat and just-the-one are cut from it)",
+  "between": " [pause] ",
+  "takes": [
+    {
+      "style": "[raspy, shouting, strong Cockney accent]",
+      "lines": {
+        "ring-1": "Oi oiii! Dog an' booone!",
+        "ring-2": "If that's Suuusan, I've just left!",
+        "ring-3": "I'm not 'ere! I've never been 'ere!",
+        "ring-4": "Somebody get that! Not meee!",
+        "ring-5": "Tell 'er I'm on me way! I'm always on me way!",
+        "ring-6": "Nobody panic! Act natural! Not THAT natural!",
+        "ring-7": "Is that the phone, or is that me kneee?",
+        "ring-8": "Go onnn, my son! Lie like a ruuug!"
+      }
+    },
+    {
+      "style": "[raspy, shouting, strong Cockney accent, over the moon]",
+      "lines": {
+        "cheer-1": "Beauuutiful! Straight down the middle!",
+        "cheer-2": "That's why I love this plaaace!",
+        "cheer-3": "Pork scratchin's for that orc!",
+        "cheer-4": "Get iiin! I've never been so proud!",
+        "cheer-5": "She's bought it! I'd 'ave bought it!",
+        "cheer-6": "You should be in Parliament, my sonnn!",
+        "stays": "One more yeeear! One more yeeear!"
+      }
+    },
+    {
+      "style": "[raspy, shouting across a pub, strong Cockney accent]",
+      "lines": {
+        "hello": "Tell 'er I said 'ellooo!",
+        "goat": "Don't tell 'er about the goooat!",
+        "egg": "'Oo's 'ad me eeegg?",
+        "not-here": "Is that Suuusan? I'm not 'ere!",
+        "sausage": "Look at the size o' that saaausage!",
+        "country": "Best country in the wooorld, this!",
+        "scar": "'Oo wants to see me scaaar?",
+        "raffle": "I've won the meat raaaffle!"
+      }
+    },
+    {
+      "style": "[raspy, shouting across a pub, strong Cockney accent]",
+      "lines": {
+        "heat": "Laaavly bit of 'eat off that!",
+        "pie": "That's not an 'at, that's a piiie!",
+        "brussels": "You can't get that in Bruuussels!",
+        "cage": "Put it back in the caaage!",
+        "knighted": "I've been kniiighted!",
+        "bloke": "It's fiiine, I know the bloke!",
+        "ogre": "I'll 'ave what the ogre's 'avin'!"
+      }
+    },
+    {
+      "style": "[raspy, shouting across a pub, strong Cockney accent]",
+      "lines": {
+        "trousers": "Trousers are optional, laaads!",
+        "crocodile": "Mind the crocodiiile!",
+        "photo": "Somebody get a photo o' this!",
+        "stand-back": "Stand baaack, lads! I've seen this done!",
+        "lick": "Don't liiick it!",
+        "spoons": "I can do that wiv two spoooons!",
+        "deal": "No deal! No deal! Go onnn, then!"
+      }
+    },
+    {
+      "style": "[raspy, muttering, worried, strong Cockney accent]",
+      "lines": {
+        "wince-1": "Ohhh, she's good. She's very good.",
+        "wince-2": "That's my wife, that is. Sharp as you like.",
+        "wince-3": "'As anybody got a 'at I can live in?",
+        "wince-4": "Everybody stay calm. Where's the back door?",
+        "wince-5": "Firty years, an' I've never got one past 'er.",
+        "wince-6": "Right. Somebody put a coat over me.",
+        "handbrake": "That's 'er 'andbrake. I'd know that 'andbrake anywhere.",
+        "gone": "'As she gone? Same again, lads?"
+      }
+    }
+  ]
+}

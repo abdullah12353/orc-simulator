@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { networkInterfaces } from 'node:os';
 import { dirname, join } from 'node:path';
+import { createLogger, createServer } from 'vite';
 
 const ROOT = join(import.meta.dirname, '..');
 const WORKER = join(ROOT, 'apps', 'worker');
@@ -21,6 +22,21 @@ function address() {
 }
 const ip = address();
 
+// The page passes whatever the phones say on to the rooms. So there's one address to let through a firewall, and it's
+// Node's, which Windows asks about once. The rooms run in a program of wrangler's that it blocks without a word.
+const ROOMS = '/rooms';
+const at = `http://${ip}:${PORTS.web}`;
+const WHERE = `
+  On the phones (same Wi-Fi):  ${at}/barry
+  On your own, four at once:   ${at}/barry/table
+`;
+/** There's a room to be had. */
+const open = (url) => fetch(`${url}/barry`).then((r) => r.status === 405, () => false);
+if (await open(`http://127.0.0.1:${PORTS.web}${ROOMS}`)) {
+  console.log(`\n  The Leavers Arms is already open.\n${WHERE}`);
+  process.exit(0);
+}
+
 // The real worker's settings, without the bits that would ring Cloudflare up: a pub only needs its own rooms.
 const settings = JSON.parse(readFileSync(join(WORKER, 'wrangler.jsonc'), 'utf8').replace(/^\s*\/\/.*$/gm, '').replace(/,(\s*[}\]])/g, '$1'));
 delete settings.ai;
@@ -32,37 +48,34 @@ writeFileSync(config, JSON.stringify({ ...settings, name: 'orc-barry-try', main:
 
 // His picture, if there's one here (git-ignored). It's only ever used by this script, so it can't end up on the live site.
 const picture = ['barry.webp', 'barry.jpg', 'barry.png'].map((f) => join(ROOT, f)).find(existsSync);
-const hung = picture ? { VITE_BARRY_PICTURE: `/@fs/${picture.replaceAll('\\', '/')}` } : {};
+if (picture) process.env.VITE_BARRY_PICTURE = `/@fs/${picture.replaceAll('\\', '/')}`;
 
-const run = (script, args, options) => {
-  const p = spawn(process.execPath, [script, ...args], { stdio: ['ignore', 'pipe', 'pipe'], ...options });
-  const tell = (d) => /error|✘/i.test(String(d)) && process.stderr.write(d);
-  p.stdout.on('data', tell);
-  p.stderr.on('data', tell);
-  p.on('exit', () => process.exit(1));
-  return p;
-};
-const bin = (name, file) => join(dirname(resolve(`${name}/package.json`)), file);
-const both = [
-  run(bin('wrangler', 'bin/wrangler.js'), ['dev', '-c', config, '--ip', '0.0.0.0', '--port', String(PORTS.worker), '--persist-to', join(own, 'state')], { cwd: WORKER }),
-  run(bin('vite', 'bin/vite.js'), ['--host', '0.0.0.0', '--port', String(PORTS.web)], { cwd: WEB, env: { ...process.env, VITE_WORKER_URL: `http://${ip}:${PORTS.worker}`, ...hung } }),
-];
-for (const sign of ['SIGINT', 'SIGTERM']) process.on(sign, () => (both.forEach((p) => p.kill()), process.exit(0)));
+// The rooms, which only this machine can reach.
+const wrangler = join(dirname(resolve('wrangler/package.json')), 'bin', 'wrangler.js');
+const rooms = spawn(process.execPath, [wrangler, 'dev', '-c', config, '--ip', '127.0.0.1', '--port', String(PORTS.worker), '--persist-to', join(own, 'state')], { cwd: WORKER, stdio: ['ignore', 'pipe', 'pipe'] });
+for (const out of [rooms.stdout, rooms.stderr]) out.on('data', (d) => /error|✘/i.test(String(d)) && process.stderr.write(d));
+rooms.on('exit', () => process.exit(1));
+for (const sign of ['SIGINT', 'SIGTERM']) process.on(sign, () => (rooms.kill(), process.exit(0)));
+while (!(await open(`http://127.0.0.1:${PORTS.worker}`))) await new Promise((r) => setTimeout(r, 500));
 
-/** Until both of them answer. */
-async function open() {
-  for (;;) {
-    const up = await Promise.all([`http://127.0.0.1:${PORTS.web}/barry`, `http://127.0.0.1:${PORTS.worker}/barry`].map((url) => fetch(url).then(() => true, () => false)));
-    if (up.every(Boolean)) return;
-    await new Promise((r) => setTimeout(r, 500));
-  }
-}
-await open();
+process.env.VITE_WORKER_URL = `${at}${ROOMS}`;
+const logger = createLogger('error');
+const complain = logger.error;
+// A phone that's locked or walked off isn't news.
+logger.error = (text, options) => void (/ws proxy/.test(text) || complain(text, options));
+const page = await createServer({
+  root: WEB,
+  configFile: join(WEB, 'vite.config.ts'),
+  customLogger: logger,
+  server: {
+    host: '0.0.0.0',
+    port: PORTS.web,
+    proxy: { [`^${ROOMS}/`]: { target: `http://127.0.0.1:${PORTS.worker}`, ws: true, rewrite: (path) => path.slice(ROOMS.length) } },
+  },
+});
+await page.listen();
 console.log(`
   The Leavers Arms is open.
-
-  On the phones (same Wi-Fi):  http://${ip}:${PORTS.web}/barry
-  On your own, four at once:   http://localhost:${PORTS.web}/barry/table
-${picture ? `  Behind the bar:              ${picture}\n` : ''}
+${WHERE}${picture ? `  Behind the bar:              ${picture}\n` : ''}
   Ctrl+C shuts it.
 `);
