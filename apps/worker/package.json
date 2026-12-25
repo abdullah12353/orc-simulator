@@ -8,6 +8,7 @@
     "dev": "wrangler dev --test-scheduled"
   },
   "dependencies": {
+    "@orc/barry": "*",
     "@orc/party": "*",
     "@orc/server": "*"
   },
