@@ -188,14 +188,14 @@ _Avoid_: Level, strength, rank
 
 ## Party games
 
-Moat Means Moat is its own game, in the same fortress. It shares the cast and nothing else: no world, no Players, no Infamy.
+Moat Means Moat is its own game, in the same fortress. Where's Barry? is another, in a pub down the road called the Leavers Arms. They share the cast, Rooms and the Speaker with each other, and only the cast with the world: no Players, no Infamy.
 
 **Room**:
 One group's place to play a party game, with a four-letter code. It lasts until nobody's touched it for 12 hours.
 _Avoid_: World, lobby (that's only the part before a game starts)
 
 **Cabinet**:
-Everyone playing in a Room.
+Everyone playing Moat Means Moat in a Room.
 _Avoid_: Party, team
 
 **Crisis**:
@@ -207,7 +207,7 @@ Whoever picks the plan and the delegation for this Crisis. It goes round the tab
 _Avoid_: Leader, host (the host starts games and moves them on)
 
 **Speaker**:
-The one phone in a Room that does the announcer, the crashes and the background, so it can sit next to a real one. The host's, until somebody takes over. Each orc talks out of his own player's phone, or out of the Speaker if that phone's away or been told to keep quiet.
+The one phone in a Room that does the announcer, the crashes and the background, so it can sit next to a real one. The host's, until somebody takes over. Each orc talks out of his own player's phone, or out of the Speaker if that phone's away or been told to keep quiet. In Where's Barry? it does Barry too.
 _Avoid_: Host, sound phone
 
 **Heckle**:
@@ -217,3 +217,47 @@ _Avoid_: Emote, soundboard
 **Goose**:
 A player who wants Disasters, and knows it. Everyone else is an orc, though any orc can be bribed to wreck a plan.
 _Avoid_: Impostor, traitor, spy
+
+**Barry**:
+The only human the orcs have ever accepted. He went to the Leavers Arms for one, nine years ago. He never goes home: on a bad night, Susan takes a player instead.
+_Avoid_: Captain (he isn't an orc), the target
+
+**Susan**:
+Barry's wife, on the other end of the phone. She's never shown and you can't make out a word she says: her lines go up on the phones. She's quick, she writes everything down, and the joke's never on her.
+_Avoid_: The enemy, the monster
+
+**Cover**:
+Where Barry's supposed to be tonight, such as "At the dentist". Whoever takes the first Call picks it from three, and every Lie after that has to fit.
+_Avoid_: Alibi, location
+
+**Call**:
+One round of Where's Barry?: a phone rings, whoever's it is (the caller, though it was Susan who rang) answers her, and the others vote on whether she'd buy it.
+_Avoid_: Round, turn
+
+**Lie**:
+Anything Susan's been told. It's true for the rest of the night, and she'll ask somebody else about it. The game only keeps the question. Remembering the answer is the table's job.
+_Avoid_: Answer, fact
+
+**Advice**:
+Barry's rule for a Call, on a beer mat, such as "Only answer with a question". It's always terrible.
+_Avoid_: Tip (as the term), challenge
+
+**Strike**:
+Getting caught breaking Barry's Advice or changing the story. One person says so and another backs him up. Each one counts as a vote against the caller.
+_Avoid_: Foul, Step
+
+**Step**:
+How much nearer Susan's got: her coat, the car, the car park, the door. One for every Call she doesn't buy, and one for every Lie somebody gets wrong at closing time.
+_Avoid_: Life, Strike
+
+**Twist**:
+What's different about tonight, from a pub's second night on.
+_Avoid_: Mode, Crisis
+
+**Grass**:
+Somebody who tells on his mates. In one Twist it's a player who's been paid to get Barry home, and only he knows.
+_Avoid_: Goose, spy
+
+**The wall** and **the old notebook**:
+What a pub remembers from one night to the next: who's won and who's gone home with Susan, and the Lies she can bring up again. They're kept on the phones, never on the server.
+_Avoid_: Leaderboard, save file

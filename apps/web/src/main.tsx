@@ -7,14 +7,19 @@ import '@fontsource/pirata-one/400.css';
 import '@fontsource/anton/400.css';
 import './styles.css';
 
-// The party game (#83) is its own page with no sign-in, so it never loads the app's Neon client, or the
-// other way round.
-const page = /^\/party(\/|$)/i.test(location.pathname)
+// The party games (#83, #89) are their own pages with no sign-in, so they never load the app's Neon client, or
+// the other way round.
+const at = (path: string) => location.pathname.toLowerCase().split('/')[1] === path;
+const page = at('party')
   ? import('./party/PartyPage.tsx').then((m) => m.PartyPage)
-  : Promise.all([import('./App.tsx'), import('./push.ts')]).then(([app, push]) => {
-      push.registerServiceWorker();
-      return app.App;
-    });
+  : at('barry')
+    ? import.meta.env.DEV && /^\/barry\/table/i.test(location.pathname)
+      ? import('./barry/Table.tsx').then((m) => m.Table)
+      : import('./barry/BarryPage.tsx').then((m) => m.BarryPage)
+    : Promise.all([import('./App.tsx'), import('./push.ts')]).then(([app, push]) => {
+        push.registerServiceWorker();
+        return app.App;
+      });
 
 void page.then((Page) =>
   createRoot(document.getElementById('root')!).render(

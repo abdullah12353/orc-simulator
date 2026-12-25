@@ -24,10 +24,12 @@ Everything runs on free plans: Neon Free and Cloudflare Workers Free.
 |---|---|
 | `packages/content` (`@orc/content`) | The typed content bundle, its validator, and `contentVersion` |
 | `packages/sim` (`@orc/sim`) | Pure deterministic sim: `simulate`, `applyDiff`, `castWorld`, `stateHash`, `tickSeed` |
+| `packages/party` (`@orc/party`) | Moat Means Moat, the first party game: its rules as one pure function, and its words |
+| `packages/barry` (`@orc/barry`) | Where's Barry?, the second one, built the same way |
 | `packages/server` (`@orc/server`) | Runtime-neutral server core on postgres.js: the tick and catch-up, create-world, open-edition, clippings, narration, pushes, JWT checks, the usage guard |
 | `db/` | `migrations/` (applied by `scripts/migrate.mjs`), and Seam B's local Postgres: `compose.yaml`, `local-shim.sql` |
 | `apps/web` (`@orc/web`) | React + TS PWA (Vite, Cloudflare Pages) |
-| `apps/worker` (`@orc/worker`) | The one Cloudflare Worker: router, world Durable Object, cron, KV world list (`wrangler.jsonc`) |
+| `apps/worker` (`@orc/worker`) | The one Cloudflare Worker: router, world Durable Object, a Durable Object per party room, cron, KV world list (`wrangler.jsonc`) |
 | `neon.ts` | The Neon project's config (`@neon/config`): Auth and the Data API on, new branches expire after 7 days, `dev` doesn't |
 | `scripts/` | `provision.mjs` (deploys), `setup-deploy.sh` (the human steps), `smoke.mjs`, `migrate.mjs`, `web-env.mjs` and the content and voice tools |
 
@@ -44,6 +46,21 @@ npm test                 # Seam A (sim + content), ORC_SEEDS=<n> for longer mult
 npm run test:db          # Seam B: Postgres 18.6 in Docker, this worktree's own database reset to its migrations
 ORC_DB_URL=<url> npm run db:migrate   # apply the migrations not yet applied to a database
 ```
+
+## Party games
+
+Moat Means Moat is at `/party` and Where's Barry? is at `/barry`. They're for phones round one table, with a room code
+and no sign-in, and they never touch Postgres.
+
+```sh
+npm run barry            # Where's Barry? on this machine's Wi-Fi, for real phones or several at once on one screen. Nothing's deployed
+npm run barry:audio      # make its sounds again, and cut Barry's lines from voices/takes/barry/ (needs ffmpeg)
+```
+
+What a pub remembers from one night to the next is kept on the phones, never on the server. So is the picture behind
+the bar: the host hangs it from their own phone, it's sent to that room's phones and nobody else's, and it's deleted
+with the room. `npm run barry` hangs `barry.webp` (or `.jpg` or `.png`) from the top of this folder if there is one. It's
+git-ignored, and this repo's public, so keep it that way.
 
 ## Local dev, against the `dev` branch
 
