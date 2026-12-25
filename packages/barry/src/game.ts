@@ -11,6 +11,7 @@ import { banks, cleanName, list, orcName } from '@orc/party';
 import {
   ALL_AFTER,
   ALL_ASKS,
+  AND_FINALLY,
   ASKS,
   BARRY_ASKS,
   BARRY_SAID,
@@ -25,14 +26,19 @@ import {
   DOUBTED,
   FIRST_WORDS,
   FIRST_YEAR,
+  FROM_THE_TOP,
   GRASSED,
   HANDBRAKE,
   HAS_SHE_GONE,
   HUSH_WORDS,
   HUSHES,
+  IN_WRITING,
+  LAST_TIME,
+  LINE_UP,
   MOUTHS,
   NOBODY_GRASSED,
   NOISE_WORDS,
+  OLD_NOTES,
   ONE_MORE_YEAR,
   OPENERS,
   PHOTO_ASKS,
@@ -43,8 +49,10 @@ import {
   RINGS,
   ROAR_ASKS,
   SHOUTS,
+  SHRUGS,
   STAYED,
   TAKEN,
+  TAKEN_AGAIN,
   TIPS,
   TWISTS,
   WINCES,
@@ -168,8 +176,8 @@ export type Beat =
   | { t: 'where'; covers: string[] }
   /** Where he is, from now on. */
   | { t: 'there' }
-  /** `to` answers, as himself or as somebody else, and whatever he says is true. */
-  | { t: 'ask'; line: string; lie: Lie; mouth: Mouth | null; to: PlayerId; as: string | null }
+  /** `to` answers, as himself or as somebody else, and whatever he says is true. If it's `old`, somebody's told her this before, on another night. */
+  | { t: 'ask'; line: string; lie: Lie; mouth: Mouth | null; to: PlayerId; as: string | null; old?: true }
   /** She's been told this once. */
   | { t: 'check'; line: string; of: number; mouth: Mouth | null; to: PlayerId; as: string | null }
   /** Everybody else does the background. */
@@ -221,8 +229,9 @@ export interface PaperPiece {
 export interface Ending {
   /** He's still in the pub, and nobody's gone home with her. */
   stayed: boolean;
-  /** Who she took instead. */
+  /** Who she took instead, and how many times that is, counting every night they've ever had. */
   taken: PlayerId | null;
+  times: number;
   picks: { who: PlayerId; on: PlayerId }[];
   grass: PlayerId | null;
   /** What another year's done to him. */
@@ -246,25 +255,67 @@ const BANK = {
   tips: TIPS,
   mouths: MOUTHS,
   twists: Object.keys(TWISTS) as TwistId[],
+  // The paper.
   stayed: STAYED,
   taken: TAKEN,
+  shrugs: SHRUGS,
+  written: IN_WRITING,
+  bests: BEST_LIAR,
+  worsts: WORST_LIAR,
+  grassed: GRASSED,
+  loyal: NOBODY_GRASSED,
+  finally: AND_FINALLY,
   openers: OPENERS,
   bought: BOUGHT,
   doubted: DOUBTED,
   rings: RINGS,
   cheers: CHEERS,
   winces: WINCES,
+  // The ways she has of putting things.
+  checks: CHECKS,
+  saids: BARRY_SAID,
+  knows: BARRY_WOULD_KNOW,
+  olds: OLD_NOTES,
+  afters: ALL_AFTER,
+  rackets: NOISE_WORDS,
+  shushes: HUSH_WORDS,
+  snaps: PHOTO_WORDS,
+  hims: PUT_HIM_ON,
+  bossOns: PUT_BOSS_ON,
+  tops: FROM_THE_TOP,
 } as const;
 type Bank = keyof typeof BANK;
 type Dealt<B extends Bank> = (typeof BANK)[B][number];
 type Used = Record<Bank, string[]>;
+
+/** Somebody who's got his name on the wall. He goes by his name, so a new phone doesn't lose him it. */
+export interface Regular {
+  name: string;
+  /** Times he's gone home with Susan, and times he's won the bag. */
+  home: number;
+  bags: number;
+}
+/** Something she was told on another night, and who told her. It's only the label, so a phone can't make a lie up. */
+export interface Note {
+  label: string;
+  who: string;
+}
 
 /** What a pub remembers from one night to the next. It's kept on the phones, never on the server. */
 export interface Memory {
   years: number;
   nights: number;
   used: Partial<Used>;
+  wall: Regular[];
+  notes: Note[];
 }
+/** How many regulars there's room for, how much she takes from one night, and how much she keeps. */
+const WALL = 24;
+const TAKES = 7;
+const KEEPS = 21;
+
+/** The lies that still mean something a week later. */
+const LASTING: ReadonlyMap<string, Lie> = new Map([LAST_TIME, ...ASKS, ...BARRY_ASKS, ...SHOUTS, ...WRONG].map((l) => [l.label, l]));
 
 export interface State {
   v: 1;
@@ -282,6 +333,9 @@ export interface State {
   /** How long Barry's been out, and how many nights that's been played over. */
   years: number;
   nights: number;
+  wall: Regular[];
+  /** The old notebooks, the latest first. */
+  notes: Note[];
   players: Player[];
   nextId: number;
   seats: PlayerId[];
@@ -293,6 +347,8 @@ export interface State {
   calls: number;
   /** The one thing that goes wrong on each call after the first. */
   events: EventId[];
+  /** The call she gets the old notebook out on, if she's got one. */
+  digs: number;
   /** Everywhere she stops on the way, and how many of them she's been through. */
   steps: PlaceId[];
   closer: number;
@@ -381,13 +437,15 @@ const idOf = (item: unknown): string => {
   return id ?? clip ?? label ?? '';
 };
 
-/** `n` from a bank that this pub hasn't seen. When too few are left, it starts again. */
+/** `n` from a bank that this pub hasn't seen. When too few are left it starts again, but not with the last one. */
 function deal<B extends Bank>(s: State, bank: B, n = 1, fits: (item: Dealt<B>) => boolean = () => true): Dealt<B>[] {
   const all = (BANK[bank] as readonly Dealt<B>[]).filter(fits);
   let fresh = all.filter((i) => !s.used[bank].includes(idOf(i)));
   if (fresh.length < n) {
-    s.used[bank] = [];
-    fresh = all;
+    const last = s.used[bank].slice(-1);
+    fresh = all.filter((i) => !last.includes(idOf(i)));
+    s.used[bank] = fresh.length < n ? [] : last;
+    if (fresh.length < n) fresh = all;
   }
   const dealt = shuffle(s, fresh).slice(0, n);
   s.used[bank].push(...dealt.map(idOf));
@@ -468,24 +526,35 @@ export function waitingFor(s: State): PlayerId[] {
 // ---- a room
 
 /** The banks worth remembering from one night to the next. */
-const KEPT: readonly Bank[] = ['covers', 'asks', 'alls', 'barrys', 'bosses', 'photos', 'hushes', 'roars', 'shouts', 'noises', 'tips', 'mouths', 'twists', 'stayed', 'taken'];
+const KEPT: readonly Bank[] = ['covers', 'asks', 'alls', 'barrys', 'bosses', 'photos', 'hushes', 'roars', 'shouts', 'noises', 'tips', 'mouths', 'twists', 'stayed', 'taken', 'shrugs', 'written', 'bests', 'worsts', 'grassed', 'loyal', 'finally', 'tops'];
 const whole = (x: unknown, from: number, to: number): number => (Number.isInteger(x) ? Math.min(to, Math.max(from, x as number)) : from);
 
 /** What a phone says this pub remembers, believed only where it could be true. */
 export function cleanMemory(raw: unknown): Memory {
-  const m = (raw && typeof raw === 'object' ? raw : {}) as { years?: unknown; nights?: unknown; used?: Record<string, unknown> };
+  const m = (raw && typeof raw === 'object' ? raw : {}) as { years?: unknown; nights?: unknown; used?: Record<string, unknown>; wall?: unknown; notes?: unknown };
   const used: Partial<Used> = {};
   for (const bank of KEPT) {
     const said = m.used?.[bank];
     if (Array.isArray(said)) used[bank] = (BANK[bank] as readonly unknown[]).map(idOf).filter((id) => said.includes(id));
   }
-  return { years: whole(m.years, FIRST_YEAR, 999), nights: whole(m.nights, 0, 9999), used };
+  const rows = (x: unknown) => (Array.isArray(x) ? x : []).filter((r): r is Record<string, unknown> => r !== null && typeof r === 'object').slice(0, 100);
+  const named = (x: unknown) => (typeof x === 'string' ? cleanName(x) : '');
+  const wall = rows(m.wall).map((r): Regular => ({ name: named(r.name), home: whole(r.home, 0, 999), bags: whole(r.bags, 0, 999) }));
+  const notes = rows(m.notes).map((r): Note => ({ label: String(r.label), who: named(r.who) }));
+  return {
+    years: whole(m.years, FIRST_YEAR, 999),
+    nights: whole(m.nights, 0, 9999),
+    used,
+    wall: wall.filter((r, i) => r.name && r.home + r.bags > 0 && wall.findIndex((x) => same(x.name, r.name)) === i).slice(0, WALL),
+    notes: notes.filter((n, i) => n.who && LASTING.has(n.label) && notes.findIndex((x) => x.label === n.label) === i).slice(0, KEEPS),
+  };
 }
+const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
-const memory = (s: State): Memory => ({ years: s.years, nights: s.nights, used: Object.fromEntries(KEPT.map((b) => [b, s.used[b]])) });
+const memory = (s: State): Memory => ({ years: s.years, nights: s.nights, used: Object.fromEntries(KEPT.map((b) => [b, s.used[b]])), wall: s.wall, notes: s.notes });
 
 export function newRoom(code: string, seed: number, now: number, remembered?: unknown): State {
-  const { years, nights, used } = cleanMemory(remembered);
+  const { used, ...pub } = cleanMemory(remembered);
   return {
     v: 1,
     code,
@@ -495,8 +564,7 @@ export function newRoom(code: string, seed: number, now: number, remembered?: un
     deadline: null,
     game: 0,
     long: false,
-    years,
-    nights,
+    ...pub,
     players: [],
     nextId: 1,
     speaker: null,
@@ -515,6 +583,7 @@ const cleared = () => ({
   call: 0,
   calls: 0,
   events: [] as EventId[],
+  digs: 0,
   steps: [] as PlaceId[],
   closer: 0,
   cover: null as string | null,
@@ -742,7 +811,7 @@ function onwards(s: State, now: number): void {
 
 function freeName(s: State, raw: string, me: PlayerId | null): string {
   const name = cleanName(String(raw ?? '')) || refuse('You need a name.');
-  if (s.players.some((p) => p.id !== me && p.name.toLowerCase() === name.toLowerCase())) refuse(`There’s already a ${name}. Be someone else.`);
+  if (s.players.some((p) => p.id !== me && same(p.name, name))) refuse(`There’s already a ${name}. Be someone else.`);
   if (/^(barry|susan)$/i.test(name)) refuse(`There’s only one ${name}.`);
   return name;
 }
@@ -773,13 +842,15 @@ function start(s: State, now: number): void {
   Object.assign(s, cleared(), { phase: 'brief', game: s.game + 1, seats: here.map((p) => p.id) });
 
   // The first night anybody plays is plain. After that there's always something.
-  if (s.game > 1 || s.nights > 0) s.twist = deal(s, 'twists', 1, (t) => t !== 'grass' || n >= 4)[0]!;
+  if (s.game > 1 || s.nights > 0) s.twist = deal(s, 'twists', 1, (t) => (t !== 'grass' || n >= 4) && (t !== 'old' || s.notes.length >= 5))[0]!;
   if (s.twist === 'grass') s.grass = pick(s, awake(s));
   s.reader = s.game === 1 ? host(s) : s.seats[s.game % n]!;
   s.calls = callsFor(n, s.long);
   s.steps = stepsFor(s.calls);
   s.closer = s.twist === 'early' ? 1 : 0;
   s.events = mishaps(s);
+  // Early on, while there's still a night left to remind them of the last one.
+  s.digs = chance(s, 0.5) ? 2 : 3;
   go(s, now, null);
 }
 
@@ -857,7 +928,8 @@ function answer(s: State, now: number): void {
     const goes = s.events[s.call - 2]!;
     const middle = mishap(s, goes);
     const on = goes === 'hand' ? (middle[0] as Extract<Beat, { t: 'hand' }>) : { to: s.caller!, as: null };
-    s.beats = [...(opens ? mishap(s, opens) : [ask(s, question(s))]), ...middle, ...checks(s, s.twist === 'notes' ? 2 : 1, on)];
+    const first = opens ? mishap(s, opens) : [((s.twist === 'old' || s.call === s.digs) && dig(s)) || ask(s, question(s))];
+    s.beats = [...first, ...middle, ...checks(s, s.twist === 'notes' ? 2 : 1, on)];
   }
   go(s, now, lasts(s));
 }
@@ -887,6 +959,15 @@ function question(s: State): Lie {
   return deal(s, 'asks')[0]!;
 }
 
+/** Something from an old notebook, and not something he told her himself. What he says now is true tonight as well. */
+function dig(s: State): Beat | null {
+  const i = s.notes.findIndex((n) => !same(n.who, nameOf(s, s.caller!)) && !s.told.some((t) => t.label === n.label));
+  if (i < 0) return null;
+  const { label, who } = s.notes.splice(i, 1)[0]!;
+  const lie = LASTING.get(label)!;
+  return { t: 'ask', line: deal(s, 'olds')[0]!.replaceAll('{who}', who).replaceAll('{told}', lie.told), lie, mouth: mouth(s, 1), to: s.caller!, as: null, old: true };
+}
+
 const mouth = (s: State, p: number): Mouth | null => (chance(s, p) ? deal(s, 'mouths')[0]! : null);
 const ask = (s: State, lie: Lie, line = lie.ask, to = s.caller!, as: string | null = null): Beat => ({ t: 'ask', line, lie, mouth: mouth(s, 0.5), to, as });
 
@@ -900,7 +981,7 @@ function mishap(s: State, event: EventId): Beat[] {
       const wrong = deal(s, 'noises', s.twist === 'noisy' && makers.length > 2 ? 2 : 1, (w) => !w.fits?.includes(cover.id));
       const right = shuffle(s, cover.noises);
       const cards = Object.fromEntries(makers.map((id, i) => [id, wrong[i]?.card ?? right[(i - wrong.length) % right.length]!]));
-      return [{ t: 'noise', line: pick(s, NOISE_WORDS), cards }, ...wrong.map((w) => ask(s, w))];
+      return [{ t: 'noise', line: deal(s, 'rackets')[0]!, cards }, ...wrong.map((w) => ask(s, w))];
     }
     case 'barry': {
       const shout = deal(s, 'shouts')[0]!;
@@ -908,39 +989,42 @@ function mishap(s: State, event: EventId): Beat[] {
     }
     case 'all': {
       const lie = deal(s, 'alls')[0]!;
-      return [{ t: 'all', line: lie.ask }, ask(s, lie, pick(s, ALL_AFTER))];
+      return [{ t: 'all', line: lie.ask }, ask(s, lie, deal(s, 'afters')[0]!)];
     }
     case 'hand': {
       const to = pick(s, others);
       const lie = deal(s, 'barrys')[0]!;
-      return [{ t: 'hand', line: pick(s, PUT_HIM_ON), to, as: 'Barry' }, ask(s, lie, lie.ask, to, 'Barry')];
+      return [{ t: 'hand', line: deal(s, 'hims')[0]!, to, as: 'Barry' }, ask(s, lie, lie.ask, to, 'Barry')];
     }
     case 'boss': {
       const to = pick(s, others);
       const { boss } = coverOf(s);
       const lie = deal(s, 'bosses')[0]!;
-      return [{ t: 'hand', line: pick(s, PUT_BOSS_ON).replaceAll('{boss}', boss), to, as: boss }, ask(s, lie, lie.ask, to, boss)];
+      return [{ t: 'hand', line: deal(s, 'bossOns')[0]!.replaceAll('{boss}', boss), to, as: boss }, ask(s, lie, lie.ask, to, boss)];
     }
     case 'hush': {
       const g = deal(s, 'hushes')[0]!;
-      return [{ t: 'hush', line: pick(s, HUSH_WORDS) }, { t: 'gaffe', by: pick(s, awake(s)), clip: g.clip, spelt: g.spelt }, ask(s, g)];
+      return [{ t: 'hush', line: deal(s, 'shushes')[0]! }, { t: 'gaffe', by: pick(s, awake(s)), clip: g.clip, spelt: g.spelt }, ask(s, g)];
     }
     case 'photo': {
       const who = nameOf(s, pick(s, others));
       const { label, ask: line, told } = deal(s, 'photos')[0]!;
       const fill = (x: string) => x.replaceAll('{who}', who);
-      return [{ t: 'photo', line: pick(s, PHOTO_WORDS) }, ask(s, { label: fill(label), ask: fill(line), told: fill(told) })];
+      return [{ t: 'photo', line: deal(s, 'snaps')[0]! }, ask(s, { label: fill(label), ask: fill(line), told: fill(told) })];
     }
   }
 }
 
 const capital = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
+/** Everything she's been told but where he is, which is written along the top of everybody's phone. */
+const known = (s: State): number[] => s.told.map((_, i) => i).slice(1);
+
 /** Things somebody else has told her, whichever she's asked about least. */
 function checks(s: State, n: number, on: { to: PlayerId; as: string | null }): Beat[] {
-  const known = shuffle(s, s.told.map((_, i) => i)).filter((i) => s.told[i]!.by !== on.to);
-  known.sort((a, b) => s.told[a]!.checked - s.told[b]!.checked);
-  return known.slice(0, n).map((of): Beat => {
+  const from = shuffle(s, known(s)).filter((i) => s.told[i]!.by !== on.to);
+  from.sort((a, b) => s.told[a]!.checked - s.told[b]!.checked);
+  return from.slice(0, n).map((of): Beat => {
     const t = s.told[of]!;
     t.checked++;
     return { t: 'check', line: again(s, t, on.as), of, mouth: mouth(s, 1), to: on.to, as: on.as };
@@ -949,8 +1033,8 @@ function checks(s: State, n: number, on: { to: PlayerId; as: string | null }): B
 
 /** How she asks for something she's already been told. */
 function again(s: State, t: Told, as: string | null): string {
-  const lines = as === 'Barry' ? BARRY_WOULD_KNOW : t.as === 'Barry' ? BARRY_SAID : CHECKS;
-  return capital(pick(s, lines).replaceAll('{who}', t.as ?? nameOf(s, t.by)).replaceAll('{told}', t.told));
+  const line = deal(s, as === 'Barry' ? 'knows' : t.as === 'Barry' ? 'saids' : 'checks')[0]!;
+  return capital(line.replaceAll('{who}', t.as ?? nameOf(s, t.by)).replaceAll('{told}', t.told));
 }
 
 /** How long this bit of the call gets. */
@@ -1033,14 +1117,17 @@ function judge(s: State, now: number): void {
 
 // ---- closing time
 
-/** The whole story again, in order, a bit each: never the bit you told her yourself. Every bit they get wrong is one step closer. */
+/** The whole story again, in order, a bit each: never the bit you told her yourself. Every bit they get wrong is one
+    step closer, and however well tonight's gone, she's never more than two away. */
 function lastOrders(s: State, now: number): void {
   const n = Math.min(s.told.length, Math.max(s.seats.length, 6));
-  const rest = shuffle(s, s.told.map((_, i) => i).slice(1)).slice(0, n - 1);
+  const rest = shuffle(s, known(s)).slice(0, n - 1);
   const order = [0, ...rest.sort((a, b) => a - b)];
-  s.turns = goes(s, order, (t, i) => (i === 0 ? 'Start at the beginning. Where was he?' : `And ${t.told}?`));
+  s.turns = goes(s, order, (t, i) => (i === 0 ? deal(s, 'tops')[0]! : `And ${t.told}?`));
   s.turn = 0;
   s.claim = null;
+  s.hello = '';
+  while (s.closer < s.steps.length - 2) s.hello = nearer(s);
   s.phase = 'last';
   go(s, now, MS.last);
 }
@@ -1067,11 +1154,12 @@ function door(s: State, now: number): void {
 
 /** Everyone's Barry, and she's got a question for each of them. */
 function lineup(s: State, now: number): void {
-  const line = (t: Told) => again(s, t, 'Barry');
-  s.turns = shuffle(s, awake(s)).map((who) => {
-    const known = s.told.map((_, i) => i).filter((i) => s.told[i]!.by !== who);
-    const of = pick(s, known.length > 0 ? known : s.told.map((_, i) => i));
-    return { who, of, line: line(s.told[of]!), slipped: null };
+  const lines = shuffle(s, LINE_UP);
+  let left: number[] = [];
+  s.turns = shuffle(s, awake(s)).map((who, i) => {
+    if (left.length === 0) left = shuffle(s, known(s));
+    const of = left.splice(Math.max(0, left.findIndex((x) => s.told[x]!.by !== who)), 1)[0]!;
+    return { who, of, line: lines[i % lines.length]!.replaceAll('{told}', s.told[of]!.told), slipped: null };
   });
   s.turn = 0;
   s.barry = null;
@@ -1087,7 +1175,8 @@ function mostBarry(s: State): PlayerId {
 
 // ---- the end
 
-const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
+/** "Once", "twice", "3 times". */
+export const times = (n: number): string => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
 export const yearLine = (years: number): string => YEARS[Math.min(Math.max(0, years - FIRST_YEAR), YEARS.length - 1)]!;
 
 function finish(s: State, now: number, taken: PlayerId | null): void {
@@ -1097,32 +1186,59 @@ function finish(s: State, now: number, taken: PlayerId | null): void {
   if (s.grass && !stayed) player(s, s.grass).tonight += GRASS_PAY;
   if (stayed) s.years++;
   s.nights++;
+  s.notes = notesFrom(s);
   const score = s.seats.map((id) => {
     const p = player(s, id);
     p.total += p.tonight;
     return { who: id, now: p.tonight, total: p.total };
   });
   score.sort((a, b) => b.now - a.now || b.total - a.total);
-  s.ending = { stayed, taken, picks, grass: s.grass, year: yearLine(s.years), score, paper: paper(s, taken) };
+  for (const row of score) if (row.now > 0 && row.now === score[0]!.now) regular(s, row.who).bags++;
+  const times = taken ? ++regular(s, taken).home : 0;
+  // When the wall's full, whoever's done least comes off it.
+  s.wall = [...s.wall].sort((a, b) => b.home + b.bags - a.home - a.bags).slice(0, WALL);
+  s.ending = { stayed, taken, times, picks, grass: s.grass, year: yearLine(s.years), score, paper: paper(s, taken, times) };
   s.barry = stayed ? ONE_MORE_YEAR : HAS_SHE_GONE;
   s.phase = 'end';
   go(s, now, null);
 }
 
+/** His name on the wall. If it isn't up there, it is now. */
+function regular(s: State, id: PlayerId): Regular {
+  const name = nameOf(s, id);
+  const up = s.wall.find((r) => same(r.name, name));
+  if (up) return up;
+  const r: Regular = { name, home: 0, bags: 0 };
+  s.wall.push(r);
+  return r;
+}
+
+/** What she keeps from tonight, on top of what she's kept already. */
+function notesFrom(s: State): Note[] {
+  const [where, ...rest] = s.told;
+  const tonight = shuffle(s, rest.filter((t) => LASTING.has(t.label))).slice(0, TAKES - 1);
+  const fresh = [{ label: LAST_TIME.label, who: nameOf(s, where!.by) }, ...tonight.filter((t) => t.label !== LAST_TIME.label).map((t): Note => ({ label: t.label, who: nameOf(s, t.by) }))];
+  return [...fresh, ...s.notes.filter((n) => !fresh.some((f) => f.label === n.label))].slice(0, KEEPS);
+}
+
 /** The Herald, a piece each to read out. */
-function paper(s: State, taken: PlayerId | null): PaperPiece[] {
+function paper(s: State, taken: PlayerId | null, home: number): PaperPiece[] {
   const at = coverOf(s).at.charAt(0).toLowerCase() + coverOf(s).at.slice(1);
   const fill = (x: string, who = taken) => x.replaceAll('{years}', String(s.years)).replaceAll('{at}', at).replaceAll('{who}', who ? nameOf(s, who) : '');
   const pieces: Omit<PaperPiece, 'reader'>[] = [];
 
   const lead = deal(s, taken ? 'taken' : 'stayed')[0]!;
   pieces.push({ title: fill(lead.headline), text: [fill(lead.text)] });
+  if (home > 1) pieces[0]!.text.push(TAKEN_AGAIN[Math.min(home, TAKEN_AGAIN.length + 1) - 2]!.replaceAll('{times}', times(home)));
 
   const things = [...new Set(s.told.flatMap((t) => (t.thing ? [t.thing] : [])))].slice(-4);
   const story = [`According to the Leavers Arms, Barry was ${at} the whole night${things.length > 0 ? `. There was also ${list(things)}` : ''}.`];
-  const roles = [...new Set(s.told.flatMap((t) => (t.as ? [`${nameOf(s, t.by)} was ${t.as}`] : [])))].slice(-3);
-  if (roles.length > 0) story.push(`At various points ${list(roles)}. Nobody’s been able to explain that, and nobody’s been asked back.`);
-  story.push('Susan’s got all of it in writing.');
+  // Who was who. Some of them were two people.
+  const was = new Map<PlayerId, Set<string>>();
+  for (const { by, as } of s.told) if (as) was.set(by, (was.get(by) ?? new Set()).add(as));
+  const roles = [...was].slice(-3).map(([id, parts]) => `${nameOf(s, id)} was ${list([...parts])}`);
+  if (roles.length > 0) story.push(`At various points ${roles.join(', and ')}. ${deal(s, 'shrugs')[0]}`);
+  story.push(deal(s, 'written')[0]!);
   pieces.push({ title: 'What Susan was told', text: story });
 
   const liars = s.seats.map((id) => player(s, id)).filter((p) => p.calls > 0);
@@ -1131,16 +1247,19 @@ function paper(s: State, taken: PlayerId | null): PaperPiece[] {
   const best = by[0];
   const worst = by.at(-1);
   if (best) {
-    const text = [fill(pick(s, BEST_LIAR), best.id)];
-    if (worst && worst !== best && trust(worst) < trust(best)) text.push(fill(pick(s, WORST_LIAR), worst.id));
+    const text = [fill(deal(s, 'bests')[0]!, best.id)];
+    if (worst && worst !== best && trust(worst) < trust(best)) text.push(fill(deal(s, 'worsts')[0]!, worst.id));
     pieces.push({ title: 'Liar of the year', text });
   }
 
   const most = Math.max(...s.seats.map((id) => player(s, id).catches));
   const grasses = s.seats.filter((id) => player(s, id).catches === most);
-  const order = most === 0 ? [NOBODY_GRASSED] : [fill(pick(s, GRASSED), pick(s, grasses)).replaceAll('{times}', times(most))];
+  const order = most === 0 ? [deal(s, 'loyal')[0]!] : [fill(deal(s, 'grassed')[0]!, pick(s, grasses)).replaceAll('{times}', times(most))];
   if (s.grass) order.push(`And ${nameOf(s, s.grass)} had promised Susan that Barry’d be home tonight. ${taken ? `He was paid ${GRASS_PAY} pork scratchings for it, and he’s eaten them.` : 'He isn’t. She’d like her money back.'}`);
   pieces.push({ title: 'Grass of the night', text: order });
+
+  const last = deal(s, 'finally')[0]!;
+  pieces.push({ title: last.title, text: [fill(last.text)] });
 
   return pieces.map((p, i) => ({ ...p, reader: s.seats[(i + s.game) % s.seats.length]! }));
 }
@@ -1161,7 +1280,7 @@ export type BeatView =
   /** The three to choose from are only on the phone that's got to choose. */
   | { t: 'where'; covers: { id: string; at: string; orcs: string }[] | null }
   | { t: 'there' }
-  | { t: 'ask'; line: string; mouth: Mouth | null }
+  | { t: 'ask'; line: string; mouth: Mouth | null; old: boolean }
   /** `by` is whoever told her the first time. */
   | { t: 'check'; line: string; label: string; by: PlayerId; mouth: Mouth | null }
   /** Only ever your own. */
@@ -1236,7 +1355,7 @@ function beatView(s: State, me: PlayerId): BeatView | null {
     case 'where':
       return { t: 'where', covers: me === s.caller ? b.covers.map((id) => COVERS.find((c) => c.id === id)!).map(({ id, at, orcs }) => ({ id, at, orcs })) : null };
     case 'ask':
-      return { t: 'ask', line: b.line, mouth: b.mouth };
+      return { t: 'ask', line: b.line, mouth: b.mouth, old: b.old === true };
     case 'check':
       return { t: 'check', line: b.line, label: s.told[b.of]!.label, by: s.told[b.of]!.by, mouth: b.mouth };
     case 'noise':
@@ -1275,7 +1394,8 @@ export function view(s: State, me: PlayerId): View {
     year: yearLine(s.years),
     twist: s.twist ? { ...twist, ...(house ? { house } : {}) } : null,
     reader: s.reader,
-    brief: s.phase === 'brief' && s.game === 1 ? BRIEF.map((l) => l.replaceAll('{years}', String(s.years))) : null,
+    // There might be somebody new in, but the rest of them know they're orcs.
+    brief: s.phase === 'brief' && s.game === 1 ? BRIEF.slice(0, s.nights > 0 ? -1 : undefined).map((l) => l.replaceAll('{years}', String(s.years))) : null,
     grass: s.grass === me,
     call: s.call,
     calls: s.calls,
@@ -1284,7 +1404,7 @@ export function view(s: State, me: PlayerId): View {
     cover: cover && { at: cover.at, orcs: cover.orcs },
     caller: calling || (s.phase === 'ring' && s.caller === me) ? s.caller : null,
     tip: s.tip && (calling || (s.phase === 'ring' && s.caller === me)) ? { says: s.tip.says, rule: s.tip.rule } : null,
-    hello: s.phase === 'call' && s.beat === 0 ? s.hello : null,
+    hello: (s.phase === 'call' && s.beat === 0) || (s.phase === 'last' && s.turn === 0) ? s.hello || null : null,
     beat: beatView(s, me),
     talker: talker(s),
     as: beat && 'as' in beat ? beat.as : null,

@@ -238,6 +238,14 @@ export const ROAR_ASKS: readonly Lie[] = [
   { label: 'What they’re all drinking to', ask: 'What are they all celebrating?', told: 'what they were all celebrating' },
 ];
 
+/** Closing time, and she starts with where he was. */
+export const FROM_THE_TOP: readonly string[] = [
+  'Start at the beginning. Where was he?',
+  'From the top. Where was he?',
+  'I’ve got a clean page. Where was he?',
+  'Right. All of it, one more time. Where was he?',
+];
+
 /** Things she's already been told. `{who}` told her `{told}`, and now she's asking somebody else. */
 export const CHECKS: readonly string[] = [
   '{who} told me {told}. Remind me.',
@@ -247,7 +255,30 @@ export const CHECKS: readonly string[] = [
   'I asked {who} {told}. What was the answer?',
   'Let’s go back to {told}.',
 ];
+/** Things she was told on another night. She doesn't throw a notebook away. */
+export const OLD_NOTES: readonly string[] = [
+  'This is out of the old notebook. {who} told me {told}. Remind me.',
+  'I never throw a notebook away. {who} told me {told}. Say it again.',
+  'You’ve all forgotten this one. I haven’t. {who} told me {told}. Go on.',
+  'I’ve been reading my old notes in the bath. {who} told me {told}. What did I write?',
+  'You thought I’d let this one go. {who} told me {told}. Well?',
+];
+/** The first thing in every old notebook. */
+export const LAST_TIME: Lie = { label: 'Where he was last time', ask: 'Where was he last time?', told: 'where he was last time' };
 /** The same, when it was somebody being Barry who told her. */
 export const BARRY_SAID: readonly string[] = ['Barry told me himself {told}. Remind me.', 'I asked Barry {told}, and he told me. What did he say?'];
 /** And when it's "Barry" she's asking. */
 export const BARRY_WOULD_KNOW: readonly string[] = ['If you’re Barry, you’ll know {told}.', 'My Barry would know {told}.', 'The real Barry could tell me {told}.', 'Barry could tell me {told} in his sleep.'];
+/** And when she's stood in front of him, and he's green. */
+export const LINE_UP: readonly string[] = [
+  'You’re very green, for a Barry. Tell me {told}.',
+  'Barry hasn’t got tusks. Explain that, and then tell me {told}.',
+  'Look me in the eye and tell me {told}.',
+  'You’ve had your ears done. Tell me {told}.',
+  'Is that a real moustache? Tell me {told}.',
+  'You’ve got bigger hands than I remember. Tell me {told}.',
+  'Barry can nearly spell his own name. Go on. Then tell me {told}.',
+  'Barry walks with a limp. Let’s see it. Then tell me {told}.',
+  'If you’re Barry, give us a kiss. No? Then tell me {told}.',
+  'That’s Barry’s hat. Take it off, and tell me {told}.',
+];

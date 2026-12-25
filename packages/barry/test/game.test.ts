@@ -1,6 +1,7 @@
 // Where's Barry?'s rules (#89), played out hundreds of times by phones that tap at random.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { cleanName } from '@orc/party';
 import {
   act,
   BACK_MS,
@@ -143,7 +144,10 @@ test('hundreds of nights play to the last edition, at every size, and no phone e
         now += 1_700;
         const b = beatOf(s);
         if (b) seen.add(b.t);
-        if (b?.t === 'check') assert.notEqual(s.told[b.of]!.by, b.to, 'she’s asking him about his own lie');
+        if (b?.t === 'check') {
+          assert.notEqual(s.told[b.of]!.by, b.to, 'she’s asking him about his own lie');
+          assert.notEqual(b.of, 0, 'where he is, is up on the screen');
+        }
         // A bit of grassing and shouting on the way.
         const other = s.seats[roll(n)]!;
         if (roll(9) === 0) {
@@ -178,12 +182,12 @@ test('hundreds of nights play to the last edition, at every size, and no phone e
       assert.equal(s.years, years + (e.stayed ? 1 : 0), 'a year goes by only if he’s still there');
       assert.equal(s.nights, game);
       assert.equal(e.score.length, n);
-      assert.ok(e.paper.length >= 4);
+      assert.equal(new Set(e.paper.map((x) => x.title)).size, 5, 'five pieces, and no two with the same name');
       for (const piece of e.paper) assert.ok(piece.title && piece.text.every((t) => t.length > 10 && !/[{}]| {2}|\.\./.test(t)), JSON.stringify(piece));
     }
   }
   const share = tally.taken / (tally.stayed + tally.taken);
-  assert.ok(share > 0.25 && share < 0.75, `she turns up on ${Math.round(share * 100)}% of random nights`);
+  assert.ok(share > 0.35 && share < 0.85, `she turns up on ${Math.round(share * 100)}% of random nights`);
   for (const t of [...Object.keys(words.TWISTS), 'where', 'there', 'ask', 'check', 'noise', 'barry', 'all', 'hand', 'hush', 'gaffe', 'photo', 'roar']) assert.ok(seen.has(t), `never saw ${t}`);
 });
 
@@ -321,6 +325,8 @@ test('she gets there when enough of it goes wrong, and somebody goes home with h
   s = tick(s, s.deadline!);
   assert.equal(s.phase, 'lineup');
   assert.deepEqual(s.turns.map((t) => t.who).sort(), [...s.seats].sort(), 'everybody’s Barry');
+  assert.equal(new Set(s.turns.map((t) => t.of)).size, 4, 'a question each');
+  assert.equal(new Set(s.turns.map((t) => t.line.split(s.told[t.of]!.told)[0])).size, 4, 'and she doesn’t say it the same way twice');
   s = until(s, phase('pick'));
   assert.throws(() => act(s, 'p1', { t: 'pick', who: 'p1' }, 0), /yourself/);
   for (const id of s.seats) s = act(s, id, { t: 'pick', who: id === 'p2' ? 'p3' : 'p2' }, 0);
@@ -344,7 +350,7 @@ test('at closing time everyone tells a bit of it, never his own, and too many sl
   };
   // Every slip's a step.
   const left = s.steps.length - s.closer;
-  assert.ok(left >= 1 && left <= s.turns.length);
+  assert.ok(left >= 1 && left <= 2);
   let bad = s;
   for (let i = 0; i < left; i++) {
     assert.equal(bad.phase, 'last');
@@ -354,6 +360,21 @@ test('at closing time everyone tells a bit of it, never his own, and too many sl
   let good = s;
   while (good.phase === 'last') good = tick(good, good.deadline!);
   assert.deepEqual([good.phase, good.ending!.stayed, good.years], ['end', true, words.FIRST_YEAR + 1]);
+});
+
+test('however well it’s gone, at last orders she’s two mistakes away at the most', () => {
+  for (const [n, long] of [[3, false], [5, false], [8, false], [5, true]] as const) {
+    let s = room(n, 11);
+    s = act(s, host(s), { t: 'long', on: long }, 0);
+    // She buys every word of it.
+    for (let i = 0; s.phase !== 'last'; i++) {
+      assert.ok(i < 500);
+      s = s.phase === 'vote' ? act(s, waitingFor(s)[0]!, { t: 'vote', buy: true }, 0) : move(s, dice(i), 5_000_000 + i * 1000);
+    }
+    assert.equal(s.steps.length - s.closer, 2);
+    assert.equal(view(s, 'p1').hello !== null, s.steps.length > 2, 'and if she’s moved, she says so');
+    assert.equal(view(tick(s, s.deadline!), 'p1').hello, null, 'once');
+  }
 });
 
 test('the host can move everything on by himself, and a room of locked phones still gets to the end', () => {
@@ -381,6 +402,23 @@ test('someone who turns up halfway watches, then plays the next one', () => {
   assert.ok(s.seats.includes(late));
 });
 
+test('she’s never short of a way to put it: nothing twice until it’s all been said, and never twice running', () => {
+  // Every call tonight starts with everybody answering, and then it's one of eight lines.
+  let s = act(room(8, 6), 'p1', { t: 'long', on: true }, 0);
+  s = { ...act(s, 'p1', { t: 'start' }, 0), twist: 'loud' };
+  const said: string[] = [];
+  for (let i = 0; s.phase !== 'last' && s.phase !== 'door'; i++) {
+    assert.ok(i < 600);
+    const b = beatOf(s);
+    if (b?.t === 'ask' && (words.ALL_AFTER as readonly string[]).includes(b.line) && said.at(-1) !== `${s.call}: ${b.line}`) said.push(`${s.call}: ${b.line}`);
+    s = s.phase === 'vote' ? act(s, waitingFor(s)[0]!, { t: 'vote', buy: true }, 0) : move(s, dice(i), 5_000_000 + i * 1000);
+  }
+  const lines = said.map((x) => x.replace(/^\d+: /, ''));
+  assert.ok(lines.length > words.ALL_AFTER.length, `${lines.length}`);
+  assert.equal(new Set(lines.slice(0, words.ALL_AFTER.length)).size, words.ALL_AFTER.length);
+  assert.ok(lines.every((l, i) => l !== lines[i - 1]), 'twice running');
+});
+
 test('the pub remembers: more years, new words, and only what could be true', () => {
   const s = until(room(4, 9), phase('paper'));
   const kept = view(s, 'p1').memory!;
@@ -394,8 +432,69 @@ test('the pub remembers: more years, new words, and only what could be true', ()
   const tips = kept.used.tips!;
   assert.ok(tips.length > 0 && tips.every((t) => again.used.tips.includes(t)));
   assert.equal(new Set(again.used.tips).size, again.used.tips.length, 'the same advice twice');
-  assert.deepEqual(cleanMemory({ years: 1e9, nights: -4, used: { tips: ['yes', 'yes', 'nonsense', 7], covers: 'zoo', hats: ['a'] } }), { years: 999, nights: 0, used: { tips: ['yes'] } });
-  for (const bad of [null, 7, 'x', [], { used: null }, { used: 4 }]) assert.deepEqual(cleanMemory(bad), { years: words.FIRST_YEAR, nights: 0, used: {} });
+  assert.deepEqual(cleanMemory({ years: 1e9, nights: -4, used: { tips: ['yes', 'yes', 'nonsense', 7], covers: 'zoo', hats: ['a'] } }), { years: 999, nights: 0, used: { tips: ['yes'] }, wall: [], notes: [] });
+  for (const bad of [null, 7, 'x', [], { used: null }, { used: 4 }, { wall: {}, notes: 'x' }, { wall: [null, 3, {}], notes: [[], { label: 'Linda' }] }]) {
+    assert.deepEqual(cleanMemory(bad), { years: words.FIRST_YEAR, nights: 0, used: {}, wall: [], notes: [] });
+  }
+});
+
+test('regulars go up on the wall, and it says so when somebody’s gone home with her before', () => {
+  const taken = (s: State): State => {
+    let x = until(s, phase('ring'));
+    for (let i = 0; x.phase !== 'end'; i++) {
+      assert.ok(i < 400);
+      const who = waitingFor(x)[0]!;
+      if (x.phase === 'vote') x = act(x, who, { t: 'vote', buy: false }, 0);
+      else if (x.phase === 'pick') x = act(x, who, { t: 'pick', who: who === 'p2' ? 'p3' : 'p2' }, 0);
+      else x = move(x, dice(i), 5_000_000 + i * 1000);
+    }
+    return x;
+  };
+  const first = taken(room(4, 5));
+  assert.deepEqual([first.ending!.taken, first.ending!.times], ['p2', 1]);
+  const { memory } = view(first, 'p1');
+  assert.equal(memory!.wall.find((r) => r.name === 'Baz')!.home, 1);
+  const best = first.ending!.score.filter((r) => r.now === first.ending!.score[0]!.now).map((r) => p(first, r.who).name);
+  assert.deepEqual(memory!.wall.filter((r) => r.bags === 1).map((r) => r.name).sort(), best.sort());
+  // Another night, on another phone, and he can't spell his own name the same way twice.
+  const kept = JSON.parse(JSON.stringify({ ...memory, wall: memory!.wall.map((r) => ({ ...r, name: r.name.toUpperCase() })) })) as unknown;
+  const again = taken(room(4, 6, kept));
+  assert.deepEqual([again.ending!.taken, again.ending!.times], ['p2', 2]);
+  assert.ok(again.ending!.paper[0]!.text.at(-1)!.includes('twice'));
+  assert.equal(again.wall.filter((r) => /baz/i.test(r.name)).length, 1);
+  assert.deepEqual(cleanMemory({ wall: [{ name: ' Nige\n ', home: 2, bags: -1 }, { name: 'NIGE', home: 9 }, { name: 'Dave', home: 0, bags: 0 }, { name: '', home: 3 }, { name: 'x'.repeat(90), bags: 1e9 }] }).wall, [
+    { name: 'Nige', home: 2, bags: 0 },
+    { name: cleanName('x'.repeat(90)), home: 0, bags: 999 },
+  ]);
+});
+
+test('Susan never throws a notebook away: she asks about other nights, and not whoever told her', () => {
+  const s = until(room(5, 9), phase('paper'));
+  const { notes } = view(s, 'p1').memory!;
+  assert.deepEqual(notes[0], { label: words.LAST_TIME.label, who: p(s, s.told[0]!.by).name });
+  assert.ok(notes.length >= 3 && notes.length <= 7, `${notes.length}`);
+  assert.equal(new Set(notes.map((n) => n.label)).size, notes.length);
+  let seen = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const next = until(room(5, seed, JSON.parse(JSON.stringify(view(s, 'p1').memory))), phase('paper'), dice(seed));
+    // She's asked about one, so it's tonight's now.
+    const dug = next.told.filter((t) => notes.some((n) => n.label === t.label) && t.label !== words.LAST_TIME.label);
+    seen += dug.length + next.told.filter((t) => t.label === words.LAST_TIME.label).length;
+    assert.equal(next.notes.filter((n) => n.label === words.LAST_TIME.label).length, 1);
+    assert.equal(new Set(next.notes.map((n) => n.label)).size, next.notes.length);
+  }
+  assert.ok(seen >= 8, `only ${seen} old ones came up in 12 nights`);
+  // Straight from the first call on, with nobody but him who'd know.
+  let own = act(room(3, 3, { nights: 1, notes: [{ label: 'Linda', who: 'dave' }, { label: 'Big Trevor', who: 'Nige' }] }), 'p1', { t: 'start' }, 0);
+  own = { ...own, twist: 'old', digs: 0 };
+  for (let i = 0, calls = 0; calls < 3; i++) {
+    assert.ok(i < 200);
+    const b = beatOf(own);
+    if (b?.t === 'ask' && b.old) assert.notEqual(`${p(own, b.to).name} ${b.lie.label}`, 'Dave Linda', 'his own lie');
+    if (own.phase === 'verdict') calls++;
+    own = move(own, dice(i), 5_000_000 + i * 1000);
+  }
+  assert.deepEqual(cleanMemory({ notes: [{ label: 'Linda', who: 'Nige' }, { label: 'Linda', who: 'Baz' }, { label: 'Something rude', who: 'Baz' }, { label: 'The skip', who: '  ' }] }).notes, [{ label: 'Linda', who: 'Nige' }]);
 });
 
 test('one phone does Barry: the host’s, until somebody takes it on or turns it off', () => {

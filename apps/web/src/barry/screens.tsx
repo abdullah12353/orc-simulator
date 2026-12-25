@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
-import { BACK_MS, callsFor, MAX_PLAYERS, MAX_STRIKES, MIN_PLAYERS, RING_OUT_MS, words, type Action, type PlayerId, type View } from '@orc/barry';
+import { useEffect, useState, type CSSProperties } from 'react';
+import { BACK_MS, callsFor, MAX_PLAYERS, MAX_STRIKES, MIN_PLAYERS, RING_OUT_MS, times, words, type Action, type PlayerId, type Regular, type View } from '@orc/barry';
 import { Secret } from '../party/furniture.tsx';
-import { columns, Cue, Dock, listed, QrCode, Scraps, useMood, useReached } from '../party/pieces.tsx';
+import { Cue, Dock, listed, QrCode, Scraps, useMood, useReached } from '../party/pieces.tsx';
 import { buzz, playClip } from '../party/sound.ts';
 import { Count, type Card, Frame, FromTheBar, Fuse, Mat, mateOf, Mug, Mugs, Nearer, Notebook, OnThePhone, orcOf, Plaque, Rules, saysItself, Shout, Strip, TapHim, useCount, usePassed } from './pieces.tsx';
 import { smallEnough } from './picture.ts';
@@ -22,16 +22,17 @@ interface Props {
 }
 
 const small = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
-const HOW_OFTEN = ['', 'once', 'twice', 'three times'];
 
 export function Screen(props: Props) {
   const { view } = props;
   if (view.phase === 'lobby') return <Lobby {...props} />;
   if (view.phase === 'paper') return <Paper key={view.game} {...props} />;
   const place = `${view.game}.${view.at}`;
+  // It keeps out of the way when he's got a phone to answer, and once there's nothing left to say about where she is.
+  const busy = view.caller === view.me && (view.phase === 'ring' || view.beat?.t === 'where');
   return (
     <>
-      {view.call > 0 && view.phase !== 'end' && view.phase !== 'door' && <Progress key={`strip${place}`} {...props} />}
+      {view.call > 0 && view.phase !== 'end' && view.phase !== 'door' && !busy && <Progress key={`strip${place}`} {...props} />}
       {!view.seats.includes(view.me) && <p className="notice">You’re watching this one. You’re in from the next game.</p>}
       <Phase key={place} {...props} />
       <Foot key={`foot${place}`} {...props} />
@@ -66,14 +67,19 @@ function Phase(props: Props) {
   }
 }
 
+/** How many mistakes there are left in it, at closing time. */
+const mistakes = (view: View): string => ['She’s here', 'One mistake and she’s here', 'Two mistakes and she’s here'][view.steps.length - view.closer] ?? '';
+
 /** Which call it is, and how close she's got. It keeps a straight face until she's said. */
 function Progress({ view, skew }: Props) {
   const told = useReached(view.phase === 'verdict' ? view.movedAt + skew + AT.verdict.place : 0);
+  const closing = view.phase === 'last';
   return (
-    <header className="progress">
+    <header className="progress" data-in={view.phase}>
       <p>
-        <b>{view.phase === 'last' ? 'Closing time' : view.phase === 'lineup' || view.phase === 'pick' ? 'She’s here' : `Call ${view.call} of ${view.calls}`}</b>
-        {view.cover && <span>Barry’s {small(view.cover.at)}</span>}
+        <b>{closing ? 'Closing time' : view.phase === 'lineup' || view.phase === 'pick' ? 'She’s here' : `Call ${view.call} of ${view.calls}`}</b>
+        {/* She's about to ask them where he was, so it isn't up there then. */}
+        {closing ? <span>{mistakes(view)}</span> : view.cover && <span>Barry’s {small(view.cover.at)}</span>}
       </p>
       <Strip view={view} closer={told || view.verdict?.bought ? view.closer : view.closer - 1} />
     </header>
@@ -83,17 +89,22 @@ function Progress({ view, skew }: Props) {
 /** How long a screen's left alone before the small print turns up under it. */
 const SMALL_PRINT_MS = 6_000;
 
+/** When everybody's looking up, or making a racket, there's nothing under it. */
+const NO_SMALL_PRINT: readonly (string | undefined)[] = ['noise', 'barry', 'all', 'hush', 'gaffe', 'photo', 'roar'];
+
 /** Who everybody's waiting for, the host's way past somebody who's gone to the toilet, and the noises. */
 function Foot({ view, skew, act }: Props) {
   const [sure, setSure] = useState(false);
   const late = useReached(view.movedAt + skew + SMALL_PRINT_MS);
   const voting = view.phase === 'vote' || view.phase === 'pick';
   const others = view.waiting.filter((id) => id !== view.me);
-  const isHost = view.host === view.me;
+  // Everywhere else, the clock does it for him.
+  const stuck = view.host === view.me && (view.phase === 'brief' || view.phase === 'ring');
+  if (view.phase === 'door' || NO_SMALL_PRINT.includes(view.beat?.t)) return null;
   return (
     <footer className="waiting">
       {voting && !view.waiting.includes(view.me) && others.length > 0 && <p>Waiting for {listed(others.map((id) => mateOf(view, id)))}.</p>}
-      {isHost && late && (
+      {stuck && late && (
         <button className="link" onClick={() => (sure ? (setSure(false), act({ t: 'force', at: view.at })) : setSure(true))}>
           {sure ? 'Sure? Tap again to move everybody on' : 'Move everybody on'}
         </button>
@@ -189,6 +200,7 @@ function Lobby({ view, act, picture, hang }: Props) {
         ))}
       </ul>
       {isHost && <Length view={view} act={act} />}
+      <OnTheWall wall={view.memory?.wall ?? []} />
       <Noises view={view} act={act} />
       <details className="how">
         <summary>How does it work?</summary>
@@ -210,6 +222,25 @@ function Lobby({ view, act, picture, hang }: Props) {
         )}
       </Dock>
     </>
+  );
+}
+
+/** Everybody who's made a name for himself in here, once anybody has. */
+function OnTheWall({ wall }: { wall: readonly Regular[] }) {
+  if (wall.length === 0) return null;
+  return (
+    <section className="on-the-wall">
+      <h2 className="rule">On the wall</h2>
+      <ul>
+        {wall.slice(0, 8).map((r) => (
+          <li key={r.name}>
+            <b>{r.name}</b>
+            {r.home > 0 && <span>Gone home with Susan {times(r.home)}</span>}
+            {r.bags > 0 && <span>Won the bag {times(r.bags)}</span>}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -472,16 +503,19 @@ function Asked(props: Props) {
   useMood(mine ? 'red' : 'paper');
   const doubted = view.claim && !view.claim.backed && view.claim.time >= view.movedAt;
   const again =
-    b.t === 'check' && (b.by === view.me ? 'You told her that. See if he gets it right.' : b.by === view.talker ? null : mine ? `${mateOf(view, b.by)} told her that one. You were listening, weren’t you?` : `${mateOf(view, b.by)} told her that one. Is that what he said?`);
+    b.t === 'ask'
+      ? b.old && (mine ? 'That was another night. You remember, don’t you?' : 'That was another night. Is that what he told her?')
+      : b.by === view.me
+        ? 'You told her that. See if he gets it right.'
+        : b.by !== view.talker && (mine ? `${mateOf(view, b.by)} told her that one. You were listening, weren’t you?` : `${mateOf(view, b.by)} told her that one. Is that what he said?`);
   if (mine) {
     return (
       <>
-        <Cue tag={view.as ? `You’re ${view.as}` : 'You’re on'}>Read it out, then answer her</Cue>
+        <Cue tag={view.as === 'Barry' ? 'You’re Barry' : 'You’re on'}>{view.as && view.as !== 'Barry' ? `You’re ${view.as}. Read it out, then answer her` : 'Read it out, then answer her'}</Cue>
         <Notebook hello={view.hello}>{b.line}</Notebook>
         <Fuse view={view} skew={skew} />
         {again && <p className="told-her">{again}</p>}
-        {!view.as && <Rules view={view} whose="Barry says" />}
-        {view.as && view.twist?.house && <Rules view={{ ...view, tip: null }} whose="" />}
+        <Rules view={view} whose="Barry says" />
         {doubted ? (
           <p className="told-her">{mateOf(view, view.claim!.by)} reckons he’s caught you.</p>
         ) : (
@@ -512,7 +546,7 @@ function Asked(props: Props) {
         </Notebook>
       </div>
       {again && <p className="told-her">{again}</p>}
-      {!view.as && <Rules view={view} whose={`${mateOf(view, view.talker)}’s orders`} />}
+      <Rules view={view} whose={`${mateOf(view, view.talker)}’s orders`} />
       {view.game === 1 && view.call === 2 && view.tip && !view.as && <p className="quiet">If he forgets, or he changes the story, catch him.</p>}
       <Listening {...props} />
     </>
@@ -649,18 +683,15 @@ function PutHimOn({ view, act, picture }: Props) {
         <small>{mine ? 'You’re' : `${mateOf(view, b.to)}’s`}</small>
         <strong>{b.as}</strong>
       </div>
+      {mine && <p className="aloud">{barry ? 'Do the voice. Take the phone off him and say hello to your wife.' : 'Do the voice. You’ve never been one before, and it’s going to show.'}</p>}
+      {view.caller === view.me && <p className="aloud">Hand it over. You’re off the hook.</p>}
       {barry && <Frame picture={picture} className="little" />}
-      {mine ? (
-        <>
-          <p className="aloud">{barry ? 'Do the voice. Take the phone off him and say hello to your wife.' : 'Do the voice. You’ve never been one before, and it’s going to show.'}</p>
-          <Dock>
-            <button className="main" onClick={() => act({ t: 'next', at: view.at })}>
-              I’ve got the phone
-            </button>
-          </Dock>
-        </>
-      ) : (
-        view.caller === view.me && <p className="aloud">Hand it over. You’re off the hook.</p>
+      {mine && (
+        <Dock>
+          <button className="main" onClick={() => act({ t: 'next', at: view.at })}>
+            I’ve got the phone
+          </button>
+        </Dock>
       )}
     </>
   );
@@ -741,7 +772,7 @@ function Baaaarry({ view }: Props) {
 
 function Vote({ view, skew, act }: Props) {
   useMood(view.voter ? 'paper' : 'ink');
-  const strikes = view.strikes > 0 && `Caught ${HOW_OFTEN[view.strikes]}, so that’s ${view.strikes} against already.`;
+  const strikes = view.strikes > 0 && `Caught ${times(view.strikes)}, so that’s ${view.strikes} against already.`;
   if (!view.voter) {
     return (
       <>
@@ -806,7 +837,7 @@ function TheVerdict({ view, skew, act, picture }: Props) {
           <section>
             <h2>No chance</h2>
             {v.no.length > 0 ? <Mugs view={view} ids={v.no} className="tiny" /> : <p>{v.strikes > 0 ? '' : 'Nobody'}</p>}
-            {v.strikes > 0 && <p>and he got caught {HOW_OFTEN[v.strikes]}</p>}
+            {v.strikes > 0 && <p>and he got caught {times(v.strikes)}</p>}
           </section>
         </div>
       )}
@@ -846,7 +877,7 @@ function LastOrders(props: Props) {
       <p className="so-far">
         {t.no} of {t.of}: <b>{t.label}</b>
       </p>
-      <Notebook>{t.slipped ?? t.line}</Notebook>
+      <Notebook hello={t.slipped ? null : view.hello}>{t.slipped ?? t.line}</Notebook>
       {t.slipped ? (
         <h1 className="stamp bad">Wrong</h1>
       ) : (
@@ -946,7 +977,7 @@ function Pick({ view, skew, act, picture }: Props) {
       <h1 className="headline small">Who’s the most Barry?</h1>
       <Fuse view={view} skew={skew} />
       {view.seats.includes(view.me) && (
-        <div className="line-up" style={columns(others.length)}>
+        <div className={`line-up${others.length === 4 ? ' square' : ''}`} style={{ '--across': others.length > 6 ? 4 : others.length === 3 || others.length > 4 ? 3 : 2 } as CSSProperties}>
           {others.map((id) => (
             <button key={id} type="button" className={`pick-mug${view.pick === id ? ' on' : ''}`} aria-pressed={view.pick === id} onClick={() => act({ t: 'pick', who: id })}>
               <Mug view={view} id={id} barry={{ picture }} />
@@ -967,6 +998,7 @@ function End({ view, skew, act, picture }: Props) {
   const passed = usePassed([from + AT.end.what, from + AT.end.grass]);
   const [told, outed] = [passed >= 1, passed >= 2];
   const mine = e.taken === view.me;
+  const again = e.times > 1;
   const [live] = useState(() => Date.now() < from + AT.end.grass);
   useMood(!told ? 'ink' : e.stayed || mine ? 'red' : 'paper');
   useEffect(() => {
@@ -984,7 +1016,7 @@ function End({ view, skew, act, picture }: Props) {
     <>
       <Cue tag="Everybody">{e.stayed ? '“One more year! One more year!”' : mine ? 'Wipe your feet' : `Wave to ${mateOf(view, e.taken)}`}</Cue>
       <Shout as="h1" className={live ? 'lands' : ''}>
-        {e.stayed ? 'He’s staying' : mine ? 'You’re going home' : `She’s got ${mateOf(view, e.taken)}`}
+        {e.stayed ? 'He’s staying' : `${mine ? 'You’re going home' : `She’s got ${mateOf(view, e.taken)}`}${again ? ' again' : ''}`}
       </Shout>
       {e.stayed ? (
         <>
@@ -997,7 +1029,13 @@ function End({ view, skew, act, picture }: Props) {
           <div className="taken">
             <Mug view={view} id={e.taken!} />
           </div>
-          <p className="aloud">{mine ? 'She’s got you a cardigan. It’s shepherd’s pie. You’re called Barry now.' : 'He’s got a cardigan on already. The real Barry was a coat the whole time.'}</p>
+          <p className="aloud">
+            {mine
+              ? again
+                ? 'Your cardigan’s where you left it. It’s shepherd’s pie. You’re Barry again.'
+                : 'She’s got you a cardigan. It’s shepherd’s pie. You’re called Barry now.'
+              : `${again ? 'He knew the way. He got in the front.' : 'He’s got a cardigan on already.'} The real Barry was a coat the whole time.`}
+          </p>
           {outed && view.barry && <FromTheBar picture={picture}>{view.barry.line}</FromTheBar>}
         </>
       )}
@@ -1060,7 +1098,7 @@ function Paper({ view, skew, act, picture }: Props) {
                 <Mug view={view} id={s.who} />
                 <p>
                   <b>{s.now === best ? (e.score.filter((x) => x.now === best).length > 1 ? 'Shares the bag' : 'Wins the bag') : orcOf(view, s.who)}</b>
-                  <small>{[s.who === e.grass && 'Was the grass.', s.who === e.taken && 'Went home with Susan.', picked(s.who) > 0 && `${picked(s.who)} thought he was the most Barry.`].filter(Boolean).join(' ')}</small>
+                  <small>{[s.who === e.grass && 'Was the grass.', s.who === e.taken && 'Went home with Susan.', picked(s.who) > 0 && `${picked(s.who)} ${picked(s.who) === 1 ? 'vote' : 'votes'} for most Barry.`].filter(Boolean).join(' ')}</small>
                 </p>
                 <strong>
                   {s.now}
@@ -1090,7 +1128,7 @@ export const cardFor = (view: View): Card | null => {
     case 'brief':
       return { title: 'Lock the door', under: 'Phones up loud. Susan could ring any of you.', mood: 'ink' };
     case 'last':
-      return view.turn!.no === 1 ? { title: 'Last orders', under: 'She wants the whole story again. A bit each, and it’d better match.', mood: 'ink' } : null;
+      return view.turn!.no === 1 ? { title: 'Last orders', under: `She wants the whole story again, a bit each. ${mistakes(view)}.`, mood: 'ink' } : null;
     case 'lineup':
       return view.turn!.no === 1 ? { title: 'Everybody’s Barry', under: 'She’s got a question for each of you.', mood: 'red' } : null;
     default:

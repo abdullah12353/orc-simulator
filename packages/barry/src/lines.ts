@@ -55,6 +55,8 @@ export const CHEERS: readonly BarryLine[] = [
   { clip: 'cheer-2', line: 'That’s why I love this place!' },
   { clip: 'cheer-3', line: 'Pork scratchings for that orc!' },
   { clip: 'cheer-4', line: 'Get in! I’ve never been so proud!' },
+  { clip: 'cheer-5', line: 'She’s bought it! I’d have bought it!' },
+  { clip: 'cheer-6', line: 'You should be in Parliament, my son!' },
 ];
 /** When she hasn't. */
 export const WINCES: readonly BarryLine[] = [
@@ -62,6 +64,8 @@ export const WINCES: readonly BarryLine[] = [
   { clip: 'wince-2', line: 'That’s my wife, that is. Sharp as you like.' },
   { clip: 'wince-3', line: 'Has anybody got a hat I can live in?' },
   { clip: 'wince-4', line: 'Everybody stay calm. Where’s the back door?' },
+  { clip: 'wince-5', line: 'Thirty years, and I’ve never got one past her.' },
+  { clip: 'wince-6', line: 'Right. Somebody put a coat over me.' },
 ];
 export const HANDBRAKE: BarryLine = { clip: 'handbrake', line: 'That’s her handbrake. I’d know that handbrake anywhere.' };
 export const ONE_MORE_YEAR: BarryLine = { clip: 'stays', line: 'One more year! One more year!' };
@@ -123,12 +127,13 @@ export const MOUTHS: readonly (readonly [string, string])[] = [
   ['pasty', 'nasty'], ['bees', 'knees'], ['tank', 'bank'], ['cement', 'the tent'],
 ];
 
-export type TwistId = 'drunk' | 'notes' | 'early' | 'hurry' | 'grass' | 'loud' | 'noisy' | 'swap' | 'headache' | 'duke';
+export type TwistId = 'drunk' | 'notes' | 'old' | 'early' | 'hurry' | 'grass' | 'loud' | 'noisy' | 'swap' | 'headache' | 'duke';
 
 /** From the second game in a pub, tonight's different. Somebody reads it out. */
 export const TWISTS: Readonly<Record<TwistId, { title: string; text: string; /** A rule on every call, for everybody. */ house?: string }>> = {
   drunk: { title: 'Barry’s in a very good mood', text: 'He’s found a hat and he can’t keep his voice down. He’ll be joining in with every call.' },
   notes: { title: 'She’s got a notebook', text: 'It’s got tabs in it. Tonight she’ll check everything twice, so listen to each other’s lies for once.' },
+  old: { title: 'She’s found the old notebook', text: 'She’s kept every word you’ve ever told her, and tonight she’s going through it. You’d better remember, because she does.' },
   early: { title: 'She’s already got her coat on', text: 'Nobody’s even picked up yet and she’s got her coat on. She starts one step closer.' },
   hurry: { title: 'She’s got a cake in the oven', text: 'So she’s in a hurry. You’ve got half as long to answer. Don’t think. You weren’t going to anyway.' },
   grass: { title: 'There’s a grass in the pub', text: 'One of you has promised Susan that Barry’ll be home tonight, and he’s been paid for it. Look round the table. It’s whoever’s smiling.' },
@@ -179,7 +184,7 @@ export interface Lead {
   text: string;
 }
 
-/** The Herald, when he's still in the pub. `{years}`, `{at}` ("at the dentist") and `{thing}` ("a goose"). */
+/** The Herald, when he's still in the pub. `{years}`, and `{at}` ("at the dentist"). */
 export const STAYED: readonly Lead[] = [
   { id: 'means', headline: 'Leave means leave, says man who hasn’t', text: 'Barry, 63, spent last night where he’s spent every night for {years} years. Asked when he’s going home, he said the people had spoken. The people were in the pub.' },
   { id: 'remain', headline: 'Barry to remain', text: 'It’s official. After a long night on the phone, Barry’s stopping in the Leavers Arms for another year. Susan’s asked for that in writing. Nobody in the Leavers Arms can write. Talks go on.' },
@@ -187,6 +192,12 @@ export const STAYED: readonly Lead[] = [
   { id: 'tea', headline: 'No deal on tea', text: 'Barry’s tea was at six. That was {years} years ago. A man who’s seen it says it’s still on the table, it’s got a plate over it, and it’s started to hum.' },
   { id: 'rang', headline: 'Everything’s fine, says pub', text: 'The Leavers Arms has told Susan that Barry was {at} all night. The Herald rang to check. They’ve never heard of him, and they’d like to know who’s going to clean that up.' },
   { id: 'freedom', headline: 'Man celebrates freedom by not moving', text: 'Barry could’ve gone anywhere last night. He’s free. He’s said so for {years} years, usually from the same stool. He says it’s about having the choice.' },
+  { id: 'left', headline: 'Man who left still here', text: 'Barry left at six o’clock. He left again at eight, and twice more before closing. Witnesses say he got as far as the coats every time. “I’m a Leaver,” he said, sitting down.' },
+  { id: 'form', headline: 'Pub closes its border', text: 'From last night, anybody who wants to get into the Leavers Arms needs a form. Susan hasn’t got the form. Nobody’s got the form. There isn’t a form. Barry calls that a strong position.' },
+  { id: 'vote', headline: 'Barry wins vote to stay in pub', text: 'It was one vote to none. Barry counted it himself, and then he asked for a recount, because he’d enjoyed it. Susan says nobody told her there was a vote. Barry says it was on the beer mats.' },
+  { id: 'talks', headline: 'Talks enter year {years}', text: 'Susan wants him home by six. Barry’s offered her a wave through the window. Both sides say they’ve never been closer. It’s eleven miles.' },
+  { id: 'stool', headline: 'Stool to be named after Barry', text: 'After {years} years, the stool in the corner’s officially called Barry. So is the man on it. Staff have been asked to check which one they’re talking to. The stool’s the better listener.' },
+  { id: 'indefinite', headline: 'Indefinite leave to remain', text: 'The landlord’s made it official. Barry can stay for ever, as long as he stops telling the story about the ferry. He’s appealing.' },
 ];
 /** The Herald, when somebody's gone home with her. `{who}`. */
 export const TAKEN: readonly Lead[] = [
@@ -195,6 +206,18 @@ export const TAKEN: readonly Lead[] = [
   { id: 'wrong', headline: 'Wrong man leaves pub', text: '{who} put up a fight as far as the car, and then he asked what was for tea. It’s shepherd’s pie. He’s not coming back.' },
   { id: 'deal', headline: 'A deal at last', text: 'Susan gets a husband. Barry gets to stay. {who} gets a list of jobs and a clean vest. Nobody’s happy with it, which means it’s a proper deal.' },
   { id: 'coat', headline: 'Coat with feet questioned', text: 'Last night the Leavers Arms was full of men who said they were Barry, and one coat with feet. Susan looked at the coat for a very long time. Then she took {who} home, because he was nearer.' },
+  { id: 'best', headline: 'Best Barry wins', text: 'Everybody in the Leavers Arms said he was Barry. {who} said it best. He’s since explained that he was joking. Susan’s since explained about the gutters.' },
+  { id: 'pots', headline: 'Missing man seen at garden centre', text: '{who} was pushing a trolley, and he had a fleece on. Witnesses say he looked up once, as if he’d heard a pub. Then Susan asked him what he thought of the pots.' },
+  { id: 'receipt', headline: 'Husband exchanged without receipt', text: 'Susan came in for a Barry and went home with {who}. He’s younger, he’s greener, and he’s already done the gate. She won’t be bringing him back.' },
+  { id: 'darts', headline: 'Pub loses {who}, keeps Barry', text: 'The Leavers Arms says {who} won’t be in tonight, or at all. His darts are for sale. Barry says nobody’s ever done more for him, and could somebody remind him what he was called.' },
+  { id: 'settling', headline: '{who} settling in well', text: 'He’s had his tea, he’s had a bath and he’s been shown where the bins go. Asked if he’d like to say anything to his friends, {who} said he used to think he had some.' },
+];
+
+/** Under that, when it's not his first time: his second, his third, and every time after. `{times}` is "4 times". */
+export const TAKEN_AGAIN: readonly string[] = [
+  'That’s twice now. He says he only went back for his hat.',
+  'That’s three times. He’s got his own peg.',
+  'That’s {times}. His mug says “Barry” on it, and he’s stopped correcting people.',
 ];
 
 /** The best liar of the night: `{who}`. */
@@ -202,16 +225,73 @@ export const BEST_LIAR: readonly string[] = [
   'Nobody got more past Susan than {who}. It’s the face. It’s very honest, and there’s nothing behind it.',
   '{who} could sell a boat to a horse. If {who} ever tells you anything, sit down first and then ring somebody.',
   'Susan believed nearly every word out of {who}. So did {who}, which is how it’s done.',
+  'By the end, {who} had Susan saying sorry for ringing. He’s been offered a job in government. He said no, but he was lying.',
+  '{who} lies like other people breathe. He doesn’t know he’s doing it, and it’s louder when he’s asleep.',
+  '{who} told her six things, and she wrote down seven. That’s talent.',
+  'If {who} says it’s sunny, take a coat. Susan didn’t, and she’s soaked.',
+  '{who} said all that to a poor woman on the phone, and then he had a sandwich. The Herald’s impressed, and it’s locked its doors.',
 ];
 /** The worst: `{who}`. */
 export const WORST_LIAR: readonly string[] = [
   '{who} couldn’t lie to a hen. Susan’s asked if {who} is all right, and whether somebody could sit with him.',
   'Then there’s {who}, who had one job and did a different one. Barry’s asked for {who} to be kept away from phones.',
   '{who} went the colour of a ham and started again twice. It’s been framed.',
+  '{who} lies the way a cow goes downstairs. He gets there, but everybody’s had to stop and watch.',
+  '{who} did very well to begin with. Then he picked the phone up.',
+  'The less said by {who}, the better. That’s what Barry told him beforehand, as well.',
+  'And then {who} had a go. Susan’s rung back to say thank you. She hasn’t laughed like that since the wedding.',
+  '{who} got confused and told her the truth, twice. Luckily she didn’t believe that either.',
 ];
 /** Whoever grassed most: `{who}` and `{times}`. */
 export const GRASSED: readonly string[] = [
   '{who} caught his own mates out {times}, in front of Susan, for a pork scratching. He’ll be sat on his own from now on.',
   'Grass of the night’s {who}, who pointed at a friend {times} and enjoyed it. There’s a word for that, and it’s “Susan’s favourite”.',
+  'It’s {who}, who said he’d caught somebody {times}, and he was right, which is the worst thing about him.',
+  'Whatever you tell {who}, you’re telling Susan. He told on his mates {times}, and he’d do it again for a crisp.',
+  '{who} grassed {times} and never blinked. He says it was for the good of the pub. The pub’s asked him to drink up.',
+  'Mind what you say round {who}. He’s told on people {times}, and he’s started carrying a pencil.',
 ];
-export const NOBODY_GRASSED = 'Nobody grassed anybody up. That’s either loyalty, or not one of you was listening.';
+export const NOBODY_GRASSED: readonly string[] = [
+  'Nobody grassed anybody up. That’s either loyalty, or not one of you was listening.',
+  'Not one of you told on anybody. The Herald’s proud, and a bit suspicious.',
+  'Nobody. Either nobody got anything wrong, or nobody could hear it over the noise.',
+  'Nobody. You covered for each other all night. It’s the nicest thing that’s ever happened in that pub, and it was for a crime.',
+];
+
+/** After who was the dentist, and who was Barry. */
+export const SHRUGS: readonly string[] = [
+  'Nobody’s been able to explain that, and nobody’s been asked back.',
+  'It’s since come out that none of that was true.',
+  'Everybody says it was very lifelike.',
+  'No qualifications have been found.',
+  'Nobody checked, because nobody wanted to know.',
+];
+/** The end of what Susan was told. */
+export const IN_WRITING: readonly string[] = [
+  'Susan’s got all of it in writing.',
+  'Susan’s had it laminated.',
+  'It comes to four pages, and there’s a map.',
+  'Experts say some of that could have happened, but not on the same day.',
+  'Susan’s going to read it out at Christmas.',
+  'The Herald’s been through it twice and can’t find a word that’s true.',
+  'It’s gone on the fridge, next to last year’s.',
+];
+/** The last thing in the paper, and a different one every night. */
+export const AND_FINALLY: readonly { id: string; title: string; text: string }[] = [
+  { id: 'lost', title: 'Lost', text: 'One husband. Answers to “Barry”, or to a packet of crisps being opened. Last seen {years} years ago, nipping out.' },
+  { id: 'crossword', title: 'The crossword', text: 'One across: “Where’s Barry?” Three letters. We’ll print the answer as soon as Susan stops reading the paper.' },
+  { id: 'cooking', title: 'Cooking', text: 'This week it’s shepherd’s pie. First, let the shepherd go.' },
+  { id: 'apology', title: 'An apology', text: 'Last week we said that Barry spends all day lying about in the pub. He’s asked us to make it clear that he sits.' },
+  { id: 'jobs', title: 'Jobs', text: 'The Leavers Arms needs a cleaner. Must be brave. The last one’s still in there.' },
+  { id: 'letters', title: 'Letters', text: '“Sir, I’ve lived next door to the Leavers Arms for thirty years, and I’d like it to stop.” Name and address withheld. We know it’s you, Keith.' },
+  { id: 'choir', title: 'Dear Herald', text: '“My husband’s gone to choir practice every night for six years, and he still can’t sing. Should I be worried?” No. But go to the pub, and shout his name.' },
+  { id: 'weather', title: 'The weather', text: 'It’ll be wet in this valley, and worse in the next one, which is no more than they deserve.' },
+  { id: 'births', title: 'Births', text: 'None. Somebody in the Leavers Arms thought he’d had a baby, but it was a pie.' },
+  { id: 'sport', title: 'Sport', text: 'The darts had to be stopped, because somebody won. It’s never happened before, and nobody knew what to do.' },
+  { id: 'travel', title: 'Travel news', text: 'There’s a queue at the border again. It’s one man. He’s lost his form, and he’s blaming the queue.' },
+  { id: 'health', title: 'Health', text: 'A doctor’s told the valley to eat more vegetables. The valley’s told him where he can grow them.' },
+  { id: 'stars', title: 'Your stars', text: 'If it’s your birthday this week, somebody in the pub’s going to say he’s left your present at home. There’s no present.' },
+  { id: 'sale', title: 'For sale', text: 'One canoe, hardly used, stuck on some stairs. Buyer collects. Buyer brings a saw.' },
+  { id: 'found', title: 'Found', text: 'One shoe, one ladder and half a trifle, all in the same tree. The owner can have them back if he can explain it.' },
+  { id: 'goose', title: 'Crime', text: 'The goose has been caught. It’s said nothing, and it’s asked for a lawyer.' },
+];

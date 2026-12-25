@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { content, allText, forbiddenNameIn, swearIn } from '@orc/content';
+import { MAX_NAME } from '@orc/party';
 import { MAX_PLAYERS, words, type Lie } from '../src/index.ts';
 
 const lies: [string, readonly Lie[]][] = [
@@ -18,9 +19,9 @@ const lies: [string, readonly Lie[]][] = [
 const everything = allText(words, 'words').filter(([where]) => !/\.(id|clip|fits|t)(\[\d+\])?$| key$/.test(where));
 
 test('there’s enough of everything for a lot of nights', () => {
-  const least = { COVERS: 28, ASKS: 60, WRONG: 40, TIPS: 60, MOUTHS: 60, SHOUTS: 20, ALL_ASKS: 16, BARRY_ASKS: 20, BOSS_ASKS: 12, HUSHES: 10, ROAR_ASKS: MAX_PLAYERS, OPENERS: 11, STAYED: 5, TAKEN: 5 } as const;
+  const least = { COVERS: 28, ASKS: 60, WRONG: 40, TIPS: 60, MOUTHS: 60, SHOUTS: 20, ALL_ASKS: 16, BARRY_ASKS: 20, BOSS_ASKS: 12, HUSHES: 10, ROAR_ASKS: MAX_PLAYERS, OPENERS: 11, STAYED: 12, TAKEN: 10, AND_FINALLY: 16, BEST_LIAR: 8, WORST_LIAR: 8, GRASSED: 6 } as const;
   for (const [bank, n] of Object.entries(least)) assert.ok((words[bank as keyof typeof least] as readonly unknown[]).length >= n, `${bank} has too few`);
-  assert.ok(Object.keys(words.TWISTS).length >= 10);
+  assert.ok(Object.keys(words.TWISTS).length >= 11);
 });
 
 test('nothing’s in there twice', () => {
@@ -35,10 +36,10 @@ test('nothing’s in there twice', () => {
   once('a noise', [...words.WRONG.map((w) => w.card), ...words.COVERS.flatMap((c) => c.noises)]);
   once('something mouthed', words.MOUTHS.map((m) => m[0]));
   once('a line', [...words.OPENERS, ...words.BOUGHT, ...words.DOUBTED, ...words.CHECKS]);
-  // Two lies with one name would be two different things in Susan's notes.
-  const general = lies.flatMap(([, bank]) => bank.map((l) => l.label));
-  once('a label', general);
-  for (const c of words.COVERS) once(`a label at ${c.id}`, [...general, ...c.asks.map((a) => a.label)]);
+  once('a piece in the paper', [...words.STAYED, ...words.TAKEN, ...words.AND_FINALLY].map((p) => p.id));
+  once('something Barry says', [...words.SHOUTS, ...words.RINGS, ...words.CHEERS, ...words.WINCES, words.HANDBRAKE, words.ONE_MORE_YEAR, words.HAS_SHE_GONE].map((b) => b.clip));
+  // Two lies with one name would be two different things in Susan's notes, and she keeps them.
+  once('a label', [...lies.flatMap(([, bank]) => bank.map((l) => l.label)), ...words.COVERS.flatMap((c) => c.asks.map((a) => a.label)), words.LAST_TIME.label]);
 });
 
 test('every lie fits every way she has of asking about it', () => {
@@ -85,6 +86,10 @@ test('a line for every place she stops and every year he’s out', () => {
   assert.equal(words.YEARS.length, 18);
   for (const l of [...words.YEARS, ...words.OPENERS]) assert.ok(l.length <= 70, l);
   for (const { house, text } of Object.values(words.TWISTS)) assert.ok(text.length <= 160 && (house ?? '').length <= 45, text);
+  // The longest thing she could ask about, and the longest name there is, in the lines with the most else in them.
+  const longest = Math.max(...[...lies.flatMap(([, bank]) => bank), ...words.COVERS.flatMap((c) => c.asks), words.LAST_TIME].map((l) => l.told.length));
+  for (const l of [...words.OLD_NOTES, ...words.LINE_UP, ...words.CHECKS]) assert.ok(l.replaceAll('{who}', 'x'.repeat(MAX_NAME)).replace('{told}', '').length + longest <= 135, l);
+  assert.ok(words.LINE_UP.length >= MAX_PLAYERS, 'nobody in the line-up gets the same line');
 });
 
 test('the tone: rude, never vulgar, nobody real, and no straight quotes', () => {

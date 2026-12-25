@@ -122,6 +122,35 @@
   text-align: center;
   text-wrap: balance;
 }
+/* A little brass plate each. */
+.on-the-wall ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  justify-content: center;
+  margin: 0.8rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.on-the-wall li {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: 0.45rem 1.3rem 0.5rem;
+  border: 2px solid #1d1a16;
+  background:
+    radial-gradient(circle at 0.6rem 50%, #6b4c17 0 0.14rem, transparent 0.16rem),
+    radial-gradient(circle at calc(100% - 0.6rem) 50%, #6b4c17 0 0.14rem, transparent 0.16rem),
+    linear-gradient(170deg, #f0d893, var(--brass) 45%, #c39643);
+  color: #1d1a16;
+  font-size: 0.95rem;
+  line-height: 1.25;
+  text-align: center;
+}
+.on-the-wall li b {
+  font: 400 1.35rem/1.1 var(--poster);
+  text-transform: uppercase;
+}
 .hang-it {
   display: grid;
   gap: 0.4rem;
@@ -769,12 +798,67 @@
   zoom: 0.8;
 }
 
+/* Four of them's two and two, and still all on one screen. */
+.line-up.square {
+  width: min(18rem, 100%);
+  margin-inline: auto;
+}
+
 @media (max-width: 350px) {
   .scene-of-it {
     grid-template-columns: 5.6rem 1fr;
   }
   .on-the-phone {
     width: 5.6rem;
+  }
+}
+/* Most phones, once the browser's had its share. Whatever he's got to read comes before the furniture. */
+@media (max-height: 700px) {
+  .ringing strong {
+    font-size: clamp(4rem, 22vw, 8rem);
+  }
+  .mat {
+    width: min(17.5rem, 82vw, 46dvh);
+    padding: 1.9rem 1.5rem;
+  }
+  .mat q {
+    font-size: 1.1rem;
+  }
+  .mat b {
+    font-size: 1rem;
+  }
+  .frame:has(+ .plaque) {
+    width: min(14rem, 100%);
+  }
+  .frame:has(+ .plaque) img {
+    max-height: 32dvh;
+  }
+  .plaque strong {
+    font-size: 3.2rem;
+  }
+  .taken {
+    width: 8.5rem;
+  }
+  .frame.little {
+    width: 6.8rem;
+  }
+  .barry .brief,
+  .tonight .aloud {
+    font-size: 1.2rem;
+  }
+  .barry .verdict .stamp {
+    font-size: clamp(2.8rem, 14vw, 4rem);
+  }
+  /* She's just said where she is, and then it's all about that. */
+  .progress[data-in='verdict'],
+  .progress[data-in='lineup'] .strip,
+  .progress[data-in='pick'] .strip {
+    display: none;
+  }
+}
+@media (max-height: 600px) {
+  .progress .strip {
+    display: none;
   }
 }
 

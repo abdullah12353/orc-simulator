@@ -318,7 +318,11 @@ const SAID = { 'oi-oi': [0, 2.45], 'which-tea': [2.5, 6.98], moat: [7, 13.55], '
 if (existsSync(PICKED)) for (const [name, [from, to]] of Object.entries(SAID)) ffmpeg(['-ss', String(from), '-t', String(to - from), '-i', PICKED, '-af', evenly, '-b:a', '80k'], name);
 else console.log('No voices/designs/barry-7.mp3 here, so Barry’s own clips are left as they are.');
 const takes = existsSync(TAKES) ? readdirSync(TAKES).filter((f) => f.endsWith('.mp3')) : [];
-for (const f of takes) ffmpeg(['-i', join(TAKES, f), '-af', evenly, '-b:a', '80k'], f.slice(0, -4));
+for (const f of takes) {
+  const name = f.slice(0, -4);
+  if (name in SOUNDS) throw new Error(`There’s already a sound called ${name}. Call Barry’s something else.`);
+  ffmpeg(['-i', join(TAKES, f), '-af', evenly, '-b:a', '80k'], name);
+}
 
 const names = readdirSync(TO).filter((f) => f.endsWith('.mp3')).map((f) => f.slice(0, -4)).sort();
 writeFileSync(

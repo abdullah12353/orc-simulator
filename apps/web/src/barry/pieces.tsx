@@ -244,19 +244,19 @@ export const OnThePhone = ({ view, id, as, picture }: { view: View; id: PlayerId
 
 export const orcOf = (view: View, id: PlayerId): string => orcName(view.players.find((p) => p.id === id)?.orc ?? '');
 
-/** Barry's advice, on the only thing he had to write on. */
+/** Barry's advice, on the only thing he had to write on. Anything he's quoting is in quotes inside his own. */
 export const Mat = ({ says, rule }: { says: string; rule: string }) => (
   <div className="mat">
     <small>Barry says</small>
-    <q>{says}</q>
+    <q>{says.replaceAll('“', '‘').replaceAll('”', '’')}</q>
     <b>{rule}</b>
   </div>
 );
 
-/** What everybody's holding whoever's on the phone to. */
+/** What everybody's holding whoever's on the phone to. The advice was for whoever picked it up, so "Barry" doesn't have to. */
 export const Rules = ({ view, whose }: { view: View; whose: string }) => (
   <>
-    {view.tip && (
+    {view.tip && !view.as && (
       <p className="rule-of-his">
         <b>{whose}</b> {view.tip.rule}
       </p>

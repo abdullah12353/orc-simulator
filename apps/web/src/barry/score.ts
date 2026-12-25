@@ -85,8 +85,11 @@ export function cues(view: View): Cue[] {
         ...barry(view.barry?.clip, bought ? AT.verdict.cheered : AT.verdict.barry),
       ];
     }
-    case 'last':
-      return [...(view.turn!.no === 1 ? [pub('bell'), pub('bell', 650)] : []), ...on(view.turn!.who, susan(view), view.turn!.no === 1 ? 1_800 : 0)];
+    case 'last': {
+      const first = view.turn!.no === 1;
+      // If she's got a move on since the last call, that's what it sounds like.
+      return [...(first ? [pub('bell'), pub('bell', 650)] : []), ...(view.hello ? [pub(place(view), 1_700)] : []), ...on(view.turn!.who, susan(view), first ? 2_400 : 0)];
+    }
     case 'door': {
       const { brake, car, feet, opens, shout } = AT.door;
       return [pub('engine'), pub('brake', brake), ...barry(view.barry?.clip, AT.door.barry), pub('car-door', car), pub('steps', feet), pub('creak', opens), ...pips(from, shout), pub('go', shout)];
@@ -139,11 +142,13 @@ export function accused(view: View): Cue[] {
   return [{ clip: 'buzzer', at: c.time }, ...(view.phase === 'last' && view.turn?.slipped ? [{ clip: place(view), at: c.time + 900 }] : [])];
 }
 
-/** What any phone might have to do on its own, and what only the Speaker's does. */
+/** What any phone might have to do on its own, what only the Speaker's does, and everything Barry could come out with. */
 export const ANYONES: readonly string[] = ['ring', 'pickup', 'hangup', ...Array.from({ length: TONES }, (_, i) => `susan-${i + 1}`), ...words.HUSHES.map((h) => h.clip)];
-export const SPEAKERS: readonly string[] = [
-  'bang', 'cheer', 'groan', 'bell', 'pip', 'go', 'shutter', 'buzzer', 'engine', 'brake', 'car-door', 'steps', 'creak', 'drive-off', ...Object.values(PLACE_SOUNDS),
-  ...['oi-oi', 'just-the-one', ...[...words.SHOUTS, ...words.RINGS, ...words.CHEERS, ...words.WINCES, words.HANDBRAKE, words.ONE_MORE_YEAR, words.HAS_SHE_GONE].map((l) => l.clip)].filter(recorded),
+export const EFFECTS: readonly string[] = ['bang', 'cheer', 'groan', 'bell', 'pip', 'go', 'shutter', 'buzzer', 'engine', 'brake', 'car-door', 'steps', 'creak', 'drive-off', ...Object.values(PLACE_SOUNDS)];
+export const HIS: readonly string[] = [
+  ...['oi-oi', 'just-the-one'],
+  ...[...words.SHOUTS, ...words.RINGS, ...words.CHEERS, ...words.WINCES, words.HANDBRAKE, words.ONE_MORE_YEAR, words.HAS_SHE_GONE].map((l) => l.clip),
 ];
+export const SPEAKERS: readonly string[] = [...EFFECTS, ...HIS.filter(recorded)];
 /** Where it is, for game one's player (../party/sound.ts), which starts from /audio/party/. */
 export const fileOf = (clip: string): string => (clip in LENGTHS ? `../barry/${clip}` : clip);
