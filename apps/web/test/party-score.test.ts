@@ -5,7 +5,7 @@ import { existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { act, banks, chair, crewSize, host, newRoom, reader, view, waitingFor, type Phase, type State, type View } from '@orc/party';
 import { LENGTHS } from '../src/party/clips.ts';
-import { bed, CHATTER_LINES, chatter, cues, EFFECTS, hushedUntil, moatMs, ORC_LINES, phoneFor, RUDE } from '../src/party/score.ts';
+import { bed, CHATTER_LINES, chatter, cues, EFFECTS, hushedUntil, moatMs, ORC_LINES, phoneFor, revealMs, RUDE } from '../src/party/score.ts';
 
 const file = (clip: string) => join(import.meta.dirname, '..', 'public', 'audio', 'party', `${clip}.mp3`);
 
@@ -122,6 +122,23 @@ test('the moat says he’s not a goose before it says whether he was', () => {
   assert.deepEqual(early, ['say-moat', 'drumroll', 'splash', 'deny']);
   assert.ok(who < what);
   assert.ok(ORC_LINES.includes('deny') && banks.FIRST_CAST.length === 6);
+});
+
+test('nothing gives a result away before the last card’s been turned over', () => {
+  const told = new Set<string>();
+  for (const n of [3, 5, 8]) {
+    for (let seed = 1; seed <= 8; seed++) {
+      for (const { was, now } of places(n, seed)) {
+        if (now.phase !== 'result') continue;
+        const { card, what } = revealMs(now);
+        assert.ok(card(now.result!.crew.length - 1) + 400 < what, 'the last card’s still turning');
+        const all = cues(was, now);
+        assert.deepEqual(all.filter((c) => c.at < what).map((c) => c.clip), ['drumroll']);
+        for (const c of all) if (c.at >= what) told.add(c.clip);
+      }
+    }
+  }
+  assert.ok(told.has('crash') && told.has('cheer'));
 });
 
 /** Every place a game stops, as the first player's phone sees it. */

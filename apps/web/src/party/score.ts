@@ -26,6 +26,12 @@ export function phoneFor(view: View, who: PlayerId | undefined): PlayerId | null
 export const moatMs = (view: Pick<View, 'speaker' | 'ending'>): { who: number; what: number } =>
   view.speaker === null ? { who: 2_200, what: 5_200 } : { who: 3_800, what: view.ending?.thrown ? 10_800 : 8_200 };
 
+/** When a crisis's cards are turned over, one for each orc who was sent, and then when they're told what it means. */
+export function revealMs(view: Pick<View, 'crew' | 'result'>): { card: (i: number) => number; what: number } {
+  const n = view.result?.crew.length ?? view.crew.length;
+  return { card: (i) => 900 + i * 1_000, what: 1_300 + n * 1_000 };
+}
+
 /** Every clip an orc needs, for warming up the ones at the table. */
 export const ORC_LINES = ['name', 'name-2', 'sent', 'sent-2', 'caught-1', 'caught-2', 'caught-3', 'caught-4', 'deny', 'deny-2', 'float', 'float-2'] as const;
 export const EFFECTS = [
@@ -101,9 +107,11 @@ function arriving(view: View): Cue[] {
       return [orcLine(view, view.crew[view.round % view.crew.length], nth(turn, 'sent', 'sent-2'), 300, 'grunt')];
     case 'result': {
       const disasters = view.history.filter((h) => h.wreckers > 0).length;
+      const { what } = revealMs(view);
+      const roll: Cue = { clip: 'drumroll', at: what - 2_400 };
       return view.result!.wreckers > 0
-        ? [{ clip: 'crash', at: 0 }, { clip: 'groan', at: 1_800 }, { clip: disasters > 1 ? nth(again + disasters, 'say-disaster-2', 'say-disaster-4') : nth(again, 'say-disaster', 'say-disaster-3'), at: 4_200 }]
-        : [{ clip: 'cheer', at: 0 }, { clip: nth(turn, 'say-sorted', 'say-sorted-2'), at: 2_800 }];
+        ? [roll, { clip: 'crash', at: what }, { clip: 'groan', at: what + 1_800 }, { clip: disasters > 1 ? nth(again + disasters, 'say-disaster-2', 'say-disaster-4') : nth(again, 'say-disaster', 'say-disaster-3'), at: what + 4_200 }]
+        : [roll, { clip: 'cheer', at: what }, { clip: nth(turn, 'say-sorted', 'say-sorted-2'), at: what + 2_800 }];
     }
     case 'bills':
       return [{ clip: 'burp', at: 900 }];

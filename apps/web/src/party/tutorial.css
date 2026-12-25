@@ -10,7 +10,7 @@
   min-width: 11rem;
   margin: 0 auto;
   aspect-ratio: 4 / 5;
-  background: var(--ink);
+  background: #1d1a16;
 }
 .film video {
   display: block;
@@ -22,8 +22,8 @@
   inset: auto 0 0;
   margin: 0;
   padding: 0.5rem;
-  background: var(--ink);
-  color: var(--paper);
+  background: #1d1a16;
+  color: #efe7d3;
   text-align: center;
 }
 .film .parts,
@@ -47,5 +47,5 @@
 }
 .party .watch {
   width: 100%;
-  margin-top: 1.25rem;
+  min-height: 3.5rem;
 }
