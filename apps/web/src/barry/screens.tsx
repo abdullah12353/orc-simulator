@@ -4,6 +4,8 @@ import { OtherGame } from '../games/OtherGame.tsx';
 import { Secret } from '../party/furniture.tsx';
 import { Cue, Dock, listed, QrCode, Scraps, useMood, useReached } from '../party/pieces.tsx';
 import { buzz, playClip } from '../party/sound.ts';
+import { Tutorial, type Film } from '../party/Tutorial.tsx';
+import { PARTS } from './film-parts.ts';
 import { Count, type Card, Frame, FromTheBar, Fuse, Mat, mateOf, Mug, Mugs, Nearer, Notebook, OnThePhone, orcOf, Plaque, Rules, saysItself, Shout, Strip, TapHim, useCount, usePassed } from './pieces.tsx';
 import { smallEnough } from './picture.ts';
 import { AT, fileOf, RING_MS } from './score.ts';
@@ -35,7 +37,12 @@ export function Screen(props: Props) {
   return (
     <>
       {view.call > 0 && view.phase !== 'end' && view.phase !== 'door' && !busy && <Progress key={`strip${place}`} {...props} />}
-      {!view.seats.includes(view.me) && <p className="notice">You’re watching this one. You’re in from the next game.</p>}
+      {!view.seats.includes(view.me) && (
+        <>
+          <p className="notice">You’re watching this one. You’re in from the next game.</p>
+          <HowToPlay {...props} />
+        </>
+      )}
       <Phase key={place} {...props} />
       <Foot key={`foot${place}`} {...props} />
     </>
@@ -138,6 +145,14 @@ export const Sign = () => (
   </div>
 );
 
+/** A day in the life of him, which happens to be how you play (#92). It's made in /video. His photo's in it and this
+ *  repo's public, so it isn't in here: `npm run provision` and `npm run barry` put it in, the same as the drawing. */
+const HIS_DAY: Film | null = import.meta.env.VITE_BARRY_FILM ? { at: import.meta.env.VITE_BARRY_FILM as string, parts: PARTS } : null;
+
+/** Only for somebody who hasn't got a phone to answer: it'd be playing over the top of it. */
+const HowToPlay = ({ view, act }: Pick<Props, 'view' | 'act'>) =>
+  HIS_DAY && <Tutorial film={HIS_DAY} view={view} act={act} className="watch" label="Never played? Watch this (1 minute)" />;
+
 function Lobby({ view, act, picture, hang }: Props) {
   useMood('paper');
   const link = `${location.origin}/barry/${view.code}`;
@@ -208,11 +223,12 @@ function Lobby({ view, act, picture, hang }: Props) {
           </li>
         ))}
       </ul>
+      <HowToPlay view={view} act={act} />
       {isHost && <Length view={view} act={act} />}
       <OnTheWall wall={view.memory?.wall ?? []} />
       <Noises view={view} act={act} />
       <details className="how">
-        <summary>How does it work?</summary>
+        <summary>{HIS_DAY ? 'Rather read how it works?' : 'How does it work?'}</summary>
         <ol>
           <li>One phone rings. It’s Susan, and she wants to know where Barry is. If it’s your phone, pick it up and lie.</li>
           <li>Whatever anybody tells her is true for the rest of the night. She’ll ask the next one about it.</li>

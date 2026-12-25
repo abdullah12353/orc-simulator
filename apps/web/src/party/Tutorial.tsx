@@ -1,37 +1,56 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import type { View } from '@orc/party';
-import type { Act } from './furniture.tsx';
 import { PARTS } from './tutorial-parts.ts';
 import './tutorial.css';
 
-// The minute that explains the game (#83), made in /video. In the lobby it plays out loud on the Speaker's
-// phone, with the rest of the room's noises off so nothing burps over it. Anywhere else it starts silent: the
-// words are in the picture. It's only fetched once somebody asks for it.
+// The minute that explains a game (#83, and #92 for Barry's), made in /video. In the lobby it plays out loud on the
+// Speaker's phone, with the rest of the room's noises off so nothing burps over it. Anywhere else it starts silent:
+// the words are in the picture. It's only fetched once somebody asks for it.
 
-const FILE = `${import.meta.env.BASE_URL}video/how-it-works`;
-/** Kept, so watching a bit again costs nothing. Whole, because not every host can serve a video in pieces. */
-let film: Promise<string> | null = null;
-function fetchFilm(): Promise<string> {
-  film ??= fetch(`${FILE}.mp4`)
-    .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
-    .then((b) => URL.createObjectURL(new Blob([b], { type: 'video/mp4' })));
-  film.catch(() => (film = null));
-  return film;
+export interface Film {
+  /** Where it is, without the ending. There's a .mp4, and a .jpg for before it's playing. */
+  at: string;
+  /** What each button says, and where that part starts and ends, in seconds. */
+  parts: readonly { label: string; from: number; to: number }[];
+}
+const MOAT: Film = { at: `${import.meta.env.BASE_URL}video/how-it-works`, parts: PARTS };
+
+/** Where to play each one from. Straight off the site starts quickest, and it's all some iPhones will have, but only
+ *  if the site sends it in pieces (apps/worker/src/films.ts). If it only comes whole, this phone keeps hold of it. */
+const films = new Map<string, Promise<string>>();
+function findFilm({ at }: Film): Promise<string> {
+  let found = films.get(at);
+  if (!found) {
+    const site = `${at}.mp4`;
+    found = fetch(site, { headers: { range: 'bytes=0-1' }, cache: 'no-store' }).then(async (r) => {
+      if (!r.ok) throw new Error(String(r.status));
+      return r.status === 206 ? site : URL.createObjectURL(new Blob([await r.blob()], { type: 'video/mp4' }));
+    });
+    films.set(at, found);
+    found.catch(() => films.delete(at));
+  }
+  return found;
 }
 
-export function Tutorial({ view, act, label, className }: { view: View; act: Act; label: string; className?: string }) {
+/** Either game's room: they both have one phone that makes the noise. */
+interface Props {
+  film?: Film;
+  view: { phase: string; speaker: string | null; me: string };
+  act: (action: { t: 'speaker'; on: boolean }) => void;
+}
+
+export function Tutorial({ film = MOAT, view, act, label, className }: Props & { label: string; className?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" className={className} onClick={() => setOpen(true)}>
         {label}
       </button>
-      {open && <Player view={view} act={act} close={() => setOpen(false)} />}
+      {open && <Player film={film} view={view} act={act} close={() => setOpen(false)} />}
     </>
   );
 }
 
-function Player({ view, act, close }: { view: View; act: Act; close: () => void }) {
+function Player({ film, view, act, close }: Required<Props> & { close: () => void }) {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -63,9 +82,16 @@ function Player({ view, act, close }: { view: View; act: Act; close: () => void 
 
   const load = () => {
     setFailed(false);
-    fetchFilm().then(setSrc, () => setFailed(true));
+    findFilm(film).then(setSrc, () => setFailed(true));
   };
   useEffect(load, []);
+  /** It turned up, but the phone can't play it, or the signal went halfway through. */
+  const broke = () => {
+    films.delete(film.at);
+    setSrc(null);
+    setPlaying(false);
+    setFailed(true);
+  };
 
   // The phone may not allow it this long after the tap. Then it says to tap again.
   const play = () => void video.current?.play().catch(() => {});
@@ -115,7 +141,7 @@ function Player({ view, act, close }: { view: View; act: Act; close: () => void 
         <video
           ref={video}
           src={src ?? undefined}
-          poster={`${FILE}.jpg`}
+          poster={`${film.at}.jpg`}
           muted={muted}
           playsInline
           disablePictureInPicture
@@ -124,12 +150,13 @@ function Player({ view, act, close }: { view: View; act: Act; close: () => void 
           // In case one of those is missed: the button mustn't say Play while it's playing.
           onTimeUpdate={(e) => setPlaying(!e.currentTarget.paused)}
           onEnded={() => (stopAt.current = null)}
+          onError={broke}
           onClick={toggle}
         />
         {(!src || (!playing && now === 0)) && <p role="status">{src ? 'Tap to play' : failed ? 'It won’t load.' : 'Fetching it…'}</p>}
       </div>
       <div className="parts" role="group" aria-label="Watch one part">
-        {PARTS.map((p) => {
+        {film.parts.map((p) => {
           const on = now >= p.from - 0.03 && now < p.to - 0.03;
           return (
             <button key={p.label} type="button" disabled={!src} className={on ? 'on' : ''} aria-current={on} onClick={() => jump(p.from, p.to)}>
