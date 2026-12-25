@@ -61,8 +61,14 @@ npm run barry:audio      # make its sounds again, and cut Barry's lines from voi
 
 What a pub remembers from one night to the next is kept on the phones, never on the server. So is the picture behind
 the bar: the host hangs it from their own phone, it's sent to that room's phones and nobody else's, and it's deleted
-with the room. `npm run barry` hangs `barry.webp` (or `.jpg` or `.png`) from the top of this folder if there is one. It's
-git-ignored, and this repo's public, so keep it that way.
+with the room. `npm run barry` hangs `barry.webp` (or `.jpg` or `.png`) from the top of this folder if there is one.
+
+The front door has a drawing of him on it, `barry-cartoon.webp`. `npm run barry` takes it from the top of this folder, and
+`npm run provision` takes it from next to `.env.deploy` and puts it on the site. Without it, the front door has the back
+of his head.
+
+The drawing's made from the photo, and it's a photo of a real man. They're both git-ignored, and this repo's public, so
+keep it that way.
 
 ## Local dev, against the `dev` branch
 

@@ -9,14 +9,16 @@
   /* The picture, the name, the pitch and the damage line up across both. */
   grid-template-rows: repeat(4, auto);
   column-gap: 0.75rem;
+  container-type: inline-size;
 }
 .playbill {
+  /* A hundredth of how wide the inside of one is. It can't be asked: a box that is, stops its rows lining up. */
+  --bit: calc((50cqi - 0.375rem - 6px) / 100);
   display: grid;
   grid-row: span 4;
   grid-template-rows: subgrid;
   min-width: 0;
   overflow: hidden;
-  container-type: inline-size;
   border: 3px solid var(--black);
   box-shadow: 0 5px 0 rgb(29 26 22 / 0.3);
   background: var(--sheet);
@@ -43,6 +45,12 @@
     scale: 1.015;
   }
 }
+/* Him on one, them on the other, and as much of them as there's room for from the top. */
+.playbill > :is(.him, .lineup) {
+  overflow: hidden;
+  min-height: 0;
+  aspect-ratio: 4 / 3;
+}
 .party .playbill h3 {
   align-self: center;
   margin: 0;
@@ -51,7 +59,7 @@
 }
 .party .playbill p {
   padding: 0.45rem 0.5rem 0.7rem;
-  font-size: clamp(1rem, 7.5cqi, 1.3rem);
+  font-size: clamp(1rem, 7.5 * var(--bit), 1.3rem);
   line-height: 1.25;
   text-wrap: balance;
 }
@@ -62,25 +70,29 @@
   border-top: 3px solid var(--black);
   background: #a81e14;
   color: #fff6e6;
-  font: 400 clamp(1rem, 7.5cqi, 1.4rem) / 1.2 var(--poster);
+  font: 400 clamp(1rem, 7.5 * var(--bit), 1.4rem) / 1.2 var(--poster);
   letter-spacing: 0.03em;
   text-wrap: balance;
 }
 
 /* Black and white, and a goose. */
 .playbill.for-moat h3 {
-  font: 400 clamp(2rem, 28cqi, 5rem) / 0.98 var(--poster);
+  font: 400 clamp(2rem, 28 * var(--bit), 5rem) / 0.98 var(--poster);
   text-transform: uppercase;
 }
 .playbill .lineup {
-  grid-template: 1fr / repeat(3, 1fr);
+  grid-template: minmax(0, 1fr) / repeat(3, 1fr);
   border: 0;
   border-bottom: 3px solid var(--black);
 }
-/* As tall as Barry's picture is, next door. */
 .playbill .lineup .face {
   height: 100%;
   aspect-ratio: auto;
+}
+/* Big enough to reach the bottom. */
+.party .playbill .face .portrait {
+  width: 180%;
+  margin-left: -40%;
 }
 
 /* The sign outside the pub, with him on it. */
@@ -89,19 +101,16 @@
   color: #f3e3b8;
 }
 .playbill.for-pub h3 {
-  font: 400 clamp(2.1rem, 31cqi, 5.4rem) / 0.92 var(--blackletter);
+  font: 400 clamp(2.1rem, 31 * var(--bit), 5.4rem) / 0.92 var(--blackletter);
 }
-.playbill.for-pub .frame {
-  align-self: end;
-  width: min(62cqi, 12rem);
-  margin-top: 0.6rem;
+.playbill .him {
+  border-bottom: 3px solid var(--brass);
+  background: var(--green-dark);
 }
-.playbill.for-pub .frame > span {
-  padding: 0.35rem;
-}
-.playbill.for-pub .frame :is(img, svg) {
-  aspect-ratio: 1;
-  object-fit: cover;
+.playbill .him > * {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 /* On a short phone, everything budges up so the box for a code is on the first screen too. */
@@ -110,10 +119,10 @@
     gap: 0.5rem;
   }
   .playbill.for-moat h3 {
-    font-size: clamp(2rem, 25cqi, 5rem);
+    font-size: clamp(2rem, 25 * var(--bit), 5rem);
   }
-  .playbill.for-pub .frame {
-    width: min(48cqi, 12rem);
+  .playbill > :is(.him, .lineup) {
+    aspect-ratio: 3 / 2;
   }
   .front-door .code-form {
     margin-top: 0.25rem;

@@ -125,7 +125,7 @@ export const FromTheBar = ({ picture, children }: { picture: string | null; chil
 );
 
 /** Until there's a picture: it's him, from behind, which is how most people see him. */
-const BackOfHisHead = () => (
+export const BackOfHisHead = () => (
   <svg viewBox="0 0 200 240" role="img" aria-label="The back of Barry’s head">
     <path fill="#24452f" d="M0 0h200v240H0z" />
     <path stroke="#1b3524" strokeWidth="6" d="M20 0v240M60 0v240M100 0v240M140 0v240M180 0v240" />

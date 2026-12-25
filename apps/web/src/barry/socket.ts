@@ -48,7 +48,7 @@ function phoneKey(): string {
 }
 export const lastName = () => asked.get('name') ?? kept(own('party.name')) ?? '';
 /** The picture this phone hung behind the bar last time, if it did. */
-export const hungLastTime = (): string | null => kept('barry.picture');
+const hungLastTime = (): string | null => kept('barry.picture');
 
 /** How long Barry's been out, and everything the pub's already heard. The longest-running pub this phone's been in wins. */
 function remembered(): Memory | null {
