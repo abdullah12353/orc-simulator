@@ -1,7 +1,7 @@
 // Where's Barry? on your own Wi-Fi (#89): the pub's server and the page, on ports of their own. Nothing's deployed,
 // and it can't touch the real thing or whatever `dev:web` and `dev:worker` are up to. `npm run barry` starts it and
 // prints the address for the phones; Ctrl+C shuts the pub.
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { networkInterfaces } from 'node:os';
@@ -55,7 +55,24 @@ const wrangler = join(dirname(resolve('wrangler/package.json')), 'bin', 'wrangle
 const rooms = spawn(process.execPath, [wrangler, 'dev', '-c', config, '--ip', '127.0.0.1', '--port', String(PORTS.worker), '--persist-to', join(own, 'state')], { cwd: WORKER, stdio: ['ignore', 'pipe', 'pipe'] });
 for (const out of [rooms.stdout, rooms.stderr]) out.on('data', (d) => /error|✘/i.test(String(d)) && process.stderr.write(d));
 rooms.on('exit', () => process.exit(1));
-for (const sign of ['SIGINT', 'SIGTERM']) process.on(sign, () => (rooms.kill(), process.exit(0)));
+
+/** Everybody out. On Windows, killing wrangler on its own leaves its rooms running. */
+function shut() {
+  if (process.platform === 'win32') spawnSync('taskkill', ['/T', '/F', '/PID', String(rooms.pid)]);
+  else rooms.kill();
+  process.exit(0);
+}
+for (const sign of ['SIGINT', 'SIGTERM']) process.on(sign, shut);
+// If whatever opened it has gone, nobody's left to press Ctrl+C.
+const opener = process.ppid;
+setInterval(() => {
+  try {
+    process.kill(opener, 0);
+  } catch {
+    shut();
+  }
+}, 3_000);
+
 while (!(await open(`http://127.0.0.1:${PORTS.worker}`))) await new Promise((r) => setTimeout(r, 500));
 
 process.env.VITE_WORKER_URL = `${at}${ROOMS}`;
