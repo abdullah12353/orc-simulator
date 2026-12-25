@@ -13,7 +13,9 @@ apps/worker/wrangler.provision.json
 voices/takes/
 voices/designs/
 .neon
-# Barry's picture, for `npm run barry`. It's a photo of a real man and this repo's public, so it's never committed.
+# Barry's picture, for `npm run barry`, and the drawing made from it, for the games' front door. It's a photo of a real
+# man and this repo's public, so neither's ever committed.
+/barry-cartoon.webp
 /barry.webp
 /barry.jpg
 /barry.png

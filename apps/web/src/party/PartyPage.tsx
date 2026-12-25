@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { banks, inPlay, isCode, MAX_NAME, type Action } from '@orc/party';
+import { OtherGame } from '../games/OtherGame.tsx';
 import { lastName, openRoom, PartySocket, type Line } from './socket.ts';
 import { buzz, gong, honk, loadClip, wakeSound } from './sound.ts';
 import { useScore } from './useScore.ts';
@@ -91,6 +92,7 @@ function Door({ enter }: { enter: (code: string) => void }) {
         </p>
       )}
       <p className="quiet">3 to 8 of you in one room, a phone each, 20 minutes. Rude words, no sign-in.</p>
+      <OtherGame>There’s another game. It’s in the pub.</OtherGame>
     </>
   );
 }

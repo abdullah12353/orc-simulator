@@ -1,0 +1,125 @@
+import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
+import { isCode } from '@orc/party';
+import { BackOfHisHead } from '../barry/pieces.tsx';
+import { Face, Goose } from '../party/pieces.tsx';
+import { WORKER_URL } from '../worker-url.ts';
+import { gameWith } from './which-game.ts';
+import '../party/party.css';
+import '../barry/barry.css';
+import './games.css';
+
+// The front door (#91): both party games on one page, and one box that takes a code for either. It's at `/games`, and
+// it's the whole front page at the games' own address (games.html).
+
+export const FrontDoor = () => (
+  <main className="page front party barry front-door">
+    <h1 className="nameplate-title">Orc Nonsense</h1>
+    <h2 className="headline">What’ll it be?</h2>
+    <nav className="playbills" aria-label="The games">
+      <a className="playbill for-moat" href="/party">
+        <Orcs />
+        <h3>Moat Means Moat</h3>
+        <p>You’re the government. One of you’s a goose.</p>
+        <small>20 minutes, mostly shouting</small>
+      </a>
+      <a className="playbill for-pub" href="/barry">
+        <Him />
+        <h3>Where’s Barry?</h3>
+        <p>He’s in the pub. His wife’s on the phone. Lie.</p>
+        <small>10 minutes, mostly lying</small>
+      </a>
+    </nav>
+    <CodeBox />
+    <p className="quiet">3 to 8 of you in one room, a phone each. Rude words, no sign-in.</p>
+  </main>
+);
+
+/** Three orcs, and then one of them isn't. */
+const Orcs = () => (
+  <div className="lineup" aria-hidden="true">
+    {['krug', 'mudgut', 'skagrot'].map((orc, i) => (
+      <span key={orc} style={{ '--i': i } as CSSProperties}>
+        <Face orc={orc} />
+        {i === 1 && (
+          <span className="face wrong-un">
+            <Goose />
+          </span>
+        )}
+      </span>
+    ))}
+  </div>
+);
+
+/** Barry, drawn from a photo of a real man. This repo's public, so the drawing isn't in it: `npm run provision` and
+ *  `npm run barry` put it on the page. Until they do, it's the back of his head. */
+const CARTOON = import.meta.env.VITE_BARRY_CARTOON as string | undefined;
+const Him = () => (
+  <div className="him" aria-hidden="true">
+    {CARTOON ? <img src={CARTOON} alt="" width={720} height={720} fetchPriority="high" /> : <BackOfHisHead />}
+  </div>
+);
+
+/** Somebody's shouted a code at him, and he hasn't been listening to which game it was. */
+function CodeBox() {
+  const [typed, setTyped] = useState('');
+  const [looking, setLooking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    // Back from the room, and the browser's kept this page as he left it: mid-look.
+    const back = () => setLooking(false);
+    addEventListener('pageshow', back);
+    return () => removeEventListener('pageshow', back);
+  }, []);
+
+  const look = async (code: string) => {
+    setLooking(true);
+    setError(null);
+    try {
+      const game = await gameWith((g) => new WebSocket(`${WORKER_URL.replace(/^http/, 'ws')}/${g}/${code}/live`));
+      if (game) return location.assign(`/${game}/${code}`);
+      setError(`There’s no ${code}. It’s been and gone, or somebody’s having you on.`);
+    } catch {
+      setError('Couldn’t find out. Check your signal and try again.');
+    }
+    setLooking(false);
+  };
+  return (
+    <form
+      className="code-form"
+      onSubmit={(e: FormEvent) => {
+        e.preventDefault();
+        if (looking) return;
+        if (isCode(typed)) void look(typed);
+        else setError(WRONG);
+      }}
+    >
+      <label>
+        {looking ? 'Having a look…' : 'Got a code? Type it in'}
+        <span className="boxes">
+          <input
+            className="code-input"
+            value={typed}
+            readOnly={looking}
+            onChange={(e) => {
+              const code = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+              setTyped(code);
+              setError(code.length === 4 && !isCode(code) ? WRONG : null);
+              if (isCode(code) && code !== typed) void look(code);
+            }}
+            autoCapitalize="characters"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="go"
+          />
+        </span>
+      </label>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}
+const WRONG = 'A code’s four letters, and never a vowel.';

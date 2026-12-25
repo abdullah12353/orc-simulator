@@ -318,6 +318,15 @@
 }
 
 /* ---- The door. */
+.other-game {
+  text-align: center;
+}
+.other-game a {
+  display: inline-block;
+  padding: 0.75rem 0.5rem;
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
 .lineup {
   display: grid;
   grid-template-columns: repeat(6, 1fr);

@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { BACK_MS, callsFor, MAX_PLAYERS, MAX_STRIKES, MIN_PLAYERS, RING_OUT_MS, times, words, type Action, type PlayerId, type Regular, type View } from '@orc/barry';
+import { OtherGame } from '../games/OtherGame.tsx';
 import { Secret } from '../party/furniture.tsx';
 import { Cue, Dock, listed, QrCode, Scraps, useMood, useReached } from '../party/pieces.tsx';
 import { buzz, playClip } from '../party/sound.ts';
@@ -1190,6 +1191,7 @@ function Paper({ view, skew, act, picture }: Props) {
       ) : (
         <p className="standfirst">{mateOf(view, view.host)} can start another one.</p>
       )}
+      <OtherGame>There’s another game. It’s got a goose in it.</OtherGame>
       <details className="how">
         <summary>The noises</summary>
         <Noises view={view} act={act} />
