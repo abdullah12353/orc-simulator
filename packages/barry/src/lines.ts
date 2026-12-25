@@ -35,7 +35,7 @@ export const SHOUTS: readonly Shout[] = [
   { clip: 'stand-back', line: 'Stand back, lads! I’ve seen this done!', label: 'What he’s seen done', ask: 'What’s he about to do?', told: 'what he was about to do', thing: 'a man telling everyone to stand back' },
   { clip: 'lick', line: 'Don’t lick it!', label: 'What not to lick', ask: 'Don’t lick what?', told: 'what nobody should lick', thing: 'something you shouldn’t lick' },
   { clip: 'spoons', line: 'I can do that with two spoons!', label: 'The two spoons', ask: 'What can he do with two spoons?', told: 'what he can do with two spoons', thing: 'two spoons' },
-  { clip: 'deal', line: 'No deal! No deal! …Go on, then!', label: 'The deal', ask: 'What’s he just agreed to?', told: 'what he agreed to', thing: 'a deal' },
+  { clip: 'deal', line: 'No deal! No deal! Go on, then!', label: 'The deal', ask: 'What’s he just agreed to?', told: 'what he agreed to', thing: 'a deal' },
 ];
 
 /** What he shouts when a phone goes. */

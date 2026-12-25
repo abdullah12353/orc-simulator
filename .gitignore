@@ -13,3 +13,7 @@ apps/worker/wrangler.provision.json
 voices/takes/
 voices/designs/
 .neon
+# Barry's picture, for `npm run barry`. It's a photo of a real man and this repo's public, so it's never committed.
+/barry.webp
+/barry.jpg
+/barry.png
