@@ -17,7 +17,8 @@
 //                project-scoped API key for the Worker's usage guard (#70).
 //   Worker       the KV world list, then the Worker with its vars and secrets (#62's table), deployed only
 //                when its bundle, config or secrets changed (tracked in the version's tag)
-//   Pages        the PWA built with the production values, deployed only when the build changed
+//   Pages        the PWA built with the production values, deployed only when the build changed. The drawing of
+//                Barry on the games' front door (#91) comes from barry-cartoon.webp, next to the env file
 //   Games        only with GAMES_HOST set, e.g. games.example.com, on a domain in the same Cloudflare account:
 //                the same build with the party games' front door (#91) as its front page, on a Worker of its
 //                own. Cloudflare makes the address's DNS record and certificate
@@ -32,9 +33,9 @@
 import { spawnSync } from 'node:child_process';
 import { createHash, generateKeyPairSync, randomUUID } from 'node:crypto';
 import { Resolver } from 'node:dns/promises';
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readEnv, updateEnv } from './env-file.mjs';
 import { migrate, MIGRATIONS_DIR } from './migrate.mjs';
@@ -569,6 +570,12 @@ save({ WORKER_URL });
 // ---- Pages ----
 
 section('Pages');
+// Barry, for the games' front door (#91). He's drawn from a photo of a real man and this repo's public, so the drawing's
+// kept out of it, next to the env file, and put in with the build.
+const CARTOON = 'barry-cartoon.webp';
+const cartoon = join(dirname(ENV_FILE), CARTOON);
+const drawn = existsSync(cartoon);
+if (!drawn) warn(`no ${CARTOON} next to ${envName}, so the games' front door only has the back of Barry's head.`);
 run('npm', ['run', 'build:web'], {
   cwd: ROOT,
   timeout: 600_000,
@@ -578,8 +585,10 @@ run('npm', ['run', 'build:web'], {
     VITE_DATA_API_URL: prod.dataApiUrl,
     VITE_WORKER_URL: WORKER_URL,
     VITE_VAPID_PUBLIC_KEY: cur.VAPID_PUBLIC_KEY,
+    VITE_BARRY_CARTOON: drawn ? `/${CARTOON}` : '',
   },
 });
+if (drawn) copyFileSync(cartoon, join(WEB_DIST, CARTOON));
 const build = hashDir(WEB_DIST).slice(0, 40);
 const deployments = json(wrangler(['pages', 'deployment', 'list', '--project-name', names.pages, '--environment', 'production', '--json']).stdout);
 const live = deployments.find((d) => d.Branch === 'main');

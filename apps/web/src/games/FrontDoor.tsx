@@ -1,7 +1,6 @@
 import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { isCode } from '@orc/party';
-import { Frame } from '../barry/pieces.tsx';
-import { hungLastTime } from '../barry/socket.ts';
+import { BackOfHisHead } from '../barry/pieces.tsx';
 import { Face, Goose } from '../party/pieces.tsx';
 import { WORKER_URL } from '../worker-url.ts';
 import { gameWith } from './which-game.ts';
@@ -24,7 +23,7 @@ export const FrontDoor = () => (
         <small>20 minutes, mostly shouting</small>
       </a>
       <a className="playbill for-pub" href="/barry">
-        <Frame picture={hungLastTime()} />
+        <Him />
         <h3>Where’s Barry?</h3>
         <p>He’s in the pub. His wife’s on the phone. Lie.</p>
         <small>10 minutes, mostly lying</small>
@@ -48,6 +47,15 @@ const Orcs = () => (
         )}
       </span>
     ))}
+  </div>
+);
+
+/** Barry, drawn from a photo of a real man. This repo's public, so the drawing isn't in it: `npm run provision` and
+ *  `npm run barry` put it on the page. Until they do, it's the back of his head. */
+const CARTOON = import.meta.env.VITE_BARRY_CARTOON as string | undefined;
+const Him = () => (
+  <div className="him" aria-hidden="true">
+    {CARTOON ? <img src={CARTOON} alt="" width={720} height={720} fetchPriority="high" /> : <BackOfHisHead />}
   </div>
 );
 
