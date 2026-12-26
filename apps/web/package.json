@@ -16,6 +16,7 @@
     "@neon/neon-js": "^0.10.2",
     "@orc/barry": "*",
     "@orc/content": "*",
+    "@orc/goose": "*",
     "@orc/party": "*",
     "@orc/sim": "*",
     "react": "^19.1.0",
