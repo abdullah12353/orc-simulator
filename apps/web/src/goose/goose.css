@@ -1,0 +1,325 @@
+/* Who's Got the Goose? (#95): game one's newsprint (../party/party.css) and a pack of cards. */
+.party.goose .nameplate-title {
+  font-size: clamp(2.2rem, 11vw, 3.6rem);
+  white-space: normal;
+  text-wrap: balance;
+}
+.big-goose {
+  width: min(15rem, 60vw);
+  margin-inline: auto !important;
+}
+.big-goose .cut {
+  fill: var(--paper);
+}
+
+/* ---- The lobby: who's in, down the page, the way they're sat. */
+.sat {
+  display: grid;
+  padding: 0;
+  list-style: none;
+}
+.sat li {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) auto auto;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.sat .face {
+  aspect-ratio: 1;
+}
+.sat b {
+  overflow: hidden;
+  font-size: 1.2rem;
+  text-overflow: ellipsis;
+}
+.sat small {
+  display: block;
+  font-weight: 400;
+}
+.sat button {
+  min-width: 2.75rem;
+  padding: 0 0.5rem;
+  font-size: 1.2rem;
+}
+.rules {
+  display: grid;
+  gap: 0.45rem;
+  padding-left: 1.4rem;
+  font-size: 1.1rem;
+}
+
+/* ---- A card. */
+.card-face {
+  display: grid;
+  flex: none;
+  align-content: center;
+  justify-items: center;
+  gap: 0.4rem;
+  width: 7rem;
+  aspect-ratio: 5 / 7;
+  border: 3px solid var(--black);
+  border-radius: 10px;
+  background: var(--cream);
+  color: var(--black);
+}
+.card-face svg {
+  width: 58%;
+}
+.card-face b {
+  font: 400 1.4rem/1 var(--poster);
+}
+.party .secret.fresh .cover strong::before {
+  content: '';
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-right: 0.6rem;
+  border-radius: 50%;
+  background: #ff6a55;
+  vertical-align: 0.12em;
+}
+.hand {
+  display: grid;
+  gap: 0.9rem;
+  padding: 0.9rem;
+  border: 2px solid var(--black);
+  background: var(--sheet);
+  color: var(--black);
+  /* It's always newsprint under the cover, whatever colour the room is. */
+  --ink: #1d1a16;
+  --ink-soft: #5a5142;
+  --paper: #efe7d3;
+  --paper-shade: #e2d8be;
+  --red: #a81e14;
+  --on-red: #fff6e6;
+}
+.holding {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-size: 1.15rem;
+}
+.holding strong {
+  display: block;
+}
+.two-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+.two-cards .card-face {
+  width: 5.6rem;
+}
+.two-cards .card-face b {
+  font-size: 1.15rem;
+}
+.party .two-cards button {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.5rem;
+  border: 2px solid transparent;
+  background: none;
+  color: var(--black);
+  font-weight: 400;
+}
+.party .two-cards button.on {
+  border-color: #a81e14;
+}
+.two-cards button:disabled .card-face {
+  opacity: 0.6;
+}
+.two-cards small {
+  font-size: 0.95rem;
+  line-height: 1.25;
+}
+.hand .main {
+  margin: 0;
+}
+.hand .news {
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid #b9ae93;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.known h2 {
+  margin-bottom: 0.3rem;
+  font-size: 1.1rem;
+}
+.known ul {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+/* ---- Round the table, and everything that's happened. */
+.seats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.seats .mug {
+  width: calc((100% - 5 * 0.35rem) / 6);
+  max-width: 4.5rem;
+}
+.seats .mug b {
+  padding: 0.1rem;
+  font-size: 0.75rem;
+}
+.seats .going {
+  outline: 3px solid var(--red-text);
+  outline-offset: 2px;
+}
+.seats p {
+  flex-basis: 100%;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+.so-far ol {
+  margin: 0.4rem 0 0;
+  padding-left: 1.8rem;
+}
+.so-far li {
+  padding: 0.3rem 0;
+  font-size: 1.1rem;
+}
+.so-far li b {
+  margin-left: 0.5rem;
+  padding: 0.05rem 0.45rem;
+  border: 1.5px solid currentColor;
+  font: 400 1rem/1.3 var(--poster);
+}
+.so-far li b.honk {
+  border-color: #a81e14;
+  background: #a81e14;
+  color: #fff6e6;
+}
+
+:root[data-mood='red'] .so-far li b.honk {
+  border-color: #fff6e6;
+  background: #fff6e6;
+  color: #a81e14;
+}
+
+/* ---- What's just happened. It stays till it's been read, or somebody taps it. */
+.goose-beat {
+  position: fixed;
+  z-index: 45;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1rem;
+  margin: 0;
+  padding: 1.5rem;
+  background: var(--cream);
+  color: var(--black);
+  text-align: center;
+}
+.goose-beat.red {
+  background: #a81e14;
+  color: #fff6e6;
+}
+.goose-beat strong {
+  font: 400 clamp(4rem, 22vw, 8rem) / 0.98 var(--poster);
+  text-transform: uppercase;
+}
+.goose-beat span {
+  max-width: 24rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+/* ---- Who had it. */
+.hang-on {
+  display: grid;
+  align-content: center;
+  gap: 1rem;
+  min-height: 70dvh;
+  text-align: center;
+}
+.had-it {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem !important;
+}
+.had-it .mug {
+  width: 8.5rem;
+}
+.had-it .card-face {
+  width: 7.4rem;
+  rotate: 4deg;
+}
+.had-it + .headline,
+.headline:has(+ .had-it) {
+  text-align: center;
+}
+.had-it + .headline + .standfirst {
+  text-align: center;
+}
+.wet .mug .face {
+  position: relative;
+}
+.wet .mug .face::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 55% 0 0;
+  background: var(--moat);
+}
+.scores {
+  width: 100%;
+  border-collapse: collapse;
+}
+.scores th {
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--ink);
+  font-weight: 600;
+  text-align: left;
+}
+.scores td {
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 1.1rem;
+}
+.scores :is(th, td):last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+.scores td:last-child {
+  font: 400 1.6rem/1 var(--poster);
+}
+.scores small {
+  color: var(--ink-soft);
+  font-size: 1rem;
+}
+.turnips {
+  display: inline-flex;
+  gap: 0.2rem;
+  margin-left: 0.4rem;
+  vertical-align: -0.35rem;
+}
+.turnips svg {
+  width: 1.4rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .goose-beat strong {
+    animation: slam 0.2s ease-in both;
+  }
+  .had-it {
+    animation: rise 0.35s ease-out backwards;
+  }
+  .hand {
+    animation: rise 0.22s ease-out backwards;
+  }
+}

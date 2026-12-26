@@ -188,10 +188,10 @@ _Avoid_: Level, strength, rank
 
 ## Party games
 
-Moat Means Moat is its own game, in the same fortress. Where's Barry? is another, in a pub down the road called the Leavers Arms. They share the cast, Rooms and the Speaker with each other, and only the cast with the world: no Players, no Infamy.
+Moat Means Moat is its own game, in the same fortress. Where's Barry? is another, in a pub down the road called the Leavers Arms. Who's Got the Goose? is a third, with cards, and it's still being tried out. They share the cast, Rooms and the Speaker with each other, and only the cast with the world: no Players, no Infamy.
 
 **Front door**:
-The page that offers both party games, and takes a code for a Room in either. Nobody has to say which game a code's for.
+The page that offers the party games, and takes a code for a Room in any of them. Nobody has to say which game a code's for.
 _Avoid_: Menu, home, lobby
 
 **Room**:
@@ -219,8 +219,12 @@ Your own orc's line or noise, out of your own phone, because you tapped for it. 
 _Avoid_: Emote, soundboard
 
 **Goose**:
-A player who wants Disasters, and knows it. Everyone else is an orc, though any orc can be bribed to wreck a plan.
+A player who wants Disasters, and knows it. Everyone else is an orc, though any orc can be bribed to wreck a plan. In Who's Got the Goose? it's a card instead, and whoever's holding it at the **Bell** wants nobody to know.
 _Avoid_: Impostor, traitor, spy
+
+**Bell**:
+The end of a round of Who's Got the Goose?. It comes after two or three goes each, and only the server knows when.
+_Avoid_: Timer, deadline
 
 **Barry**:
 The only human the orcs have ever accepted. He went to the Leavers Arms for one, nine years ago. He never goes home: on a bad night, Susan takes a player instead.

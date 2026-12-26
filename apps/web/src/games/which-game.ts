@@ -1,9 +1,9 @@
-// Which game a code belongs to (#91). Both games' rooms have the same sort of code, so this asks both. A room that's
+// Which game a code belongs to (#91). All the games' rooms have the same sort of code, so this asks all of them. A room that's
 // there answers a ping, and one that isn't hangs up. It never says hello, so nobody in the room knows it's been.
 import { NO_ROOM_CODE } from '@orc/party';
 
 /** Each one's page and its rooms have the same name. */
-export const GAMES = ['party', 'barry'] as const;
+export const GAMES = ['party', 'barry', 'goose'] as const;
 export type Game = (typeof GAMES)[number];
 
 /** Long enough for a bad signal, and not so long that he thinks it's broken. */
@@ -22,7 +22,7 @@ function hasRoom(line: WebSocket): Promise<boolean> {
   });
 }
 
-/** The game with a room by this code, or null if neither's got one. Throws if one of them never answered, because that isn't a no. */
+/** The game with a room by this code, or null if none of them's got one. Throws if one of them never answered, because that isn't a no. */
 export function gameWith(ring: (game: Game) => WebSocket): Promise<Game | null> {
   return new Promise((resolve, reject) => {
     const asked = GAMES.map(async (game) => {

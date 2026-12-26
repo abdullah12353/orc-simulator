@@ -8,7 +8,7 @@ import '../party/party.css';
 import '../barry/barry.css';
 import './games.css';
 
-// The front door (#91): both party games on one page, and one box that takes a code for either. It's at `/games`, and
+// The front door (#91): the party games on one page, and one box that takes a code for any of them. It's at `/games`, and
 // it's the whole front page at the games' own address (games.html).
 
 export const FrontDoor = () => (
@@ -29,6 +29,12 @@ export const FrontDoor = () => (
         <small>10 minutes, mostly lying</small>
       </a>
     </nav>
+    {/* A rough version (#95): it gets a bill of its own once it's earned one. */}
+    <p className="rough">
+      <a href="/goose">
+        <b>New and still rough:</b> Who’s Got the Goose? A quiet one, with cards.
+      </a>
+    </p>
     <CodeBox />
     <p className="quiet">3 to 8 of you in one room, a phone each. Rude words, no sign-in.</p>
   </main>

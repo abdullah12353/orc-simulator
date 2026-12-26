@@ -1,5 +1,6 @@
 import type { WorkersAi } from '@orc/server';
 import type { Barry } from './barry.ts';
+import type { Goose } from './goose.ts';
 import type { Party } from './party.ts';
 import type { World } from './world.ts';
 
@@ -11,6 +12,8 @@ export interface Env {
   PARTY: DurableObjectNamespace<Party>;
   /** And one per pub, the same way, for Where's Barry? (#89). */
   BARRY: DurableObjectNamespace<Barry>;
+  /** And for Who's Got the Goose? (#95). */
+  GOOSE: DurableObjectNamespace<Goose>;
   /** How fast one address can open party rooms. */
   PARTY_LIMIT?: RateLimit;
   /** The world list the cron walks: `world:<id>` → when it was created. */
