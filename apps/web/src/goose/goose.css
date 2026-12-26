@@ -200,6 +200,12 @@
   color: #fff6e6;
 }
 
+:root[data-mood='red'] .so-far li b.honk {
+  border-color: #fff6e6;
+  background: #fff6e6;
+  color: #a81e14;
+}
+
 /* ---- What's just happened. It stays till it's been read, or somebody taps it. */
 .goose-beat {
   position: fixed;
