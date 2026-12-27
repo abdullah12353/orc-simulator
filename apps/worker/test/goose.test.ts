@@ -76,6 +76,35 @@ test('a whole round over the wire: one goose, every phone sees only its own card
   assert.ok(last(all[2]!).told!.goose);
 });
 
+test('one phone and three orcs: they have their goes in their own time, and stop when it goes to sleep', async () => {
+  const { room, state } = await open();
+  const [ws] = (await phones(room, 1)) as [FakeSocket];
+  for (let i = 0; i < 3; i++) await say(room, ws, { type: 'do', action: { t: 'stand-in' } });
+  await say(room, ws, { type: 'do', action: { t: 'start' } });
+  await say(room, ws, { type: 'do', action: { t: 'force', at: last(ws).at } });
+  assert.equal(last(ws).turn, 'p2');
+  const wait = state.alarm()! - Date.now();
+  assert.ok(wait > 4_000 && wait < 10_000, `he has a think: ${wait}`);
+  await room.alarm();
+  assert.equal(last(ws).moves.length, 2);
+
+  ws.closed = { code: 1006, reason: '' };
+  await room.webSocketClose(ws as never, 1006);
+  assert.ok(state.alarm()! - Date.now() > ROOM_TTL_MS / 2);
+  await room.alarm();
+  assert.equal(kept(state).moves.length, 2, 'nobody’s there to see it');
+
+  const [back] = (await phones(room, 1)) as [FakeSocket];
+  for (let goes = 0; last(back).phase !== 'told'; goes++) {
+    assert.ok(goes < 40);
+    const v = last(back);
+    if (!v.waiting.includes('p1')) await room.alarm();
+    else if (v.phase === 'turn') await say(room, back, { type: 'do', action: { t: 'force', at: v.at } });
+    else await say(room, back, { type: 'do', action: { t: 'point', at: v.at, who: 'p2' } });
+  }
+  assert.equal(Object.keys(last(back).told!.picks).length, 4);
+});
+
 test('nonsense changes nothing, and a refusal comes with a line', async () => {
   const { room, state } = await open();
   const all = await phones(room, 4);

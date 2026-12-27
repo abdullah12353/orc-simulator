@@ -1,7 +1,7 @@
 // Who's Got the Goose?'s rules (#95), played out hundreds of times by phones that tap at random.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { act, BELL, holder, host, MAX_PLAYERS, MIN_PLAYERS, newRoom, Refused, setAway, speaker, TARGETS, turnipsToWin, view, type Action, type CardId, type Playable, type PlayerId, type State } from '../src/index.ts';
+import { act, BELL, holder, host, MAX_PLAYERS, MIN_PLAYERS, newRoom, playerByKey, Refused, setAway, speaker, TARGETS, turnipsToWin, view, type Action, type CardId, type Playable, type PlayerId, type State } from '../src/index.ts';
 
 const NAMES = ['Dave', 'Baz', 'Tom', 'Gaz', 'Mo', 'Ali', 'Jim', 'Kev'];
 
@@ -102,6 +102,18 @@ test('Swap moves the goose, and only the two of them know who', () => {
   }
 });
 
+test('once everybody’s pointed, it all comes out: who swapped with who, and everywhere the goose went', () => {
+  let s = holding(started(4), 'swap', 'pass', { p3: 'goose' });
+  s = play(s, 'swap', 'p3');
+  s = play(holding(s, 'pass', 'listen', { p1: 'goose' }), 'pass');
+  s = play(holding(s, 'peek', 'swap', { p2: 'goose' }), 'peek', 'p1');
+  while (s.phase !== 'told') s = act(s, 'p1', { t: 'force', at: s.at });
+  const v = view(s, 'p4');
+  assert.deepEqual(v.moves[0]!.on, ['p3']);
+  assert.deepEqual(v.told!.trail.slice(0, 3), [{ no: 0, who: 'p3' }, { no: 1, who: 'p1' }, { no: 2, who: 'p2' }]);
+  assert.equal(v.told!.trail.at(-1)!.who, v.told!.goose);
+});
+
 test('Pass sends every card on to the next one round', () => {
   const s = play(holding(started(4), 'pass', 'listen', { p2: 'peek', p3: 'swap', p4: 'goose' }), 'pass');
   assert.deepEqual(s.hands, { p1: 'goose', p2: 'listen', p3: 'peek', p4: 'swap' });
@@ -130,6 +142,7 @@ test('nobody’s phone is told anybody else’s card, or when the bell is', () =
         const drawn: Playable | null = s.phase === 'turn' && s.seats[s.turn] !== me ? 'peek' : s.drawn;
         assert.deepEqual(view({ ...s, hands, picks, drawn, bellAfter: 99, rng: 7 }, me), v);
         assert.ok(!JSON.stringify(v).includes('key-'));
+        assert.equal(v.told, null);
       }
       s = tap(s, roll);
     }
@@ -176,6 +189,20 @@ test('the lobby: seats, names, faces and who’s in', () => {
   assert.deepEqual([s.players[0]!.id, host(s)], ['p2', 'p1']);
   assert.throws(() => act(s, 'p2', { t: 'earlier', who: 'p3' }), Refused);
   assert.throws(() => act(lobby(3), 'p1', { t: 'start' }), Refused);
+});
+
+test('an orc makes up the numbers, and gives up his seat for a mate', () => {
+  let s = lobby(2);
+  assert.throws(() => act(s, 'p2', { t: 'stand-in' }), Refused);
+  while (s.players.length < 8) s = act(s, 'p1', { t: 'stand-in' });
+  assert.throws(() => act(s, 'p1', { t: 'stand-in' }), Refused);
+  assert.equal(new Set(s.players.flatMap((p) => [p.name, p.orc])).size, 16);
+  assert.equal(playerByKey(s, ''), undefined, 'no phone’s an orc');
+  s = act(s, null, { t: 'join', key: 'key-Kev', name: 'Kev' });
+  assert.deepEqual([s.players.length, s.players.at(-1)!.name, s.players.filter((p) => p.standIn).length], [8, 'Kev', 5]);
+  // The host's always got a phone, even if it's asleep.
+  for (const id of ['p1', 'p2', 'p9']) s = setAway(s, id, true);
+  assert.deepEqual([host(s), speaker(s)], ['p1', 'p1']);
 });
 
 test('a phone that’s asleep misses the next deal, and one that’s new is in it', () => {

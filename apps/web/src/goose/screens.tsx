@@ -1,9 +1,14 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { MIN_PLAYERS, TARGETS, type Action, type CardId, type Playable, type PlayerId, type View } from '@orc/goose';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { couldHave, goesLeft, MAX_PLAYERS, MIN_PLAYERS, TARGETS, type Action, type CardId, type Playable, type PlayerId, type View } from '@orc/goose';
 import { OtherGame } from '../games/OtherGame.tsx';
-import { Cue, Dock, Face, listed, QrCode, Scraps, useMood } from '../party/pieces.tsx';
+import { Cue, Dock, Face, listed, QrCode, Scraps } from '../party/pieces.tsx';
 import { honk, playClip, wakeSound } from '../party/sound.ts';
-import { aCard, CARDS, nameOf, news, said, secretly } from './words.ts';
+import { satOf } from './beats.tsx';
+import { CardFace, Chip, Turnips } from './cards.tsx';
+import { CardList, Guide, Popup } from './Guide.tsx';
+import { clipFor, lasts, pipeUp } from './noises.ts';
+import { TableTop } from './TableTop.tsx';
+import { aCard, CARDS, hopped, nameOf, news, said, secretly } from './words.ts';
 
 // One screen for each part of Who's Got the Goose? (#95). Every one of them starts with the one thing you should be
 // doing, and it's the same thing in the same place on every phone unless it's your go. Anything secret is under the
@@ -31,13 +36,29 @@ export function Screen(props: Props) {
 }
 
 const isHost = (view: View) => view.host === view.me;
+/** One phone and a table full of orcs: he's learning. */
+const isAlone = (view: View) => view.players.filter((p) => !p.standIn).length === 1;
+
+/** Purple's the table. Orange is your go, and red's the bell: you can tell from across the room. */
+type Mood = 'table' | 'go' | 'red' | 'ink';
+const BARS: Record<Mood, string> = { table: '#35203c', go: '#f09a2b', red: '#a81e14', ink: '#1d1a16' };
+function useMood(mood: Mood): void {
+  // Before it's painted, or the last screen's colour would flash up under this one.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const bar = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (mood !== 'table') root.dataset.mood = mood;
+    if (bar) bar.content = BARS[mood];
+    return () => void delete root.dataset.mood;
+  }, [mood]);
+}
 
 function Mug({ view, id, className = '', children }: { view: View; id: PlayerId; className?: string; children?: ReactNode }) {
   const p = view.players.find((x) => x.id === id);
   return (
     <span className={`mug${id === view.me ? ' you' : ''}${p?.away ? ' asleep' : ''} ${className}`}>
       <Face orc={p?.orc ?? ''} />
-      <b>{p?.name ?? '?'}</b>
+      <b>{id === view.me ? 'You' : (p?.name ?? '?')}</b>
       {children}
     </span>
   );
@@ -54,50 +75,6 @@ function PickMug({ view, id, on, pick }: { view: View; id: PlayerId; on: boolean
 }
 
 // ---- the cards
-
-const ICONS: Record<CardId, ReactNode> = {
-  listen: (
-    <g fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round">
-      <path d="M20 26c0-9 6-16 15-16s15 7 15 15c0 11-10 12-10 21 0 6-4 9-8 9-5 0-8-3-9-8" />
-      <path d="M28 27c0-5 3-8 7-8s7 3 7 7c0 5-6 6-6 12" strokeWidth="4" />
-      <path d="M12 18c-3 5-3 11 0 16" stroke="#a81e14" strokeWidth="4" />
-    </g>
-  ),
-  peek: (
-    <>
-      <path d="M6 32c8-12 17-17 26-17s18 5 26 17c-8 12-17 17-26 17S14 44 6 32z" fill="#fff" stroke="currentColor" strokeWidth="4" />
-      <circle cx="32" cy="32" r="9" fill="currentColor" />
-    </>
-  ),
-  swap: (
-    <g fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M10 23h42M42 12l11 11-11 10" />
-      <path d="M54 43H12M22 32L11 43l11 10" />
-    </g>
-  ),
-  pass: (
-    <g fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M50 22A20 20 0 1 0 52 36" />
-      <path d="M52 9v14H38" />
-    </g>
-  ),
-  goose: (
-    <>
-      <path d="M27 52v8M35 52v8" stroke="#c9771d" strokeWidth="3.5" strokeLinecap="round" />
-      <path d="M41 5c6 0 9 4 9 9 0 6-3 9-3 14 0 4 5 5 7 9 0 10-9 17-22 17C18 54 8 46 5 32c8 4 14 5 20 3 6-2 9-6 9-11 0-4-2-6-2-10 0-5 3-9 9-9z" fill="#fff" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" />
-      <path d="M49 10l12 4-12 4z" fill="#c9771d" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-      <circle cx="43" cy="12" r="2" fill="currentColor" />
-    </>
-  ),
-};
-const CardFace = ({ card }: { card: CardId }) => (
-  <span className="card-face">
-    <svg viewBox="0 0 64 64" aria-hidden="true">
-      {ICONS[card]}
-    </svg>
-    <b>{CARDS[card].name}</b>
-  </span>
-);
 
 /** Covered until it's tapped, and covered again by itself: there are people sat either side of you. */
 function Cover({ label, fresh, open, setOpen, children }: { label: string; fresh: boolean; open: boolean; setOpen: (open: boolean) => void; children: ReactNode }) {
@@ -146,12 +123,12 @@ function Known({ view }: { view: View }) {
 // ---- before the game
 
 function Lobby({ view, act }: Props) {
-  useMood('paper');
+  useMood('table');
   const link = `${location.origin}/goose/${view.code}`;
   const [copied, setCopied] = useState(false);
   const [out, setOut] = useState<PlayerId | null>(null);
   const mine = isHost(view);
-  const missing = MIN_PLAYERS - view.players.filter((p) => !p.away).length;
+  const missing = Math.max(0, MIN_PLAYERS - view.players.filter((p) => !p.away).length);
   const share = async () => {
     try {
       if ('share' in navigator) return await navigator.share({ title: 'Who’s Got the Goose?', text: 'One of you’s got the goose.', url: link });
@@ -163,7 +140,7 @@ function Lobby({ view, act }: Props) {
   };
   return (
     <>
-      <h1 className="nameplate-title">Who’s Got the Goose?</h1>
+      <Title />
       <section className="join-at" aria-label="How to get in">
         <QrCode text={link} />
         <div>
@@ -177,7 +154,7 @@ function Lobby({ view, act }: Props) {
       <h2 className="rule">
         Who’s in <span>{view.players.length} of 8</span>
       </h2>
-      <p>Cards get passed down this list, so it should go the way you’re sat.{mine && ' Tap an arrow to move somebody up.'}</p>
+      <p>This should be the way you’re sat, going round to the left.{mine && ' Tap an arrow to move somebody up.'}</p>
       <ol className="sat">
         {view.players.map((p, i) => (
           <li key={p.id}>
@@ -186,9 +163,10 @@ function Lobby({ view, act }: Props) {
               {p.name}
               {p.id === view.me && ' (you)'}
               {p.away && <small>phone asleep</small>}
+              {p.standIn && <small>making up the numbers</small>}
             </b>
             {mine && p.id !== view.me && (
-              <button onClick={() => (out === p.id ? (setOut(null), act({ t: 'kick', who: p.id })) : setOut(p.id))} aria-label={out === p.id ? `Sure? Tap again to take ${p.name} off the list` : `Take ${p.name} off the list`}>
+              <button onClick={() => (out === p.id || p.standIn ? (setOut(null), act({ t: 'kick', who: p.id })) : setOut(p.id))} aria-label={out === p.id ? `Sure? Tap again to take ${p.name} off the list` : `Take ${p.name} off the list`}>
                 {out === p.id ? 'Out?' : '×'}
               </button>
             )}
@@ -200,16 +178,18 @@ function Lobby({ view, act }: Props) {
           </li>
         ))}
       </ol>
+      {mine && view.players.length < MAX_PLAYERS && (
+        <p className="spare">
+          Not enough of you? An orc’ll sit in and play his own cards.
+          <button type="button" onClick={() => act({ t: 'stand-in' })}>
+            Get an orc in
+          </button>
+        </p>
+      )}
       <h2 className="rule">How it works</h2>
-      <ol className="rules">
-        <li>Everyone’s got one secret card. One of them’s the goose.</li>
-        <li>On your go, you get another card. Play one of your two, and do what it says.</li>
-        <li>The goose moves about. Keep up with it.</li>
-        <li>When the bell goes, everyone picks who they think has got it.</li>
-        <li>Get it right for a turnip. Or have it yourself, and get one for everyone you’ve fooled.</li>
-      </ol>
+      <Guide />
       <p>
-        First to <b>{view.target} turnips</b> wins. Fewest goes in the moat.
+        First to <b>{view.target} turnips</b> wins.
       </p>
       <Noises view={view} act={act} />
       <Dock>
@@ -224,6 +204,12 @@ function Lobby({ view, act }: Props) {
     </>
   );
 }
+
+export const Title = () => (
+  <h1 className="goose-title">
+    <span>Who’s got the</span> Goose?
+  </h1>
+);
 
 /** The noises are clues, so they come out of one phone, for the whole room. */
 function Noises({ view, act }: Props) {
@@ -265,7 +251,7 @@ function Round({ view, act }: Props) {
   /** The last move this phone's had a look at its card since. */
   const [looked, setLooked] = useState(-1);
   const myGo = turn === me;
-  useMood(phase === 'bell' ? 'red' : myGo ? 'ink' : 'paper');
+  useMood(phase === 'bell' ? 'red' : myGo ? 'go' : 'table');
 
   // The game's moved: cover it up again, on every phone, whatever's happened.
   const [at, setAt] = useState(view.at);
@@ -286,18 +272,89 @@ function Round({ view, act }: Props) {
   return (
     <>
       {!you && <p className="notice">You’re watching this round. You’re in from the next one.</p>}
-      {phase === 'bell' ? <Point view={view} act={act} /> : myGo ? <Cue tag="Your go">{open ? 'Play one of these' : 'Have a look at your two cards'}</Cue> : <Cue tag={`${nameOf(view, turn)}’s go`}>Watch, and work out who’s got the goose</Cue>}
+      {phase === 'bell' ? <Point view={view} act={act} /> : myGo ? <Cue tag="Your go">{open ? 'Play one of these' : 'Have a look at your two cards'}</Cue> : <Cue tag={`${nameOf(view, turn)}’s go`}>Watch. Who’s got the goose?</Cue>}
       {you && (
         <Cover label={peeked ? 'What you peeked at' : myGo ? 'Your two cards' : fresh ? 'Check your card' : 'Your card'} fresh={fresh} open={open} setOpen={show}>
           {news(view) && <p className="news">{news(view)}</p>}
           {myGo && you.drawn ? <Play key={view.at} view={view} act={act} /> : <Holding card={you.card} />}
           <Known view={view} />
+          {isAlone(view) && <Clue key={`clue.${view.at}`} view={view} />}
         </Cover>
       )}
-      {turn && <Seats view={view} />}
+      {turn && <Table view={view} />}
       <Log view={view} />
+      <Popup label="What do the cards do?" title="The cards">
+        <CardList cards={['listen', 'peek', 'swap', 'pass', 'goose']} />
+      </Popup>
       <Waiting view={view} act={act} />
     </>
+  );
+}
+
+/** Everybody where they're sat, whose go it is, and how long there is to go. Nobody knows that last one exactly. */
+function Table({ view }: { view: View }) {
+  const left = goesLeft(view);
+  /** He gets one go at it each time something's played, or nobody'd hear the honks. */
+  const [said, setSaid] = useState(-1);
+  const orc = view.players.find((p) => p.id === view.me)?.orc ?? '';
+  const quiet = said === view.at;
+  return (
+    <>
+      <TableTop
+        sat={satOf(view)}
+        going={view.turn}
+        tap={
+          quiet
+            ? null
+            : () => {
+                setSaid(view.at);
+                pipeUp(orc, 'heckle', Math.floor(Math.random() * 4));
+              }
+        }
+      >
+        {left > 0 ? (
+          <>
+            <strong>{left}+</strong> <b>goes to go</b>
+          </>
+        ) : (
+          <>
+            <Bell /> <b>Any go now</b>
+          </>
+        )}
+      </TableTop>
+      <p className="under-table">{quiet ? 'He’s had his say. He can have another after this go.' : view.seats.includes(view.me) ? 'Cards go round to the left. Tap your orc if he’s got something to say.' : 'Cards go round to the left.'}</p>
+    </>
+  );
+}
+const Bell = () => (
+  <svg className="bell" viewBox="0 0 48 48" role="img" aria-label="The bell">
+    <path d="M24 5c9 0 13 6 13 14 0 9 2 13 6 17H5c4-4 6-8 6-17C11 11 15 5 24 5z" fill="#f3c04b" stroke="#1d1a16" strokeWidth="3" strokeLinejoin="round" />
+    <circle cx="24" cy="40" r="4.5" fill="#1d1a16" />
+  </svg>
+);
+
+/** Only for somebody on his own with the orcs, because working it out's the whole game. */
+function Clue({ view }: { view: View }) {
+  const [on, setOn] = useState(false);
+  if (view.you?.card === 'goose') return null;
+  if (!on)
+    return (
+      <button type="button" onClick={() => setOn(true)}>
+        Help me. Who could it be?
+      </button>
+    );
+  const could = couldHave(view);
+  return (
+    <div className="clue">
+      <div className="line-up" style={across(view.seats.length - 1)}>
+        {view.seats
+          .filter((id) => id !== view.me)
+          .map((id) => (
+            <Mug key={id} view={view} id={id} className={could.includes(id) ? '' : 'ruled-out'} />
+          ))}
+      </div>
+      <p>{could.length === 1 ? `It’s got to be ${nameOf(view, could[0])}.` : could.length === view.seats.length - 1 ? 'It could be any of them. Nobody’s ruled out yet.' : `Going by everything you’ve seen, it’s ${listed(could.map((id) => nameOf(view, id))).replace(/ and ([^ ]*)$/, ' or $1')}.`}</p>
+    </div>
   );
 }
 
@@ -351,7 +408,7 @@ function Play({ view, act }: Props) {
             }}
           >
             <CardFace card={c} />
-            <small>{c === 'goose' ? 'You’ve got the goose. You can’t play it.' : CARDS[c].does}</small>
+            <small>{c === 'goose' ? 'You’re stuck with it. You can’t play it.' : CARDS[c].does}</small>
           </button>
         ))}
       </div>
@@ -396,27 +453,20 @@ function Point({ view, act }: Props) {
   );
 }
 
-/** Which way the cards go, and whose go it is. */
-const Seats = ({ view }: { view: View }) => (
-  <div className="seats">
-    {view.seats.map((id) => (
-      <Mug key={id} view={view} id={id} className={view.turn === id ? 'going' : ''} />
-    ))}
-    <p>Cards pass this way →</p>
-  </div>
-);
-
 /** Everything that's happened this round, the same on every phone. */
 function Log({ view }: { view: View }) {
   if (view.moves.length === 0) return null;
   return (
     <section className="so-far">
       <h2 className="rule">So far</h2>
-      <ol reversed>
+      <ol>
         {[...view.moves].reverse().map((m) => (
           <li key={m.no}>
-            {said(view, m)}
-            {m.honk !== null && <b className={m.honk ? 'honk' : ''}>{m.honk ? 'Honk' : 'Burp'}</b>}
+            <Chip card={m.card} />
+            <span>
+              {said(view, m)}
+              {m.honk !== null && <b className={m.honk ? 'honk' : ''}>{m.honk ? 'Honk' : 'Burp'}</b>}
+            </span>
           </li>
         ))}
       </ol>
@@ -459,56 +509,75 @@ function Waiting({ view, act }: Props) {
 // ---- who had it
 
 const TELL_MS = 2_600;
-
-const Turnips = ({ n }: { n: number }) => (
-  <span className="turnips" aria-label={`${n} turnip${n === 1 ? '' : 's'}`}>
-    {Array.from({ length: n }, (_, i) => (
-      <svg key={i} viewBox="0 0 40 44" aria-hidden="true">
-        <path d="M20 15C17 9 11 6 7 8c2 5 7 8 12 8M20 15c0-7 3-12 7-13 2 5-1 10-6 13" fill="#6f8f3c" stroke="#1d1a16" strokeWidth="2" strokeLinejoin="round" />
-        <path d="M20 15c9-3 16 1 16 9 0 9-9 13-15 19C16 37 4 33 4 24c0-8 7-12 16-9z" fill="#fbf4e2" stroke="#1d1a16" strokeWidth="2.5" strokeLinejoin="round" />
-        <path d="M5 22c1-7 8-10 15-7 8-3 14 0 15.5 7-8 4-22 4-30.5 0z" fill="#8d4a86" />
-      </svg>
-    ))}
-  </span>
-);
+/** When whoever had it owns up, after the honk. */
+const OWN_UP_MS = 2_100;
+const HOP_MS = 1_900;
 
 function Told({ view, act }: Props) {
   const [told, setTold] = useState(false);
-  useMood(told ? 'paper' : 'ink');
-  const { goose, picks, won } = view.told!;
+  useMood(told ? 'table' : 'ink');
+  const { goose, picks, won, trail } = view.told!;
   const speaking = view.speaker === view.me;
+  const fooled = won[goose] ?? 0;
+  const asked = view.seats.length - 1;
   useEffect(() => {
     if (speaking) void playClip('drumroll');
-    const t = setTimeout(() => {
-      setTold(true);
-      if (speaking) honk();
-    }, TELL_MS);
-    return () => clearTimeout(t);
+    const t = [
+      setTimeout(() => {
+        setTold(true);
+        if (speaking) honk();
+      }, TELL_MS),
+      setTimeout(() => {
+        if (!speaking) return;
+        if (fooled < asked) pipeUp(view.players.find((p) => p.id === goose)?.orc ?? '', 'float', view.round);
+        else void playClip('groan');
+      }, TELL_MS + OWN_UP_MS),
+    ];
+    return () => t.forEach(clearTimeout);
     // Once, when it's told.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Where it's been: it hops round the table from one of them to the next.
+  const [hop, setHop] = useState<number | null>(null);
+  useEffect(() => {
+    if (hop === null) return;
+    const t = setTimeout(() => setHop(hop + 1 < trail.length ? hop + 1 : null), hop + 1 < trail.length ? HOP_MS : HOP_MS * 1.6);
+    return () => clearTimeout(t);
+  }, [hop, trail.length]);
+  const now = hop === null ? undefined : trail[hop];
+  const hadIt = `${goose === view.me ? 'You’ve' : `${nameOf(view, goose)}’s`} got the goose!`;
+
   if (!told)
     return (
       <div className="hang-on">
         <h1 className="headline">Who’s got the goose?</h1>
+        <TableTop sat={satOf(view)} />
         <p>Everybody look up.</p>
       </div>
     );
-  const fooled = won[goose] ?? 0;
-  const asked = view.seats.length - 1;
   const asleep = view.players.filter((p) => p.away).map((p) => p.name);
   const finished = Math.max(...view.players.map((p) => p.turnips)) >= view.target;
   return (
     <>
-      <div className="had-it">
-        <Mug view={view} id={goose} />
-        <CardFace card="goose" />
+      <div className="told">
+        <h1 className="headline">{now ? 'Where it’s been' : hadIt}</h1>
+        <p className="standfirst" aria-live="polite">
+          {now
+            ? `${now.no > 0 ? `Go ${now.no}. ` : ''}${hopped(view, now)}`
+            : fooled === 0
+              ? 'And everybody knew.'
+              : fooled === asked
+                ? 'And nobody had a clue.'
+                : `And fooled ${fooled} of ${goose === view.me ? 'them' : 'you'}.`}
+        </p>
+        <TableTop sat={satOf(view)} goose={now?.who ?? goose} className="lands">
+          <button type="button" disabled={hop !== null} onClick={() => setHop(0)}>
+            {hop === null ? 'Where’s it been?' : `${hop + 1} of ${trail.length}`}
+          </button>
+        </TableTop>
       </div>
-      <h1 className="headline">{goose === view.me ? 'You’ve' : `${nameOf(view, goose)}’s`} got the goose!</h1>
-      <p className="standfirst">
-        {fooled === 0 ? 'And everybody knew.' : fooled === asked ? 'And nobody had a clue.' : `And fooled ${fooled} of ${goose === view.me ? 'them' : 'you'}.`}
-      </p>
-      <Scores view={view} pick={(id) => (id === goose ? 'Had the goose' : picks[id] ? `Said ${nameOf(view, picks[id])}` : 'Never picked')} won={won} />
+      <Scores view={view} pick={(id) => (id === goose ? 'Had the goose' : picks[id] ? `Said ${picks[id] === view.me ? 'you' : nameOf(view, picks[id])}` : 'Never picked')} won={won} />
       <Dock>
         {isHost(view) ? (
           <button className="main" onClick={() => act({ t: 'next', at: view.at })}>
@@ -550,41 +619,94 @@ function Scores({ view, pick, won }: { view: View; pick?: (id: PlayerId) => stri
   );
 }
 
+/** How long everyone gets to look at whoever's won, before somebody has to pay for it. */
+const WON_MS = 3_800;
+/** One at a time, and after that they can share. */
+const NAMED = 3;
+
 function Over({ view, act }: Props) {
-  useMood('paper');
-  const speaking = view.speaker === view.me;
-  useEffect(() => {
-    if (!speaking) return;
-    const t = setTimeout(() => void playClip('splash'), 900);
-    return () => clearTimeout(t);
-    // Once, when it's over.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   const all = view.players.map((p) => p.turnips);
   const best = view.players.filter((p) => p.turnips === Math.max(...all));
   const worst = view.players.filter((p) => p.turnips === Math.min(...all));
+  const speaking = view.speaker === view.me;
+  /** 0: who's won. 1: "Into the moat goes…". 2: who, and he's not happy. 3: splash. */
+  const [part, setPart] = useState(0);
+  useMood(part === 1 || part === 2 ? 'ink' : 'table');
+  useEffect(() => {
+    // Every phone does it to the length of the clips, whether it's the one playing them or not.
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    let at = 0;
+    const then = (wait: number, what: () => void) => {
+      at += wait;
+      timers.push(setTimeout(what, at));
+    };
+    const play = (clip: string) => speaking && void playClip(clip);
+    then(250, () => play('cheer'));
+    then(WON_MS, () => (setPart(1), play('say-moat')));
+    let wait = lasts('say-moat') + 150;
+    worst.slice(0, NAMED).forEach((p, i) => {
+      const name = clipFor(p.orc, 'name', 0);
+      then(wait, () => (i === 0 && setPart(2), play(name)));
+      wait = lasts(name) + 100;
+    });
+    const no = clipFor(worst[0]!.orc, 'deny', view.at);
+    then(wait, () => play(no));
+    then(lasts(no) - 200, () => (setPart(3), play('splash')));
+    return () => timers.forEach(clearTimeout);
+    // Once, when it's over.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const names = (ps: typeof best) => listed(ps.map((p) => (p.id === view.me ? 'you' : p.name)));
   const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
   const oneOther = (ps: typeof best) => ps.length === 1 && ps[0]!.id !== view.me;
-  return (
+  const moat = (
+    <div className={`scene${part === 3 ? ' in' : ' over-it'}`} aria-hidden="true">
+      <div className="water far" />
+      {part > 1 && (
+        <div className="body" style={{ '--n': worst.length } as CSSProperties}>
+          {worst.map((p) => (
+            <Mug key={p.id} view={view} id={p.id} />
+          ))}
+        </div>
+      )}
+      <div className="water" />
+    </div>
+  );
+  if (part === 1 || part === 2)
+    return (
+      <div className="hang-on" role="status">
+        <h1 className="headline">{part === 1 ? 'Into the moat goes…' : `${cap(names(worst))}!`}</h1>
+        {moat}
+      </div>
+    );
+  const winner = (
     <>
-      {best.some((p) => p.id === view.me) && <Scraps />}
       <h1 className="headline">
         {cap(names(best))} {oneOther(best) ? 'wins!' : 'win!'}
       </h1>
       <div className="had-it">
         {best.map((p) => (
-          <Mug key={p.id} view={view} id={p.id} />
+          <Mug key={p.id} view={view} id={p.id}>
+            <Turnips n={p.turnips} />
+          </Mug>
         ))}
       </div>
+    </>
+  );
+  if (part === 0)
+    return (
+      <>
+        {best.some((p) => p.id === view.me) && <Scraps />}
+        <div className="hang-on won-it">{winner}</div>
+      </>
+    );
+  return (
+    <>
+      {winner}
+      {moat}
       <h2 className="headline small">
         {cap(names(worst))} {oneOther(worst) ? 'goes' : 'go'} in the moat.
       </h2>
-      <div className="had-it wet">
-        {worst.map((p) => (
-          <Mug key={p.id} view={view} id={p.id} />
-        ))}
-      </div>
       <Scores view={view} />
       <Dock>
         {isHost(view) ? (

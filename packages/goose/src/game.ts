@@ -7,7 +7,7 @@
 // face up and do what it says. At a moment only the server knows, the bell goes and everyone points. A right
 // pick's a turnip, and the goose gets one for every mate he fooled.
 import { content } from '@orc/content';
-import { banks, cleanName, NOBODY } from '@orc/party';
+import { banks, cleanName, NOBODY, orcName } from '@orc/party';
 
 /** With three, there's nowhere to hide it: simulated, nearly nine picks in ten were right. */
 export const MIN_PLAYERS = 4;
@@ -46,6 +46,8 @@ export interface Player {
   away: boolean;
   orc: string;
   turnips: number;
+  /** An orc making up the numbers (./orcs.ts). He's got no phone, so he's never away. */
+  standIn: boolean;
 }
 
 /** What's happened, with everything only the server knows about it. */
@@ -91,6 +93,8 @@ export type Action =
   | { t: 'kick'; who: PlayerId }
   /** The host: he's sat one place nearer the top. */
   | { t: 'earlier'; who: PlayerId }
+  /** The host: an orc sits down, because there aren't enough of you. */
+  | { t: 'stand-in' }
   | { t: 'start' }
   | { t: 'play'; at: number; card: Playable; on: PlayerId[] }
   | { t: 'point'; at: number; who: PlayerId }
@@ -128,16 +132,16 @@ function draw(s: State, held: CardId | null): Playable {
 // ---- who's who
 
 const player = (s: State, id: PlayerId): Player => s.players.find((p) => p.id === id) ?? refuse('Nobody by that name here.');
-export const playerByKey = (s: State, key: string): Player | undefined => s.players.find((p) => p.key === key);
-/** The first player whose phone is on: he can start, kick and move things on. */
+export const playerByKey = (s: State, key: string): Player | undefined => s.players.find((p) => p.key === key && !p.standIn);
+/** The first player whose phone is on: he can start, kick and move things on. Never an orc. */
 export const host = (s: State): PlayerId | null => {
-  const inOrder = [...s.players].sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
+  const inOrder = s.players.filter((p) => !p.standIn).sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
   return (inOrder.find((p) => !p.away) ?? inOrder[0])?.id ?? null;
 };
 /** The one phone that makes the noises. The host's, if whoever took it on has gone to sleep. */
 export function speaker(s: State): PlayerId | null {
   if (s.speaker === NOBODY) return null;
-  return s.players.find((p) => p.id === s.speaker && !p.away)?.id ?? host(s);
+  return s.players.find((p) => p.id === s.speaker && !p.away && !p.standIn)?.id ?? host(s);
 }
 export const holder = (s: State): PlayerId | null => s.seats.find((id) => s.hands[id] === 'goose') ?? null;
 
@@ -188,10 +192,24 @@ function freeFace(s: State): string {
 
 function join(s: State, key: string, raw: string): void {
   if (playerByKey(s, key)) return;
-  if (s.players.length >= MAX_PLAYERS) refuse('There’s eight of you already. That’s a riot, not a game.');
+  // An orc gives up his seat for a mate.
+  const spare = s.phase === 'lobby' ? s.players.filter((p) => p.standIn).at(-1) : undefined;
+  if (s.players.length >= MAX_PLAYERS && !spare) refuse('There’s eight of you already. That’s a riot, not a game.');
   const name = cleanName(String(raw ?? '')) || refuse('You need a name.');
   if (s.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) refuse(`There’s already a ${name}. Be someone else.`);
-  s.players.push({ id: `p${s.nextId}`, key, name, away: false, orc: freeFace(s), turnips: 0 });
+  if (s.players.length >= MAX_PLAYERS) s.players = s.players.filter((p) => p !== spare);
+  s.players.push({ id: `p${s.nextId}`, key, name, away: false, orc: freeFace(s), turnips: 0, standIn: false });
+  s.nextId++;
+}
+
+/** An orc sits down, under his own name. He's no key, so no phone can ever be him. */
+function sitDown(s: State): void {
+  if (s.players.length >= MAX_PLAYERS) refuse('There’s nowhere left to sit.');
+  const orc = freeFace(s);
+  // No titles: there isn't room on a card table.
+  const name = orcName(orc).split(' ').at(-1)!;
+  const taken = s.players.some((p) => p.name.toLowerCase() === name.toLowerCase());
+  s.players.push({ id: `p${s.nextId}`, key: '', name: taken ? `Real ${name}` : name, away: false, orc, turnips: 0, standIn: true });
   s.nextId++;
 }
 
@@ -285,6 +303,11 @@ export function act(state: State, who: PlayerId | null, action: Action): State {
       if (i > 0) [s.players[i - 1], s.players[i]] = [s.players[i]!, s.players[i - 1]!];
       break;
     }
+    case 'stand-in':
+      during('lobby');
+      hostOnly();
+      sitDown(s);
+      break;
     case 'start':
       during('lobby');
       hostOnly();
@@ -346,7 +369,7 @@ export interface ViewMove {
   no: number;
   by: PlayerId;
   card: Playable;
-  /** Who it was played on. Empty for a swap you weren't in, because that's a secret. */
+  /** Who it was played on. Empty for a swap you weren't in, because that's a secret until everybody's pointed. */
   on: PlayerId[];
   honk: boolean | null;
   /** What only this phone knows about it. */
@@ -363,7 +386,7 @@ export interface View {
   round: number;
   /** Turnips to win. */
   target: number;
-  players: { id: PlayerId; name: string; orc: string; away: boolean; turnips: number }[];
+  players: { id: PlayerId; name: string; orc: string; away: boolean; turnips: number; standIn: boolean }[];
   seats: PlayerId[];
   turn: PlayerId | null;
   waiting: PlayerId[];
@@ -371,17 +394,36 @@ export interface View {
   you: { card: CardId; drawn: Playable | null; pick: PlayerId | null } | null;
   moves: ViewMove[];
   /** Once everybody's pointed. */
-  told: { goose: PlayerId; picks: Record<PlayerId, PlayerId>; won: Record<PlayerId, number> } | null;
+  told: { goose: PlayerId; picks: Record<PlayerId, PlayerId>; won: Record<PlayerId, number>; trail: Hop[] } | null;
 }
 
-function viewMove(s: State, m: Move, me: PlayerId): ViewMove {
+/** Where the goose was, and the move that got it there: 0 is the deal. */
+export interface Hop {
+  no: number;
+  who: PlayerId;
+}
+/** Everywhere it's been this round, worked back from who's got it now. */
+export function trail(s: State): Hop[] {
+  let who = holder(s)!;
+  const hops: Hop[] = [];
+  for (const m of [...s.moves].reverse()) {
+    const was =
+      m.card === 'pass' ? before(s, s.seats.indexOf(who)) : m.card !== 'swap' ? who : m.got === 'goose' && m.by === who ? m.on[0]! : m.gave === 'goose' && m.on[0] === who ? m.by : who;
+    if (was !== who) hops.push({ no: m.no, who });
+    who = was;
+  }
+  return [...hops, { no: 0, who }].reverse();
+}
+
+function viewMove(s: State, m: Move, me: PlayerId, told: boolean): ViewMove {
   const seen = { no: m.no, by: m.by, card: m.card, on: m.on, honk: m.card === 'listen' ? m.honk : null, mine: null };
   const seat = s.seats.indexOf(me);
   if (m.card === 'peek' && m.by === me) return { ...seen, mine: { saw: m.saw } };
   if (m.card === 'swap') {
     if (m.by === me) return { ...seen, mine: { gave: m.gave, to: m.on[0]!, got: m.got, from: m.on[0]! } };
     if (m.on.includes(me)) return { ...seen, mine: { gave: m.got, to: m.by, got: m.gave, from: m.by } };
-    return { ...seen, on: [] };
+    // It all comes out in the end.
+    return told ? seen : { ...seen, on: [] };
   }
   if (m.card === 'pass' && seat >= 0) {
     const from = before(s, seat);
@@ -403,12 +445,12 @@ export function view(s: State, me: PlayerId): View {
     at: s.at,
     round: s.round,
     target: turnipsToWin(s.seats.length || s.players.length),
-    players: s.players.map(({ id, name, orc, away, turnips }) => ({ id, name, orc, away, turnips })),
+    players: s.players.map(({ id, name, orc, away, turnips, standIn }) => ({ id, name, orc, away, turnips, standIn })),
     seats: s.seats,
     turn,
     waiting: waitingFor(s),
     you: playing && s.seats.includes(me) ? { card: s.hands[me]!, drawn: turn === me ? s.drawn : null, pick: s.picks[me] ?? null } : null,
-    moves: s.moves.map((m) => viewMove(s, m, me)),
-    told: told ? { goose: holder(s)!, picks: s.picks, won: s.won } : null,
+    moves: s.moves.map((m) => viewMove(s, m, me, told)),
+    told: told ? { goose: holder(s)!, picks: s.picks, won: s.won, trail: trail(s) } : null,
   };
 }

@@ -1,13 +1,13 @@
 // What the phones say about the cards (#95). What everybody can read and what's only for one pair of eyes are kept
 // apart: `said` is the same on every phone, so nobody learns anything off the one next to him.
-import type { CardId, PlayerId, View, ViewMove } from '@orc/goose';
+import type { CardId, Hop, PlayerId, View, ViewMove } from '@orc/goose';
 
 export const CARDS: Record<CardId, { name: string; does: string }> = {
-  listen: { name: 'Listen', does: 'Pick two players. If either’s got the goose, everyone hears a honk. If not, a burp.' },
+  listen: { name: 'Listen', does: 'Pick two players. If either’s got the goose, everybody hears a honk. If not, a burp.' },
   peek: { name: 'Peek', does: 'Have a secret look at somebody’s card.' },
-  swap: { name: 'Swap', does: 'Swap cards with somebody. Only you two know who.' },
+  swap: { name: 'Swap', does: 'Swap cards with somebody. Only you two know who it was.' },
   pass: { name: 'Pass', does: 'Everyone passes their card to the next player round.' },
-  goose: { name: 'The goose', does: 'You can’t play it. Say nothing. If you’ve still got it at the bell, you get a turnip for everyone you’ve fooled.' },
+  goose: { name: 'The goose', does: 'You can’t play it, so say nothing. If you’ve still got it at the bell, you get a turnip for everyone you’ve fooled.' },
 };
 /** "a Peek", "the goose". */
 export const aCard = (card: CardId): string => (card === 'goose' ? 'the goose' : `a ${CARDS[card].name}`);
@@ -46,4 +46,14 @@ export function secretly(view: Pick<View, 'players' | 'me'>, m: ViewMove): strin
   const { gave, to, got, from } = m.mine;
   if (m.card === 'pass') return `Everyone passed. You gave ${nameOf(view, to)} ${aCard(gave)}, and ${nameOf(view, from)} gave you ${aCard(got)}.`;
   return `${m.by === view.me ? `You swapped with ${nameOf(view, to)}` : `${nameOf(view, m.by)} swapped with you`}. You gave ${aCard(gave)} and got ${aCard(got)}.`;
+}
+
+/** How the goose got to where it is, once it's all come out. */
+export function hopped(view: Pick<View, 'players' | 'me' | 'moves'>, hop: Hop): string {
+  const who = you(view, hop.who);
+  const m = view.moves[hop.no - 1];
+  if (!m) return hop.who === view.me ? 'You were dealt it.' : `${who} was dealt it.`;
+  if (m.card === 'pass') return `${m.by === view.me ? 'You' : nameOf(view, m.by)} made everyone pass. It went to ${who}.`;
+  // Whoever played the swap either got it, or got rid of it.
+  return m.by === hop.who ? `${you(view, m.by, true)} swapped with ${you(view, m.on[0]!)}, and got it.` : `${you(view, m.by, true)} swapped it away, to ${who}.`;
 }

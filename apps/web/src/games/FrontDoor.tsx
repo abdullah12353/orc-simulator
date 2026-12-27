@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { isCode } from '@orc/party';
 import { BackOfHisHead, CARTOON } from '../barry/pieces.tsx';
+import { CardFace } from '../goose/cards.tsx';
 import { Face, Goose } from '../party/pieces.tsx';
 import { WORKER_URL } from '../worker-url.ts';
 import { gameWith } from './which-game.ts';
@@ -28,13 +29,13 @@ export const FrontDoor = () => (
         <p>He’s in the pub. His wife’s on the phone. Lie.</p>
         <small>10 minutes, mostly lying</small>
       </a>
-    </nav>
-    {/* A rough version (#95): it gets a bill of its own once it's earned one. */}
-    <p className="rough">
-      <a href="/goose">
-        <b>New and still rough:</b> Who’s Got the Goose? A quiet one, with cards.
+      <a className="playbill for-cards" href="/goose">
+        <Hand />
+        <h3>Who’s Got the Goose?</h3>
+        <p>You’ve all got a card, and one’s a goose. Find it.</p>
+        <small>15 minutes, mostly staring</small>
       </a>
-    </p>
+    </nav>
     <CodeBox />
     <p className="quiet">3 to 8 of you in one room, a phone each. Rude words, no sign-in.</p>
   </main>
@@ -60,6 +61,15 @@ const Orcs = () => (
 const Him = () => (
   <div className="him" aria-hidden="true">
     {CARTOON ? <img src={CARTOON} alt="" width={720} height={720} fetchPriority="high" /> : <BackOfHisHead />}
+  </div>
+);
+
+/** What somebody's holding, and wishing he wasn't. */
+const Hand = () => (
+  <div className="hand" aria-hidden="true">
+    <CardFace card="listen" />
+    <CardFace card="goose" />
+    <CardFace card="swap" />
   </div>
 );
 
