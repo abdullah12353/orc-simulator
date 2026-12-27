@@ -20,7 +20,8 @@ const OVERLAYS = new Set<string>(art.overlays);
 /** A Captain with nothing on his face (no Humiliations). */
 export const bareFace = (captainId: string): ComposedPortrait => composePortrait(content, { captainId, marks: [] });
 
-export function Portrait({ face, name, size = 96 }: { face: ComposedPortrait; name: string; size?: number }) {
+/** `src` is another copy of the same picture. */
+export function Portrait({ face, name, size = 96, src }: { face: ComposedPortrait; name: string; size?: number; src?: string }) {
   const shown = face.layers.filter((l) => l.key !== LEGENDARY_LAYER).map((l) => l.key);
   const label = shown.length
     ? `${name}, with ${shown.map((k) => content.banks.humiliations[k]?.label ?? k).join(', ')}`
@@ -40,7 +41,7 @@ export function Portrait({ face, name, size = 96 }: { face: ComposedPortrait; na
       )}
       <g mask={lostEar && `url(#${maskId})`}>
         {PORTRAITS.has(face.portraitKey) ? (
-          <image href={`${import.meta.env.BASE_URL}${face.base}`} width={W} height={H} />
+          <image href={src ?? `${import.meta.env.BASE_URL}${face.base}`} width={W} height={H} />
         ) : (
           <PlaceholderBase portraitKey={face.portraitKey} tuskless={face.layers.some((l) => l.key === 'lost.tusk')} />
         )}

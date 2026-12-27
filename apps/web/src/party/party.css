@@ -388,6 +388,13 @@
 .who label {
   font-weight: 600;
 }
+.party .who input,
+.party input.code-input {
+  /* The box is always newsprint, so what goes in it's always ink, even where the page is light on dark. */
+  color: var(--black);
+  caret-color: var(--black);
+  color-scheme: light;
+}
 .party .who input {
   min-height: 4rem;
   padding: 0 0.75rem;

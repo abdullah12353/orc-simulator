@@ -3,6 +3,7 @@ import { banks, inPlay, isCode, MAX_NAME, type Action } from '@orc/party';
 import { OtherGame } from '../games/OtherGame.tsx';
 import { lastName, openRoom, PartySocket, type Line } from './socket.ts';
 import { buzz, gong, honk, loadClip, wakeSound } from './sound.ts';
+import { fetchPictures } from './pictures.ts';
 import { useScore } from './useScore.ts';
 import { Screen } from './screens.tsx';
 import { Bar, Caught, Tally } from './furniture.tsx';
@@ -19,6 +20,7 @@ const codeInPath = () => {
 
 export function PartyPage() {
   const [code, setCode] = useState(codeInPath);
+  useEffect(fetchPictures, []);
   useEffect(() => {
     document.title = 'Moat Means Moat';
     const back = () => setCode(codeInPath());

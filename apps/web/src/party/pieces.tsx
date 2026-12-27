@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { orcName, type PlayerId, type View } from '@orc/party';
 import { encode } from 'uqr';
 import { bareFace, Portrait } from '../Portrait.tsx';
+import { fetchPicture, hasPicture, onPicture, pictureOf } from './pictures.ts';
 
 // What the party's screens are built out of (#87): the colour of the room, faces, the line that says what to
 // do, and the title cards between one part of the game and the next.
@@ -64,8 +65,16 @@ export const Dock = ({ children }: { children: ReactNode }) => <div className="d
 // ---- faces
 
 export const Face = ({ orc, size = 200 }: { orc: string; size?: number }) => (
-  <span className="newsprint face">{orc ? <Portrait face={bareFace(orc)} name={orcName(orc)} size={size} /> : <OrcHead />}</span>
+  <span className="newsprint face">{orc ? <Likeness orc={orc} size={size} /> : <OrcHead />}</span>
 );
+/** Him, or any old orc until his picture's come. */
+function Likeness({ orc, size }: { orc: string; size: number }) {
+  const face = bareFace(orc);
+  const key = face.portraitKey;
+  const src = useSyncExternalStore(onPicture, () => pictureOf(key));
+  useEffect(() => fetchPicture(key), [key]);
+  return hasPicture(key) && !src ? <OrcHead /> : <Portrait face={face} name={orcName(orc)} size={size} src={src} />;
+}
 
 /** Somebody at the table: his orc, with his own name on it, because that's who you're shouting at. */
 export function Mug({ view, id, className = '', style, children }: { view: View; id: PlayerId; className?: string; style?: CSSProperties; children?: ReactNode }) {

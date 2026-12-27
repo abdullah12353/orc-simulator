@@ -616,6 +616,56 @@
   width: 1.5rem;
 }
 
+/* ---- Who you might be, while you're typing your name. */
+.this-lot {
+  text-align: center;
+}
+.this-lot p {
+  margin: 0.5rem 0 0.6rem;
+}
+.this-lot div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+.party .this-lot .face {
+  border: 3px solid #1d1a16;
+  border-radius: 0.5rem;
+}
+
+/* ---- Skagrot. At the top, because the thumb's at the bottom, and nobody can tap him by mistake. */
+.skagrot {
+  position: fixed;
+  z-index: 40;
+  top: max(0.6rem, env(safe-area-inset-top));
+  right: 0.75rem;
+  left: 0.75rem;
+  display: flex;
+  gap: 0.7rem;
+  align-items: center;
+  max-width: 26rem;
+  margin: 0 auto;
+  padding: 0.5rem 0.8rem 0.5rem 0.5rem;
+  border: 3px solid #1d1a16;
+  border-radius: 0.8rem;
+  background: #fff6e6;
+  box-shadow: 0 0.3rem 0 #1d1a16;
+  color: #1d1a16;
+  pointer-events: none;
+}
+.party .skagrot .face {
+  flex: none;
+  width: 4rem;
+  border-radius: 0.4rem;
+}
+.skagrot p {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
 /* ---- How it works, in pictures. */
 .in-short {
   display: grid;
@@ -839,6 +889,12 @@
   .had-it {
     animation: rise 0.25s ease-out backwards;
   }
+  .skagrot {
+    animation: butts-in 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+  }
+  .skagrot .face {
+    animation: hush-now 0.16s 0.3s 9 alternate ease-in-out;
+  }
   .fan .card-face {
     animation: fan-out 0.5s ease-out backwards;
   }
@@ -889,6 +945,16 @@
   .goose .scene.over-it .body {
     transform-origin: 50% -9rem;
     animation: dangle 0.5s infinite alternate ease-in-out;
+  }
+}
+@keyframes butts-in {
+  from {
+    translate: 0 -130%;
+  }
+}
+@keyframes hush-now {
+  to {
+    rotate: 5deg;
   }
 }
 @keyframes fan-out {
