@@ -6,7 +6,7 @@ import { listed } from '../party/pieces.tsx';
 import { wakeSound } from '../party/sound.ts';
 import { Beats } from './beats.tsx';
 import { CardFace } from './cards.tsx';
-import { Guide, Popup } from './Guide.tsx';
+import { Guide, InShort, Popup } from './Guide.tsx';
 import { Screen, Title } from './screens.tsx';
 import { GooseSocket, lastName, openRoom, type Line } from './socket.ts';
 import '../party/party.css';
@@ -74,14 +74,15 @@ function Door({ enter }: { enter: (code: string, alone?: boolean) => void }) {
           <CardFace key={card} card={card} />
         ))}
       </div>
-      <p className="standfirst">Everybody’s got a secret card, and one of them’s a goose. It keeps changing hands. When the bell goes, who’s got it?</p>
+      <p className="standfirst">One of you’s secretly got a goose. Work out who before the bell goes.</p>
       <button className="main" disabled={busy} onClick={() => void open(false)}>
         {busy ? 'Opening…' : 'Open a room'}
       </button>
       <button disabled={busy} onClick={() => void open(true)}>
         Try it on your own first, with three orcs
       </button>
-      <Popup label="How it works, in pictures" title="How it works" className="">
+      <Popup label="How it works" title="How it works" className="">
+        <InShort />
         <Guide />
       </Popup>
       <form
