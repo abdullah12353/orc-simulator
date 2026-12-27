@@ -664,6 +664,8 @@
   text-align: center;
 }
 .guide .picture {
+  /* What's stacked up in it stays in it, or it'd show through the button at the bottom of a popup. */
+  isolation: isolate;
   position: relative;
   display: grid;
   align-items: center;
@@ -819,6 +821,7 @@
 }
 .popup form {
   position: sticky;
+  z-index: 1;
   bottom: -1rem;
   margin-bottom: -1rem;
   padding: 0.5rem 0 1rem;

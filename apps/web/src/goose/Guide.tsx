@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import type { Playable } from '@orc/goose';
 import { CardFace, Chip, Turnip } from './cards.tsx';
 import { TableTop, type Doing, type Sat } from './TableTop.tsx';
 import { CARDS } from './words.ts';
@@ -13,7 +12,6 @@ const SAT: Sat[] = [
   { id: 'tom', name: 'Tom', orc: 'snarlbottom' },
   { id: 'gaz', name: 'Gaz', orc: 'skagrot' },
 ];
-const PLAYABLE: Playable[] = ['listen', 'peek', 'swap', 'pass'];
 
 interface Page {
   title: string;
@@ -26,8 +24,8 @@ const listen = (n: number): Doing => ({ t: 'listen', on: ['baz', 'gaz'], honk: n
 
 const PAGES: Page[] = [
   {
-    title: 'Everybody gets a secret card',
-    text: 'One of them’s the goose. Only whoever’s holding it knows.',
+    title: 'One of you’s got the goose',
+    text: 'Everybody gets a secret card, and one of them’s the goose. If it’s yours, act normal.',
     steps: 1,
     picture: (n) => (
       <TableTop sat={SAT} goose={n > 0 ? 'tom' : null} className="dealing">
@@ -36,8 +34,8 @@ const PAGES: Page[] = [
     ),
   },
   {
-    title: 'On your go, play a card',
-    text: 'You get a second card. Pick one of the two, do what it says, and keep the other.',
+    title: 'On your go, tap a card',
+    text: 'You get two. Each one says what it does, so there’s nothing to learn.',
     steps: 1,
     picture: (n) => (
       <div className={`choose${n > 0 ? ' chosen-one' : ''}`}>
@@ -47,14 +45,8 @@ const PAGES: Page[] = [
     ),
   },
   {
-    title: 'There are only four to play',
-    text: 'The goose can’t be played. You’re stuck with it until somebody takes it off you.',
-    steps: 0,
-    picture: () => <CardList cards={PLAYABLE} />,
-  },
-  {
-    title: 'A honk’s a clue',
-    text: 'You listened to Baz and Gaz. A honk means one of them’s got the goose. A burp means neither has.',
+    title: 'Some cards give you a clue',
+    text: 'You listened to Baz and Gaz, and it honked. So one of those two’s got the goose. A burp means neither has.',
     steps: 2,
     picture: (n) => (
       <TableTop sat={SAT} going="you" doing={n > 0 ? listen(n) : null}>
@@ -63,8 +55,8 @@ const PAGES: Page[] = [
     ),
   },
   {
-    title: 'But it won’t sit still',
-    text: 'It moves when cards are swapped or passed on. Everyone sees that there’s been a swap, but not who with.',
+    title: 'Some cards move the goose',
+    text: 'Everybody passed their card on, so now Tom’s got it. You could be next, so keep checking your card.',
     steps: 3,
     picture: (n) => (
       <TableTop sat={SAT} goose={n > 1 ? 'tom' : 'baz'} doing={n === 1 ? { t: 'pass' } : null}>
@@ -73,18 +65,18 @@ const PAGES: Page[] = [
     ),
   },
   {
-    title: 'Then the bell goes',
-    text: 'You never know when. Everybody points at who they think’s got it.',
+    title: 'Then a bell goes',
+    text: 'You never know when. Everybody picks who they think’s got the goose.',
     steps: 0,
     picture: () => (
       <div className="prizes">
         <p>
-          <Turnip /> <span>if you point at the goose</span>
+          <Turnip /> <span>if you get it right</span>
         </p>
         <p>
           <Turnip />
           <Turnip />
-          <Turnip /> <span>if you’ve got it, one for everybody you fooled</span>
+          <Turnip /> <span>if you’ve got the goose, one for everybody who gets it wrong</span>
         </p>
         <p>
           <b>Most turnips wins. Fewest goes in the moat.</b>
@@ -139,20 +131,23 @@ function Picture({ page, on }: { page: Page; on: boolean }) {
 
 /** The whole game, for somebody who's only going to read one thing. */
 export const InShort = () => (
-  <ol className="in-short">
-    <li>
-      Everybody’s got a secret card. <b>One of them’s the goose.</b>
-    </li>
-    <li>
-      On your go, <b>play a card</b>. It’ll help you find the goose, or move it on.
-    </li>
-    <li>
-      When the bell goes, everybody <b>points at who they think’s got it</b>.
-    </li>
-    <li>
-      Get it right and you win <b>a turnip</b>. If you had it, you win one for everybody you fooled.
-    </li>
-  </ol>
+  <>
+    <p className="standfirst">One of you’s secretly got a goose. The rest of you have to work out who.</p>
+    <ol className="in-short">
+      <li>
+        Your phone shows you a card. <b>If it’s the goose, act normal.</b>
+      </li>
+      <li>
+        On your go, you get two cards. <b>Tap one.</b> It’ll give you a clue, or move the cards round.
+      </li>
+      <li>
+        A bell goes. <b>Everybody picks who they think’s got the goose.</b>
+      </li>
+      <li>
+        Get it right and you win <b>a turnip</b>. If you’ve got the goose, you win one for everybody who gets it wrong.
+      </li>
+    </ol>
+  </>
 );
 
 /** Swipe it, or use the buttons. It stops at both ends. */

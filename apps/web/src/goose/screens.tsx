@@ -142,10 +142,10 @@ function Lobby({ view, act }: Props) {
     <>
       <h2 className="rule">How it works</h2>
       <InShort />
-      <Guide />
       <p>
-        First to <b>{view.target} turnips</b> wins.
+        First to <b>{view.target} turnips</b> wins. Fewest goes in the moat.
       </p>
+      <Guide />
     </>
   );
   return (
