@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { PlayerId } from '@orc/goose';
 import { Face } from '../party/pieces.tsx';
+import { Angry, Feathers } from './antics.tsx';
 import { Bird } from './cards.tsx';
 
 // The table (#95): everybody where they're really sat, with you at the bottom and the cards going round to the left. What
@@ -30,6 +31,8 @@ interface Props {
   doing?: Doing | null;
   /** Who the goose is sat with, once that's no secret. */
   goose?: PlayerId | null;
+  /** He's only now been found out, so he comes out from behind whoever it was. */
+  bursts?: boolean;
   /** Your own orc's got something to say, if you tap him. */
   tap?: (() => void) | null;
   /** In the middle. */
@@ -60,16 +63,17 @@ function spots(n: number): { face: Spot; card: Spot }[] {
 }
 const put = (at: Spot, to: Spot = at) => ({ '--x': at.x, '--y': at.y, '--x2': to.x, '--y2': to.y }) as CSSProperties;
 
-export function TableTop({ sat, going, doing, goose, tap, children, className = '' }: Props) {
+export function TableTop({ sat, going, doing, goose, bursts = false, tap, children, className = '' }: Props) {
   const round = fromYou(sat);
   const at = spots(round.length);
   const spot = (id: PlayerId) => at[round.findIndex((s) => s.id === id)];
   const heard = doing?.t === 'listen' ? doing : null;
   const looking = doing?.t === 'peek' ? [spot(doing.by), spot(doing.on)] : null;
   const home = goose ? spot(goose) : null;
+  const found = bursts && home !== undefined && home !== null;
   const says = (id: PlayerId) => (!heard || !heard.on.includes(id) || heard.honk === null ? '' : heard.honk ? '?' : '✗');
   return (
-    <div className={`tabletop${doing ? ` does-${doing.t}` : ''} ${className}`} style={{ '--tall': TALL, '--face': wide(round.length) } as CSSProperties}>
+    <div className={`tabletop${doing ? ` does-${doing.t}` : ''}${found ? ' bursts' : ''} ${className}`} style={{ '--tall': TALL, '--face': wide(round.length) } as CSSProperties}>
       <span className="top" />
       {round.map((s, i) => {
         const on = heard?.on.includes(s.id) || (doing?.t === 'peek' && doing.on === s.id);
@@ -80,7 +84,7 @@ export function TableTop({ sat, going, doing, goose, tap, children, className = 
             {says(s.id) && <i className={heard!.honk ? 'maybe' : 'clear'}>{says(s.id)}</i>}
           </>
         );
-        const look = `seat${s.you ? ' you' : ''}${s.away ? ' asleep' : ''}${going === s.id ? ' going' : ''}${on ? ' on' : ''}${heard && !on ? ' off' : ''}`;
+        const look = `seat${s.you ? ' you' : ''}${s.away ? ' asleep' : ''}${going === s.id ? ' going' : ''}${on ? ' on' : ''}${heard && !on ? ' off' : ''}${found && goose === s.id ? ' had-goose' : ''}`;
         return s.you && tap ? (
           <button key={s.id} type="button" className={look} style={put(at[i]!.face)} onClick={tap} aria-label="Let your orc have his say">
             {seat}
@@ -106,12 +110,21 @@ export function TableTop({ sat, going, doing, goose, tap, children, className = 
           <path pathLength="1" d={`M${looking[0].card.x} ${looking[0].card.y}L${looking[1].card.x} ${looking[1].card.y}`} />
         </svg>
       )}
+      {found && (
+        <span className="from" style={put(home.face)} aria-hidden="true">
+          <Feathers />
+        </span>
+      )}
       {children && <div className="middle">{children}</div>}
       {home && (
-        <span className="bird" style={put(home.card)}>
-          <svg viewBox="0 0 100 100" role="img" aria-label="The goose">
-            <Bird />
-          </svg>
+        <span className="bird" style={put(home.card, home.face)}>
+          {found ? (
+            <Angry />
+          ) : (
+            <svg viewBox="0 0 100 100" role="img" aria-label="The goose">
+              <Bird />
+            </svg>
+          )}
         </span>
       )}
     </div>

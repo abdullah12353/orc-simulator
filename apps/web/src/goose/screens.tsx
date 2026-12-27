@@ -3,6 +3,7 @@ import { couldHave, goesLeft, MAX_PLAYERS, MIN_PLAYERS, TARGETS, type Action, ty
 import { OtherGame } from '../games/OtherGame.tsx';
 import { Cue, Dock, Face, listed, QrCode, Scraps } from '../party/pieces.tsx';
 import { honk, playClip, wakeSound } from '../party/sound.ts';
+import { Angry, Splash } from './antics.tsx';
 import { satOf } from './beats.tsx';
 import { CardFace, Chip, Turnips } from './cards.tsx';
 import { CardList, Guide, InShort, Popup } from './Guide.tsx';
@@ -548,6 +549,8 @@ function Told({ view, act }: Props) {
 
   // Where it's been: it hops round the table from one of them to the next.
   const [hop, setHop] = useState<number | null>(null);
+  /** He only bursts out the once, not every time he's back where he ended up. */
+  const [followed, setFollowed] = useState(false);
   useEffect(() => {
     if (hop === null) return;
     const t = setTimeout(() => setHop(hop + 1 < trail.length ? hop + 1 : null), hop + 1 < trail.length ? HOP_MS : HOP_MS * 1.6);
@@ -579,8 +582,8 @@ function Told({ view, act }: Props) {
                 ? 'And nobody had a clue.'
                 : `And fooled ${fooled} of ${goose === view.me ? 'them' : 'you'}.`}
         </p>
-        <TableTop sat={satOf(view)} goose={now?.who ?? goose} className="lands">
-          <button type="button" disabled={hop !== null} onClick={() => setHop(0)}>
+        <TableTop sat={satOf(view)} goose={now?.who ?? goose} bursts={!followed}>
+          <button type="button" disabled={hop !== null} onClick={() => (setFollowed(true), setHop(0))}>
             {hop === null ? 'Where’s it been?' : `${hop + 1} of ${trail.length}`}
           </button>
         </TableTop>
@@ -629,6 +632,9 @@ function Scores({ view, pick, won }: { view: View; pick?: (id: PlayerId) => stri
 
 /** How long everyone gets to look at whoever's won, before somebody has to pay for it. */
 const WON_MS = 3_800;
+/** From letting go of him to the splash, and from there to him coming back up. Both are in ./antics.css. */
+const FALLS_MS = 280;
+const UNDER_MS = 1_020;
 /** One at a time, and after that they can share. */
 const NAMED = 3;
 
@@ -659,7 +665,9 @@ function Over({ view, act }: Props) {
     });
     const no = clipFor(worst[0]!.orc, 'deny', view.at);
     then(wait, () => play(no));
-    then(lasts(no) - 200, () => (setPart(3), play('splash')));
+    then(lasts(no) - 200, () => setPart(3));
+    then(FALLS_MS, () => play('splash'));
+    then(UNDER_MS, () => play('goose'));
     return () => timers.forEach(clearTimeout);
     // Once, when it's over.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -672,11 +680,14 @@ function Over({ view, act }: Props) {
       <div className="water far" />
       {part > 1 && (
         <div className="body" style={{ '--n': worst.length } as CSSProperties}>
-          {worst.map((p) => (
-            <Mug key={p.id} view={view} id={p.id} />
+          {worst.map((p, i) => (
+            <Mug key={p.id} view={view} id={p.id}>
+              {part === 3 && i === Math.floor(worst.length / 2) && <Angry className="rides" />}
+            </Mug>
           ))}
         </div>
       )}
+      {part === 3 && <Splash />}
       <div className="water" />
     </div>
   );

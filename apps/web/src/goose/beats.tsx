@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { HEAR_MS, LASTS, type View, type ViewMove } from '@orc/goose';
 import { buzz, honk, loadClip, playClip } from '../party/sound.ts';
 import { clipFor, pipeUp } from './noises.ts';
+import { Barges, Cloud } from './antics.tsx';
 import { TableTop, type Doing } from './TableTop.tsx';
 import { both, nameOf, said } from './words.ts';
 
@@ -114,16 +115,17 @@ function Played({ view, move, done }: { view: View; move: ViewMove; done: () => 
   }, [move]);
   const by = move.by === view.me ? 'You' : nameOf(view, move.by);
   const sat = satOf(view);
-  const show = (doing: Doing, title: string, under: string, tone = '') => (
+  const show = (doing: Doing, title: string, under: string, tone = '', antics: ReactNode = null) => (
     <Over tone={tone} title={title} under={under} done={() => (move.card !== 'listen' || heard) && done()}>
       <TableTop sat={sat} going={move.by} doing={doing} />
+      {antics}
     </Over>
   );
   switch (move.card) {
     case 'listen': {
       const doing: Doing = { t: 'listen', on: move.on, honk: heard ? move.honk : null };
       if (!heard) return show(doing, 'Shh…', `${said(view, move)}.`);
-      return move.honk ? show(doing, 'Honk!', `It’s ${both(view, move.on, 'or')}.`, 'red') : show(doing, 'Burp', `It isn’t ${both(view, move.on, 'or')}.`);
+      return move.honk ? show(doing, 'Honk!', `It’s ${both(view, move.on, 'or')}.`, 'red honks', <Barges />) : show(doing, 'Burp', `It isn’t ${both(view, move.on, 'or')}.`, 'burps', <Cloud />);
     }
     case 'peek':
       return show({ t: 'peek', by: move.by, on: move.on[0]! }, 'Peek', `${said(view, move)}.`);
