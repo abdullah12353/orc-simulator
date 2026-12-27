@@ -5,7 +5,7 @@ import { Cue, Dock, Face, listed, QrCode, Scraps } from '../party/pieces.tsx';
 import { honk, playClip, wakeSound } from '../party/sound.ts';
 import { satOf } from './beats.tsx';
 import { CardFace, Chip, Turnips } from './cards.tsx';
-import { CardList, Guide, Popup } from './Guide.tsx';
+import { CardList, Guide, InShort, Popup } from './Guide.tsx';
 import { clipFor, lasts, pipeUp } from './noises.ts';
 import { TableTop } from './TableTop.tsx';
 import { aCard, CARDS, hopped, nameOf, news, said, secretly } from './words.ts';
@@ -138,9 +138,21 @@ function Lobby({ view, act }: Props) {
       // he changed his mind
     }
   };
+  const how = (
+    <>
+      <h2 className="rule">How it works</h2>
+      <InShort />
+      <Guide />
+      <p>
+        First to <b>{view.target} turnips</b> wins.
+      </p>
+    </>
+  );
   return (
     <>
       <Title />
+      {/* Everybody but the host's only waiting, so they might as well find out what they've let themselves in for. */}
+      {!mine && how}
       <section className="join-at" aria-label="How to get in">
         <QrCode text={link} />
         <div>
@@ -186,11 +198,7 @@ function Lobby({ view, act }: Props) {
           </button>
         </p>
       )}
-      <h2 className="rule">How it works</h2>
-      <Guide />
-      <p>
-        First to <b>{view.target} turnips</b> wins.
-      </p>
+      {mine && how}
       <Noises view={view} act={act} />
       <Dock>
         {mine ? (

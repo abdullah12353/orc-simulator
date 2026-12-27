@@ -137,6 +137,24 @@ function Picture({ page, on }: { page: Page; on: boolean }) {
   );
 }
 
+/** The whole game, for somebody who's only going to read one thing. */
+export const InShort = () => (
+  <ol className="in-short">
+    <li>
+      Everybody’s got a secret card. <b>One of them’s the goose.</b>
+    </li>
+    <li>
+      On your go, <b>play a card</b>. It’ll help you find the goose, or move it on.
+    </li>
+    <li>
+      When the bell goes, everybody <b>points at who they think’s got it</b>.
+    </li>
+    <li>
+      Get it right and you win <b>a turnip</b>. If you had it, you win one for everybody you fooled.
+    </li>
+  </ol>
+);
+
 /** Swipe it, or use the buttons. It stops at both ends. */
 export function Guide() {
   const track = useRef<HTMLDivElement>(null);
