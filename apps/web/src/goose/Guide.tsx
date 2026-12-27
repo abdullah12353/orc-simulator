@@ -35,7 +35,7 @@ const PAGES: Page[] = [
   },
   {
     title: 'On your go, tap a card',
-    text: 'You get two. Each one says what it does, so there’s nothing to learn.',
+    text: 'You get two, and 30 seconds to pick. Each one says what it does, so there’s nothing to learn.',
     steps: 1,
     picture: (n) => (
       <div className={`choose${n > 0 ? ' chosen-one' : ''}`}>
@@ -138,7 +138,7 @@ export const InShort = () => (
         Your phone shows you a card. <b>If it’s the goose, act normal.</b>
       </li>
       <li>
-        On your go, you get two cards. <b>Tap one.</b> It’ll give you a clue, or move the cards round.
+        On your go, you get two cards and 30 seconds. <b>Tap one.</b> It’ll give you a clue, or move the cards round.
       </li>
       <li>
         A bell goes. <b>Everybody picks who they think’s got the goose.</b>

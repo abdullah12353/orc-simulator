@@ -18,7 +18,14 @@ const MUTTERS: Line[] = [
   { clip: 'skagrot-banter-4', words: 'I’ve seen better poker faces on a boiled egg, lad!' },
   { clip: 'skagrot-banter-5', words: 'Me nan got took by a goose. | Well. To bingo. But a goose was drivin’.' },
   { clip: 'skagrot-banter-6', words: 'I fought a goose once, for charity. | Goose won. Kept the money, an’ all.' },
+  { clip: 'skagrot-smug-2', words: 'I’d say sorry, lad. | But I’ve seen me reflection, and I’m not.' },
+  { clip: 'skagrot-smug-3', words: 'Is that your thinkin’ face? | Put it away. You’re scarin’ the turnips.' },
   { clip: 'skagrot-heckle-3', words: 'You’re havin’ a laugh, lad!' },
+];
+/** Only once it's all come out and somebody's lost. In the middle of a round, they'd sound like a clue. */
+const GLOATS: Line[] = [
+  { clip: 'skagrot-smug-1', words: 'Aww. Did the big lad get honked at? | Go ’ed, have a little sulk.' },
+  { clip: 'skagrot-smug-4', words: 'Ooh, he’s gone all quiet. | Somebody fetch him a blanket.' },
 ];
 /** A quarter of a minute each, so only while everybody's waiting for the last one to turn up. */
 const RANTS: Line[] = [
@@ -33,7 +40,7 @@ const RANTS: Line[] = [
       'Think about it, lad. Who’s always at the moat? Geese. | Who wanted us to keep the moat? Geese. | Who’s never paid for anythin’, ever? GEESE! | It’s all connected! | I’ve got a map! | I’ve lost the map.',
   },
 ];
-export const LINES: Line[] = [...RANTS, ...MUTTERS];
+export const LINES: Line[] = [...RANTS, ...GLOATS, ...MUTTERS];
 
 /** How often he pipes up when a part of the game goes quiet, and how long it has to have been quiet for. */
 const WHEN: Partial<Record<string, { often: number; after: number }>> = {
@@ -63,15 +70,21 @@ export function bits(words: string): { text: string; from: number }[] {
 }
 
 /** What he'd say if the room `code` stayed as it is at `at`: every phone gets the same answer without asking. */
-export function skagrotSays(code: string, at: number, phase: string): (Line & { after: number }) | null {
+export function skagrotSays(code: string, at: number, phase: string, round = 1): (Line & { after: number }) | null {
   const when = WHEN[phase];
   if (!when || dice(`${code}${at}?`) >= when.often) return null;
   // Round the lot of them in a shuffled order, so it's never the same one twice running.
   const shuffled = (lines: Line[]) => lines.map((line) => ({ line, by: dice(code + line.clip) })).sort((a, b) => a.by - b.by).map((x) => x.line);
   const mutters = shuffled(MUTTERS);
+  const after = when.after + Math.floor(dice(`${code}${at}!`) * 6_000);
+  // One each for the first two reveals, and then back to muttering, from the other end of the list to the rounds.
+  if (phase === 'told') {
+    const order = [...shuffled(GLOATS), ...mutters.reverse()];
+    return { ...order[(round - 1) % order.length]!, after };
+  }
   // The first one of the game's saved for it.
   const order = phase === 'lobby' ? shuffled([...RANTS, ...mutters.slice(1)]) : mutters;
   let before = 0;
   for (let i = 0; i < at; i++) if (dice(`${code}${i}?`) < when.often) before++;
-  return { ...order[before % order.length]!, after: when.after + Math.floor(dice(`${code}${at}!`) * 6_000) };
+  return { ...order[before % order.length]!, after };
 }

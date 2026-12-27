@@ -112,12 +112,16 @@ function dawdling(s: State): PlayerId[] {
   return [];
 }
 
+/** How long the phones are busy showing the last thing that happened. */
+export function showing(s: State): number {
+  const last = s.moves.at(-1);
+  return last ? LASTS[last.card] : LASTS.deal;
+}
+
 /** How long to leave it before the orcs go, from now. Null if it isn't up to them. */
 export function orcsWait(s: State): number | null {
   if (dawdling(s).length === 0) return null;
-  const last = s.moves.at(-1);
-  const showing = last ? LASTS[last.card] : LASTS.deal;
-  return s.phase === 'bell' ? showing + LASTS.bell + POINTS_MS : showing + THINKS_MS;
+  return s.phase === 'bell' ? showing(s) + LASTS.bell + POINTS_MS : showing(s) + THINKS_MS;
 }
 
 /** Every orc who's up has his go. */

@@ -226,6 +226,10 @@ _Avoid_: Impostor, traitor, spy
 The end of a round of Who's Got the Goose?. It comes after two or three goes each, and only the server knows when.
 _Avoid_: Timer, deadline
 
+**Go clock**:
+The 30 seconds somebody gets for a go of Who's Got the Goose?, once everybody's seen the last one. When it runs out, the card he's just drawn is played for him, on anybody. The **Bell** is something else.
+_Avoid_: Timer, deadline
+
 **Stand-in**:
 An orc the game plays itself, to make up the numbers at Who's Got the Goose?. He only knows what a player in his seat would, and he gives it up when somebody real turns up. He's never the host or the Speaker.
 _Avoid_: Bot, AI, computer player
