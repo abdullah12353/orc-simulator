@@ -1,4 +1,4 @@
-// The 30 seconds you get for a go (#95), which the room keeps and everybody can see.
+// The 20 seconds you get for a go (#95), which the room keeps and everybody can see.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { act, clockWait, GO_MS, GRACE_MS, holder, LASTS, newRoom, setAway, timeUp, view, wind, type State } from '../src/index.ts';

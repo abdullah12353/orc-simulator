@@ -105,16 +105,16 @@ test('one phone and three orcs: they have their goes in their own time, and stop
   assert.equal(Object.keys(last(back).told!.picks).length, 4);
 });
 
-test('30 seconds for a go, and then the room has it for him, however many times the phones come and go', async (t) => {
+test('20 seconds for a go, and then the room has it for him, however many times the phones come and go', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: 5_000_000 });
   const { room, state } = await open();
   const all = await phones(room, 4);
   await say(room, all[0]!, { type: 'do', action: { t: 'start' } });
   const ends = last(all[2]!).deadline!;
-  assert.ok(ends - Date.now() > 30_000 && ends - Date.now() < 36_000);
+  assert.ok(ends - Date.now() > 20_000 && ends - Date.now() < 26_000);
   assert.ok(state.alarm()! >= ends);
 
-  t.mock.timers.tick(20_000);
+  t.mock.timers.tick(12_000);
   all[0]!.closed = { code: 1006, reason: '' };
   await room.webSocketClose(all[0]! as never, 1006);
   assert.equal(last(all[1]!).deadline, ends);

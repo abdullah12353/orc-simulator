@@ -294,6 +294,60 @@
 .go-clock.last .fuse::before {
   background: var(--red-text);
 }
+/* Over everything for a moment, though you can tap straight through it. */
+.hurry {
+  position: fixed;
+  z-index: 42;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  pointer-events: none;
+}
+/* Under his two cards, so he can still pick one. */
+.hurry.mine {
+  align-content: end;
+  padding-bottom: 6dvh;
+}
+.hurry strong,
+.hurry span {
+  color: #fff6e6;
+  font-family: var(--poster);
+  font-weight: 400;
+  line-height: 1;
+  text-align: center;
+}
+.hurry strong {
+  display: grid;
+  place-content: center;
+  width: min(62vw, 16rem);
+  aspect-ratio: 1;
+  border: 6px solid #1d1a16;
+  border-radius: 50%;
+  background: #35203c;
+  font-size: min(38vw, 10rem);
+}
+.hurry span {
+  z-index: 1;
+  max-width: 88vw;
+  margin-top: -1.6rem;
+  padding: 0.5rem 1rem 0.6rem;
+  border: 4px solid #1d1a16;
+  border-radius: 0.6rem;
+  background: #1d1a16;
+  font-size: 2rem;
+  overflow-wrap: anywhere;
+}
+.hurry.now strong {
+  background: #a81e14;
+}
+.edge {
+  position: fixed;
+  z-index: 41;
+  inset: 0;
+  border: 0.7rem solid #a81e14;
+  pointer-events: none;
+}
 
 /* ---- The table. Everything's placed from its middle, in hundredths of how wide it is. */
 .tabletop {
@@ -916,6 +970,12 @@
   .goose-beat > strong {
     animation: slam 0.2s ease-in both;
   }
+  .hurry strong {
+    animation: slam 0.2s ease-in both;
+  }
+  .edge {
+    animation: edge 0.5s ease-in-out infinite alternate;
+  }
   .hand,
   .had-it {
     animation: rise 0.25s ease-out backwards;
@@ -1056,5 +1116,10 @@
   }
   to {
     rotate: 14deg;
+  }
+}
+@keyframes edge {
+  to {
+    opacity: 0.35;
   }
 }

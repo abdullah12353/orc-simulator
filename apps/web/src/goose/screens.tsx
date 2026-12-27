@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { couldHave, GO_MS, goesLeft, MAX_PLAYERS, MIN_PLAYERS, TARGETS, type Action, type CardId, type Playable, type PlayerId, type View } from '@orc/goose';
 import { OtherGame } from '../games/OtherGame.tsx';
 import { Cue, Dock, Face, listed, QrCode, Scraps } from '../party/pieces.tsx';
-import { buzz, honk, playClip, wakeSound } from '../party/sound.ts';
+import { buzz, honk, playClip, tick, wakeSound } from '../party/sound.ts';
 import { Angry, Splash } from './antics.tsx';
 import { satOf } from './beats.tsx';
 import { CardFace, Chip, Turnips } from './cards.tsx';
@@ -283,7 +283,7 @@ function Round({ view, act, skew }: Props & { skew: number }) {
     <>
       {!you && <p className="notice">You’re watching this round. You’re in from the next one.</p>}
       {phase === 'bell' ? <Point view={view} act={act} /> : myGo ? <Cue tag="Your go">{open ? 'Play one of these' : 'Have a look at your two cards'}</Cue> : <Cue tag={`${nameOf(view, turn)}’s go`}>Watch. Who’s got the goose?</Cue>}
-      {view.deadline !== null && <GoClock key={view.at} ends={view.deadline + skew} mine={myGo} />}
+      {view.deadline !== null && <GoClock key={view.at} ends={view.deadline + skew} mine={myGo} who={nameOf(view, turn)} open={open} speaking={view.speaker === me} />}
       {you && (
         <Cover label={peeked ? 'What you peeked at' : myGo ? 'Your two cards' : fresh ? 'Check your card' : 'Your card'} fresh={fresh} stays={myGo && view.deadline !== null} open={open} setOpen={show}>
           {news(view) && <p className="news">{news(view)}</p>}
@@ -303,7 +303,7 @@ function Round({ view, act, skew }: Props & { skew: number }) {
 }
 
 /** How long whoever's go it is has got left, on every phone. It's full till everyone's seen the last thing that happened. */
-function GoClock({ ends, mine }: { ends: number; mine: boolean }) {
+function GoClock({ ends, mine, who, open, speaking }: { ends: number; mine: boolean; who: string; open: boolean; speaking: boolean }) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 200);
@@ -311,15 +311,32 @@ function GoClock({ ends, mine }: { ends: number; mine: boolean }) {
   }, []);
   const left = Math.min(GO_MS, Math.max(0, ends - now));
   const s = Math.ceil(left / 1000);
-  // The last few seconds, in your hand.
+  // The last few seconds, in your hand, and out loud for the whole table.
   useEffect(() => {
-    if (mine && s <= 5 && s > 0) buzz(60);
-  }, [mine, s]);
+    if (s > 10 || s < 1 || document.hidden) return;
+    if (mine && (s <= 5 || s === 10)) buzz(s === 10 ? [90, 60, 90] : 70);
+    if (!speaking) return;
+    if (s === 10 || s === 5) void playClip('bang');
+    else tick(s < 5);
+  }, [mine, speaking, s]);
+  // Two seconds of it each time, or he'd not be able to see his cards. The rest of them only get the last one.
+  const shout = s === 5 || s === 4 || (mine && (s === 10 || s === 9));
   return (
-    <div className={`go-clock${mine ? ' mine' : ''}${s <= 10 ? ' last' : ''}`} role="timer" aria-label={`${s} seconds left`}>
-      <span className="fuse" style={{ '--left': left / GO_MS } as CSSProperties} />
-      <b aria-hidden="true">{s}</b>
-    </div>
+    <>
+      <div className={`go-clock${mine ? ' mine' : ''}${s <= 10 ? ' last' : ''}`} role="timer" aria-label={`${s} seconds left`}>
+        <span className="fuse" style={{ '--left': left / GO_MS } as CSSProperties} />
+        <b aria-hidden="true">{s}</b>
+      </div>
+      {mine && s <= 5 && <div className="edge" aria-hidden="true" />}
+      {shout && (
+        <div className={`hurry${mine ? ' mine' : ''}${s <= 5 ? ' now' : ''}`} role="alert">
+          <strong key={s} aria-hidden="true">
+            {s}
+          </strong>
+          <span>{!mine ? `Hurry up, ${who}!` : !open ? 'Look at your cards!' : s <= 5 ? 'Pick one!' : 'seconds left'}</span>
+        </div>
+      )}
+    </>
   );
 }
 
