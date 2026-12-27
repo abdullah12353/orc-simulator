@@ -1,5 +1,5 @@
-// When Skagrot has something to say in Who's Got the Goose? (#95), and what. He was asked for by name. They're game one's
-// clips (../party/clips.ts), and none of them's about anything that's happened, so nobody can take one for a clue.
+// When Skagrot has something to say in Who's Got the Goose? (#95), and what. He was asked for by name. Half of them are
+// game one's, the banter's his own, and none of it's about anything that's happened, so nobody can take one for a clue.
 
 export interface Line {
   clip: string;
@@ -12,6 +12,12 @@ const MUTTERS: Line[] = [
   { clip: 'skagrot-mutter-3', words: 'I’ve not slept. You’d not sleep either if you’d seen it.' },
   { clip: 'skagrot-mutter-4', words: 'Don’t look now. I SAID don’t look!' },
   { clip: 'skagrot-mutter-5', words: 'Never turn your back on a pond, lad. Never.' },
+  { clip: 'skagrot-banter-1', words: 'I’m not sayin’ it’s you, lad. | I’m sayin’ your face is sayin’ it.' },
+  { clip: 'skagrot-banter-2', words: 'Look at yous. | Grown orcs, starin’ at each other over a goose.' },
+  { clip: 'skagrot-banter-3', words: 'Whoever’s got it, just say. | I won’t be angry. I’ll be in the shed.' },
+  { clip: 'skagrot-banter-4', words: 'I’ve seen better poker faces on a boiled egg, lad!' },
+  { clip: 'skagrot-banter-5', words: 'Me nan got took by a goose. | Well. To bingo. But a goose was drivin’.' },
+  { clip: 'skagrot-banter-6', words: 'I fought a goose once, for charity. | Goose won. Kept the money, an’ all.' },
   { clip: 'skagrot-heckle-3', words: 'You’re havin’ a laugh, lad!' },
 ];
 /** A quarter of a minute each, so only while everybody's waiting for the last one to turn up. */
@@ -32,8 +38,8 @@ export const LINES: Line[] = [...RANTS, ...MUTTERS];
 /** How often he pipes up when a part of the game goes quiet, and how long it has to have been quiet for. */
 const WHEN: Partial<Record<string, { often: number; after: number }>> = {
   lobby: { often: 0.6, after: 12_000 },
-  turn: { often: 0.35, after: 8_000 },
-  told: { often: 0.35, after: 11_000 },
+  turn: { often: 0.5, after: 8_000 },
+  told: { often: 0.5, after: 11_000 },
 };
 
 /** 0 to 1, and the same on every phone for the same thing. */
