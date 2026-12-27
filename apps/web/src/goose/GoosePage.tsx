@@ -1,13 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { isCode, MAX_NAME } from '@orc/party';
+import { banks, isCode, MAX_NAME } from '@orc/party';
 import { MIN_PLAYERS, type Action, type CardId } from '@orc/goose';
 import { OtherGame } from '../games/OtherGame.tsx';
-import { listed } from '../party/pieces.tsx';
+import { Face, listed } from '../party/pieces.tsx';
+import { fetchPictures } from '../party/pictures.ts';
 import { wakeSound } from '../party/sound.ts';
 import { Beats } from './beats.tsx';
 import { CardFace } from './cards.tsx';
 import { Guide, InShort, Popup } from './Guide.tsx';
 import { Screen, Title } from './screens.tsx';
+import { Skagrot } from './Skagrot.tsx';
 import { GooseSocket, lastName, openRoom, type Line } from './socket.ts';
 import '../party/party.css';
 import './goose.css';
@@ -30,6 +32,7 @@ export function GoosePage() {
     document.documentElement.dataset.game = 'goose';
     return () => void delete document.documentElement.dataset.game;
   }, []);
+  useEffect(fetchPictures, []);
   useEffect(() => {
     document.title = TITLE;
     const back = () => setCode(codeInPath());
@@ -200,6 +203,7 @@ function Room({ code, alone, leave }: { code: string; alone: boolean; leave: () 
       )}
       <Screen view={line.view} act={act} />
       <Beats key="beats" view={line.view} />
+      <Skagrot view={line.view} />
       <div className="refused" role="alert">
         {refused && <p>{refused}</p>}
       </div>
@@ -236,6 +240,14 @@ function WhoAreYou({ code, line, join }: { code: string; line: Extract<Line, { a
           I’m in
         </button>
       </form>
+      <section className="this-lot" aria-label="The orcs">
+        <p>You’ll be one of this lot.</p>
+        <div>
+          {banks.FIRST_CAST.map((orc) => (
+            <Face key={orc} orc={orc} />
+          ))}
+        </div>
+      </section>
     </>
   );
 }

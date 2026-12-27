@@ -2,6 +2,7 @@
 // named after its Captain (krug.png, snarlbottom.jpg …), then:
 //
 //   npm run portraits            # import what's there, list it for the app, draw the contact sheet
+//   npm run portraits -- --small # only the party games' small copies, from what's been imported already
 //   npm run portraits -- --guide # redraw the guide image the prompts attach
 //
 // Each picture is cut out (its own transparency if it has any, else the flat background is keyed from the
@@ -145,6 +146,12 @@ async function importOne(id, file, adjust = {}) {
   if (cover < 0.2) console.warn(`  ⚠ ${id} is mostly transparent: the cut-out ate the orc.`);
 }
 
+/** For the party games (apps/web/src/party/pictures.ts): a quarter of the size, for phones on a bad signal. */
+async function small(id) {
+  mkdirSync(`${OUT}small/`, { recursive: true });
+  await sharp(`${OUT}${id}.webp`).resize(320).webp({ quality: 60, alphaQuality: 80, effort: 6 }).toFile(`${OUT}small/${id}.webp`);
+}
+
 async function sheet(ids) {
   const cols = 5;
   const [cw, ch] = [256, 350];
@@ -166,7 +173,9 @@ async function sheet(ids) {
 }
 
 if (process.argv.includes('--guide')) await guide();
-else {
+else if (process.argv.includes('--small')) {
+  for (const id of JSON.parse(readFileSync(LIST, 'utf8')).portraits) await small(id);
+} else {
   mkdirSync(IN, { recursive: true });
   mkdirSync(OUT, { recursive: true });
   const adjustFile = at('art/portraits/adjust.json');
@@ -174,7 +183,10 @@ else {
   for (const name of readdirSync(IN).filter((f) => /\.(png|jpe?g|webp)$/i.test(f))) {
     const id = parse(name).name.toLowerCase().trim();
     if (!looks[id]) console.warn(`⚠ ${name}: no Captain has that id, so it was skipped. The ids are in art/portraits/brief.json.`);
-    else await importOne(id, IN + name, adjust[id]);
+    else {
+      await importOne(id, IN + name, adjust[id]);
+      await small(id);
+    }
   }
   const done = Object.keys(looks).filter((id) => existsSync(`${OUT}${id}.webp`));
   const list = JSON.parse(readFileSync(LIST, 'utf8'));
