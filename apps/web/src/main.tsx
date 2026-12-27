@@ -7,7 +7,7 @@ import '@fontsource/pirata-one/400.css';
 import '@fontsource/anton/400.css';
 import './styles.css';
 
-// The party games (#83, #89) are their own pages with no sign-in, so they never load the app's Neon client, or
+// The party games (#83, #89, #95) are their own pages with no sign-in, so they never load the app's Neon client, or
 // the other way round.
 const at = (path: string) => location.pathname.toLowerCase().split('/')[1] === path;
 // Their front door (#91) is at /games, and it's every other page there is at their own address (games.html).
@@ -18,12 +18,16 @@ const page = at('party')
     ? import.meta.env.DEV && /^\/barry\/table/i.test(location.pathname)
       ? import('./barry/Table.tsx').then((m) => m.Table)
       : import('./barry/BarryPage.tsx').then((m) => m.BarryPage)
-    : games
-      ? import('./games/FrontDoor.tsx').then((m) => m.FrontDoor)
-      : Promise.all([import('./App.tsx'), import('./push.ts')]).then(([app, push]) => {
-          push.registerServiceWorker();
-          return app.App;
-        });
+    : at('goose')
+      ? import.meta.env.DEV && /^\/goose\/table/i.test(location.pathname)
+        ? import('./goose/Table.tsx').then((m) => m.Table)
+        : import('./goose/GoosePage.tsx').then((m) => m.GoosePage)
+      : games
+        ? import('./games/FrontDoor.tsx').then((m) => m.FrontDoor)
+        : Promise.all([import('./App.tsx'), import('./push.ts')]).then(([app, push]) => {
+            push.registerServiceWorker();
+            return app.App;
+          });
 
 void page.then((Page) =>
   createRoot(document.getElementById('root')!).render(

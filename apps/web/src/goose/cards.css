@@ -1,0 +1,62 @@
+/* The pack (#95): it's on the front door as well as the table. `--w` is how wide a card is, and everything on it goes by
+   that. */
+.card-face {
+  --w: 7rem;
+  display: grid;
+  flex: none;
+  grid-template-rows: minmax(0, 1fr) auto;
+  width: var(--w);
+  aspect-ratio: 5 / 7;
+  padding: calc(var(--w) * 0.055);
+  border: calc(var(--w) * 0.022) solid #1d1a16;
+  border-radius: calc(var(--w) * 0.09);
+  background: #fbf4e2;
+  color: #1d1a16;
+}
+.card-face .art,
+.chip {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  /* The same dots as the faces are printed in. */
+  background: radial-gradient(rgb(29 26 22 / 0.28) 26%, transparent 29%) 0 0 / 4px 4px var(--stock);
+}
+.card-face .art {
+  min-height: 0;
+  border-radius: calc(var(--w) * 0.05);
+}
+.card-face svg {
+  width: 88%;
+  height: 100%;
+}
+.card-face b {
+  padding: calc(var(--w) * 0.035) 0 calc(var(--w) * 0.01);
+  font: 400 calc(var(--w) * 0.19) / 1.1 var(--poster);
+  text-align: center;
+  white-space: nowrap;
+}
+.is-listen {
+  --stock: #f3c04b;
+}
+.is-peek {
+  --stock: #7fc4c1;
+}
+.is-swap {
+  --stock: #e59ab4;
+}
+.is-pass {
+  --stock: #a9c46c;
+}
+.is-goose {
+  --stock: #f09a2b;
+}
+.chip {
+  flex: none;
+  width: 2.1rem;
+  aspect-ratio: 1;
+  border: 2px solid #1d1a16;
+  border-radius: 5px;
+}
+.chip svg {
+  width: 86%;
+}

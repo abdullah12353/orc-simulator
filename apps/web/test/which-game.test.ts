@@ -46,6 +46,7 @@ test('the room never hears a word: it’s pinged, and then left alone', async ()
   const { lines, answer } = ringing();
   lines.party.answers();
   lines.barry.noRoom();
+  lines.goose.noRoom();
   await answer;
   await settled();
   for (const g of GAMES) {
@@ -54,22 +55,23 @@ test('the room never hears a word: it’s pinged, and then left alone', async ()
   }
 });
 
-test('it doesn’t wait for the other one once it’s found it', async () => {
+test('it doesn’t wait for the others once it’s found it', async () => {
   const { lines, answer } = ringing();
   lines.barry.answers();
   assert.equal(await answer, 'barry');
 });
 
-test('neither of them’s got it', async () => {
+test('none of them’s got it', async () => {
   const { lines, answer } = ringing();
   for (const g of GAMES) lines[g].noRoom();
   assert.equal(await answer, null);
 });
 
-test('one that never answered isn’t a no, unless the other one’s a yes', async () => {
+test('one that never answered isn’t a no, unless another one’s a yes', async () => {
   const lost = ringing();
   lost.lines.party.dies();
   lost.lines.barry.noRoom();
+  lost.lines.goose.noRoom();
   await assert.rejects(lost.answer);
 
   const found = ringing();

@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@orc/barry": "*",
+    "@orc/goose": "*",
     "@orc/party": "*",
     "@orc/server": "*"
   },

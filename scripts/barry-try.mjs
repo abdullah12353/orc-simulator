@@ -29,7 +29,9 @@ const at = `http://${ip}:${PORTS.web}`;
 const WHERE = `
   On the phones (same Wi-Fi):  ${at}/barry
   On your own, four at once:   ${at}/barry/table
-  Both games, pick one:        ${at}/games
+  The goose game:              ${at}/goose
+  That one on your own:        ${at}/goose/table
+  All of them, pick one:       ${at}/games
 `;
 /** There's a room to be had. */
 const open = (url) => fetch(`${url}/barry`).then((r) => r.status === 405, () => false);

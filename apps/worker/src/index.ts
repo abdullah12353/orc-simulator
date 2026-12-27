@@ -4,10 +4,12 @@
 import { bearerToken, CORS, isUuid, jwtVerifier, type VerifyToken } from '@orc/server';
 import { barryRoute } from './barry.ts';
 import { USER_HEADER, type Env } from './env.ts';
+import { gooseRoute } from './goose.ts';
 import { gutterRoute, refreshGutter } from './gutter.ts';
 import { partyRoute } from './party.ts';
 
 export { Barry } from './barry.ts';
+export { Goose } from './goose.ts';
 export { Party } from './party.ts';
 export { World } from './world.ts';
 
@@ -41,8 +43,8 @@ export default {
     const url = new URL(req.url);
     // The usage guard's state (#70): public and from KV, so it needs no JWT and never wakes Postgres.
     if (url.pathname === '/gutter') return gutterRoute(req, env);
-    // Party rooms (#83, #89) have no accounts and no Postgres: the room's code is the way in.
-    const party = (await partyRoute(req, env)) ?? (await barryRoute(req, env));
+    // Party rooms (#83, #89, #95) have no accounts and no Postgres: the room's code is the way in.
+    const party = (await partyRoute(req, env)) ?? (await barryRoute(req, env)) ?? (await gooseRoute(req, env));
     if (party) return party;
     const r = route(url.pathname);
     if (!r) return json({ error: 'not found' }, 404);

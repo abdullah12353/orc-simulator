@@ -27,6 +27,7 @@ Everything runs on free plans: Neon Free and Cloudflare Workers Free.
 | `packages/sim` (`@orc/sim`) | Pure deterministic sim: `simulate`, `applyDiff`, `castWorld`, `stateHash`, `tickSeed` |
 | `packages/party` (`@orc/party`) | Moat Means Moat, the first party game: its rules as one pure function, and its words |
 | `packages/barry` (`@orc/barry`) | Where's Barry?, the second one, built the same way |
+| `packages/goose` (`@orc/goose`) | Who's Got the Goose?, the third, and the orcs who make up the numbers in it |
 | `packages/server` (`@orc/server`) | Runtime-neutral server core on postgres.js: the tick and catch-up, create-world, open-edition, clippings, narration, pushes, JWT checks, the usage guard |
 | `db/` | `migrations/` (applied by `scripts/migrate.mjs`), and Seam B's local Postgres: `compose.yaml`, `local-shim.sql` |
 | `apps/web` (`@orc/web`) | React + TS PWA (Vite, Cloudflare Pages) |
@@ -50,12 +51,12 @@ ORC_DB_URL=<url> npm run db:migrate   # apply the migrations not yet applied to 
 
 ## Party games
 
-Moat Means Moat is at `/party` and Where's Barry? is at `/barry`. The front door at `/games` offers both, and takes a
-code for a room in either. They're for phones round one table, with a room code and no sign-in, and they never touch
-Postgres.
+Moat Means Moat is at `/party`, Where's Barry? is at `/barry` and Who's Got the Goose? is at `/goose`. The front door at
+`/games` offers all three, and takes a code for a room in any of them. They're for phones round one table, with a room
+code and no sign-in, and they never touch Postgres.
 
 ```sh
-npm run barry            # both of them on this machine's Wi-Fi, for real phones or several at once on one screen. Nothing's deployed
+npm run barry            # all of them on this machine's Wi-Fi, for real phones or several at once on one screen. Nothing's deployed
 npm run barry:audio      # make its sounds again, and cut Barry's lines from voices/takes/barry/ (needs ffmpeg)
 ```
 

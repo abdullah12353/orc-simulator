@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { isCode } from '@orc/party';
 import { BackOfHisHead, CARTOON } from '../barry/pieces.tsx';
+import { CardFace } from '../goose/cards.tsx';
 import { Face, Goose } from '../party/pieces.tsx';
 import { WORKER_URL } from '../worker-url.ts';
 import { gameWith } from './which-game.ts';
@@ -8,7 +9,7 @@ import '../party/party.css';
 import '../barry/barry.css';
 import './games.css';
 
-// The front door (#91): both party games on one page, and one box that takes a code for either. It's at `/games`, and
+// The front door (#91): the party games on one page, and one box that takes a code for any of them. It's at `/games`, and
 // it's the whole front page at the games' own address (games.html).
 
 export const FrontDoor = () => (
@@ -27,6 +28,12 @@ export const FrontDoor = () => (
         <h3>Where’s Barry?</h3>
         <p>He’s in the pub. His wife’s on the phone. Lie.</p>
         <small>10 minutes, mostly lying</small>
+      </a>
+      <a className="playbill for-cards" href="/goose">
+        <Hand />
+        <h3>Who’s Got the Goose?</h3>
+        <p>You’ve all got a card, and one’s a goose. Find it.</p>
+        <small>15 minutes, mostly staring</small>
       </a>
     </nav>
     <CodeBox />
@@ -54,6 +61,15 @@ const Orcs = () => (
 const Him = () => (
   <div className="him" aria-hidden="true">
     {CARTOON ? <img src={CARTOON} alt="" width={720} height={720} fetchPriority="high" /> : <BackOfHisHead />}
+  </div>
+);
+
+/** What somebody's holding, and wishing he wasn't. */
+const Hand = () => (
+  <div className="hand" aria-hidden="true">
+    <CardFace card="listen" />
+    <CardFace card="goose" />
+    <CardFace card="swap" />
   </div>
 );
 
