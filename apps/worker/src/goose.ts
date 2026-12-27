@@ -1,10 +1,10 @@
 // A room of Who's Got the Goose? (#95): one Durable Object per room code. It works the way a room of Moat Means
 // Moat does (./party.ts): no accounts, no Postgres, a phone proves who it is with a key it made up itself, and
 // every phone gets its own view after every move. A copy, like the pub's (./barry.ts), so that the other games'
-// rooms stay exactly as they are. Nobody's timed in this one: the alarm's for an orc who's making up the numbers to have his
-// go, and for the clear-out.
+// rooms stay exactly as they are. The alarm's for an orc who's making up the numbers to have his go, for
+// somebody who's run out of time for theirs, and for the clear-out.
 import { DurableObject } from 'cloudflare:workers';
-import { act, newRoom, orcsGo, orcsWait, playerByKey, Refused, setAway, view, type FromPhone, type State, type ToPhone } from '@orc/goose';
+import { act, clockWait, newRoom, orcsGo, orcsWait, playerByKey, Refused, setAway, timeUp, view, wind, type FromPhone, type State, type ToPhone } from '@orc/goose';
 import { CODE_LETTERS, isCode, KICKED_CODE, NO_ROOM_CODE } from '@orc/party';
 import { CORS } from '@orc/server';
 import type { Env } from './env.ts';
@@ -66,13 +66,14 @@ export class Goose extends DurableObject<Env> {
   }
 
   /** The state after a move: kept, sent to every phone, and the clear-out put off. */
-  private async save(s: State): Promise<void> {
+  private async save(moved: State): Promise<void> {
+    const now = Date.now();
+    const s = wind(moved, now);
     this.room = s;
     for (const ws of this.ctx.getWebSockets()) this.show(ws, s);
-    const now = Date.now();
     await this.ctx.storage.put('room', s);
     await this.ctx.storage.put('touched', now);
-    await this.ctx.storage.setAlarm(now + (orcsWait(s) ?? ROOM_TTL_MS));
+    await this.ctx.storage.setAlarm(now + (orcsWait(s) ?? clockWait(s, now) ?? ROOM_TTL_MS));
   }
 
   private show(ws: WebSocket, s: State): void {
@@ -175,6 +176,9 @@ export class Goose extends DurableObject<Env> {
     // Nothing else puts it off, so if it's an orc's go, this is him having it.
     if (s && orcsWait(s) !== null) return this.save(orcsGo(s));
     const now = Date.now();
+    const left = s && clockWait(s, now);
+    if (s && left === 0) return this.save(timeUp(s));
+    if (left) return this.ctx.storage.setAlarm(now + left);
     const idle = now - ((await this.ctx.storage.get<number>('touched')) ?? 0);
     if (idle < ROOM_TTL_MS) return this.ctx.storage.setAlarm(now + ROOM_TTL_MS - idle);
     for (const ws of this.ctx.getWebSockets()) this.close(ws, NO_ROOM_CODE, 'cleared away');

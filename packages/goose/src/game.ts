@@ -51,7 +51,7 @@ export interface Player {
 }
 
 /** What's happened, with everything only the server knows about it. */
-export type Move = { no: number; by: PlayerId } & (
+export type Move = { no: number; by: PlayerId; /** His time ran out, so it was played for him. */ late?: true } & (
   | { card: 'listen'; on: PlayerId[]; honk: boolean }
   | { card: 'peek'; on: PlayerId[]; saw: CardId }
   | { card: 'swap'; on: PlayerId[]; gave: CardId; got: CardId }
@@ -81,6 +81,8 @@ export interface State {
   moves: Move[];
   /** The bell goes after this many moves. Never in a view. */
   bellAfter: number;
+  /** When whoever's go it is runs out of time, and which `at` that's for (./clock.ts). Null if nobody's being timed. */
+  clock: { at: number; ends: number } | null;
   picks: Record<PlayerId, PlayerId>;
   /** Turnips won this round, once it's told. */
   won: Record<PlayerId, number>;
@@ -168,6 +170,7 @@ export function newRoom(code: string, seed: number): State {
     drawn: null,
     moves: [],
     bellAfter: 0,
+    clock: null,
     picks: {},
     won: {},
     speaker: null,
@@ -262,6 +265,22 @@ function play(s: State, card: Playable, on: PlayerId[]): void {
     s.drawn = draw(s, s.hands[s.seats[s.turn]!]!);
   }
 }
+/** Whoever's go it is has the card he's just drawn played for him, on anybody. The one he was dealt stays his secret. */
+function playForHim(s: State): void {
+  const others = s.seats.filter((id) => id !== s.seats[s.turn]);
+  const on: PlayerId[] = [];
+  while (on.length < TARGETS[s.drawn!]) on.push(pick(s, others.filter((id) => !on.includes(id))));
+  play(s, s.drawn!, on);
+}
+/** His time's up. Everybody's told that's what happened. */
+export function timeUp(state: State): State {
+  if (state.phase !== 'turn') return state;
+  const s = structuredClone(state);
+  playForHim(s);
+  s.moves.at(-1)!.late = true;
+  s.at++;
+  return s;
+}
 /** Whoever passes to this seat. */
 const before = (s: State, seat: number): PlayerId => s.seats[(seat - 1 + s.seats.length) % s.seats.length]!;
 
@@ -347,12 +366,8 @@ export function act(state: State, who: PlayerId | null, action: Action): State {
     case 'force':
       during('turn', 'bell');
       hostOnly();
-      if (s.phase === 'turn') {
-        const others = s.seats.filter((id) => id !== s.seats[s.turn]);
-        const on: PlayerId[] = [];
-        while (on.length < TARGETS[s.drawn!]) on.push(pick(s, others.filter((id) => !on.includes(id))));
-        play(s, s.drawn!, on);
-      } else tell(s);
+      if (s.phase === 'turn') playForHim(s);
+      else tell(s);
       s.at++;
       break;
     case 'speaker':
@@ -372,6 +387,8 @@ export interface ViewMove {
   /** Who it was played on. Empty for a swap you weren't in, because that's a secret until everybody's pointed. */
   on: PlayerId[];
   honk: boolean | null;
+  /** His time ran out, so it was played for him. */
+  late: boolean;
   /** What only this phone knows about it. */
   mine: { saw: CardId } | { gave: CardId; to: PlayerId; got: CardId; from: PlayerId } | null;
 }
@@ -390,6 +407,8 @@ export interface View {
   seats: PlayerId[];
   turn: PlayerId | null;
   waiting: PlayerId[];
+  /** When whoever's go it is runs out of time, by the room's clock. */
+  deadline: number | null;
   /** Your card, and the one you've just drawn if it's your turn. Null if you're not in this round. */
   you: { card: CardId; drawn: Playable | null; pick: PlayerId | null } | null;
   moves: ViewMove[];
@@ -416,7 +435,7 @@ export function trail(s: State): Hop[] {
 }
 
 function viewMove(s: State, m: Move, me: PlayerId, told: boolean): ViewMove {
-  const seen = { no: m.no, by: m.by, card: m.card, on: m.on, honk: m.card === 'listen' ? m.honk : null, mine: null };
+  const seen = { no: m.no, by: m.by, card: m.card, on: m.on, honk: m.card === 'listen' ? m.honk : null, late: m.late === true, mine: null };
   const seat = s.seats.indexOf(me);
   if (m.card === 'peek' && m.by === me) return { ...seen, mine: { saw: m.saw } };
   if (m.card === 'swap') {
@@ -449,6 +468,8 @@ export function view(s: State, me: PlayerId): View {
     seats: s.seats,
     turn,
     waiting: waitingFor(s),
+    // A room from before there was a clock hasn't got one.
+    deadline: s.phase === 'turn' && s.clock?.at === s.at ? s.clock.ends : null,
     you: playing && s.seats.includes(me) ? { card: s.hands[me]!, drawn: turn === me ? s.drawn : null, pick: s.picks[me] ?? null } : null,
     moves: s.moves.map((m) => viewMove(s, m, me, told)),
     told: told ? { goose: holder(s)!, picks: s.picks, won: s.won, trail: trail(s) } : null,

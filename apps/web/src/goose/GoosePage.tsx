@@ -201,7 +201,7 @@ function Room({ code, alone, leave }: { code: string; alone: boolean; leave: () 
           Lost the room. Getting it back…
         </p>
       )}
-      <Screen view={line.view} act={act} />
+      <Screen view={line.view} skew={line.skew} act={act} />
       <Beats key="beats" view={line.view} />
       <Skagrot view={line.view} />
       <div className="refused" role="alert">

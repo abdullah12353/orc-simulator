@@ -17,7 +17,7 @@ export function Skagrot({ view }: { view: View }) {
   const talking = useRef(false);
   const speaking = useRef(false);
   speaking.current = view.speaker === view.me;
-  const { code, phase } = view;
+  const { code, phase, round } = view;
   // A lobby only moves on when somebody turns up, and then it starts every phone's wait again together.
   const at = phase === 'lobby' ? view.players.length : view.at;
   // Somebody turning up doesn't cut him off, or a room that's filling up would never hear the end of a sentence.
@@ -32,7 +32,7 @@ export function Skagrot({ view }: { view: View }) {
     [now],
   );
   useEffect(() => {
-    const next = skagrotSays(code, at, phase);
+    const next = skagrotSays(code, at, phase, round);
     if (!next) return;
     const t = setTimeout(() => {
       if (talking.current || document.hidden || document.querySelector('.goose-beat, dialog[open]')) return;
@@ -44,7 +44,7 @@ export function Skagrot({ view }: { view: View }) {
     }, next.after);
     if (speaking.current) void loadClip(next.clip);
     return () => clearTimeout(t);
-  }, [code, at, phase]);
+  }, [code, at, phase, round]);
   useEffect(() => {
     if (!line) return;
     const long = lasts(line.clip);

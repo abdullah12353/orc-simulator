@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { couldHave, goesLeft, MAX_PLAYERS, MIN_PLAYERS, TARGETS, type Action, type CardId, type Playable, type PlayerId, type View } from '@orc/goose';
+import { couldHave, GO_MS, goesLeft, MAX_PLAYERS, MIN_PLAYERS, TARGETS, type Action, type CardId, type Playable, type PlayerId, type View } from '@orc/goose';
 import { OtherGame } from '../games/OtherGame.tsx';
 import { Cue, Dock, Face, listed, QrCode, Scraps } from '../party/pieces.tsx';
-import { honk, playClip, wakeSound } from '../party/sound.ts';
+import { buzz, honk, playClip, wakeSound } from '../party/sound.ts';
 import { Angry, Splash } from './antics.tsx';
 import { satOf } from './beats.tsx';
 import { CardFace, Chip, Turnips } from './cards.tsx';
@@ -21,14 +21,14 @@ interface Props {
   act: Act;
 }
 
-export function Screen(props: Props) {
+export function Screen({ skew, ...props }: Props & { skew: number }) {
   const { view } = props;
   switch (view.phase) {
     case 'lobby':
       return <Lobby {...props} />;
     case 'turn':
     case 'bell':
-      return <Round key={view.round} {...props} />;
+      return <Round key={view.round} {...props} skew={skew} />;
     case 'told':
       return <Told key={view.round} {...props} />;
     case 'over':
@@ -77,14 +77,15 @@ function PickMug({ view, id, on, pick }: { view: View; id: PlayerId; on: boolean
 
 // ---- the cards
 
-/** Covered until it's tapped, and covered again by itself: there are people sat either side of you. */
-function Cover({ label, fresh, open, setOpen, children }: { label: string; fresh: boolean; open: boolean; setOpen: (open: boolean) => void; children: ReactNode }) {
+/** Covered until it's tapped, and covered again by itself: there are people sat either side of you. On your go it `stays`
+ *  open, because the clock's running and it'd take what you've picked with it. */
+function Cover({ label, fresh, stays, open, setOpen, children }: { label: string; fresh: boolean; stays: boolean; open: boolean; setOpen: (open: boolean) => void; children: ReactNode }) {
   useEffect(() => {
-    if (!open) return;
+    if (!open || stays) return;
     const t = setTimeout(() => setOpen(false), 25_000);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, stays]);
   if (!open)
     return (
       <button type="button" className={`secret${fresh ? ' fresh' : ''}`} aria-expanded={false} onClick={() => setOpen(true)}>
@@ -254,7 +255,7 @@ function Noises({ view, act }: Props) {
 
 // ---- a round
 
-function Round({ view, act }: Props) {
+function Round({ view, act, skew }: Props & { skew: number }) {
   const { you, turn, me, phase } = view;
   const [open, setOpen] = useState(false);
   /** The last move this phone's had a look at its card since. */
@@ -282,8 +283,9 @@ function Round({ view, act }: Props) {
     <>
       {!you && <p className="notice">You’re watching this round. You’re in from the next one.</p>}
       {phase === 'bell' ? <Point view={view} act={act} /> : myGo ? <Cue tag="Your go">{open ? 'Play one of these' : 'Have a look at your two cards'}</Cue> : <Cue tag={`${nameOf(view, turn)}’s go`}>Watch. Who’s got the goose?</Cue>}
+      {view.deadline !== null && <GoClock key={view.at} ends={view.deadline + skew} mine={myGo} />}
       {you && (
-        <Cover label={peeked ? 'What you peeked at' : myGo ? 'Your two cards' : fresh ? 'Check your card' : 'Your card'} fresh={fresh} open={open} setOpen={show}>
+        <Cover label={peeked ? 'What you peeked at' : myGo ? 'Your two cards' : fresh ? 'Check your card' : 'Your card'} fresh={fresh} stays={myGo && view.deadline !== null} open={open} setOpen={show}>
           {news(view) && <p className="news">{news(view)}</p>}
           {myGo && you.drawn ? <Play key={view.at} view={view} act={act} /> : <Holding card={you.card} />}
           <Known view={view} />
@@ -297,6 +299,27 @@ function Round({ view, act }: Props) {
       </Popup>
       <Waiting view={view} act={act} />
     </>
+  );
+}
+
+/** How long whoever's go it is has got left, on every phone. It's full till everyone's seen the last thing that happened. */
+function GoClock({ ends, mine }: { ends: number; mine: boolean }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 200);
+    return () => clearInterval(t);
+  }, []);
+  const left = Math.min(GO_MS, Math.max(0, ends - now));
+  const s = Math.ceil(left / 1000);
+  // The last few seconds, in your hand.
+  useEffect(() => {
+    if (mine && s <= 5 && s > 0) buzz(60);
+  }, [mine, s]);
+  return (
+    <div className={`go-clock${mine ? ' mine' : ''}${s <= 10 ? ' last' : ''}`} role="timer" aria-label={`${s} seconds left`}>
+      <span className="fuse" style={{ '--left': left / GO_MS } as CSSProperties} />
+      <b aria-hidden="true">{s}</b>
+    </div>
   );
 }
 
@@ -474,6 +497,7 @@ function Log({ view }: { view: View }) {
             <Chip card={m.card} />
             <span>
               {said(view, m)}
+              {m.late && <small> Ran out of time.</small>}
               {m.honk !== null && <b className={m.honk ? 'honk' : ''}>{m.honk ? 'Honk' : 'Burp'}</b>}
             </span>
           </li>
@@ -483,7 +507,7 @@ function Log({ view }: { view: View }) {
   );
 }
 
-/** Nobody's hurried before this. */
+/** Nobody's hurried at the bell before this. A go's got a clock of its own. */
 const SLOW_MS = 30_000;
 
 /** Who everyone's waiting for, and the host's way past somebody who's gone to the toilet. */
@@ -506,7 +530,7 @@ function Waiting({ view, act }: Props) {
           {asleep.length > 0 && `Wake ${listed(asleep)}’s phone up.`}
         </p>
       )}
-      {isHost(view) && (asleep.length > 0 || slow === view.at) && (
+      {isHost(view) && (asleep.length > 0 || (view.phase === 'bell' && slow === view.at)) && (
         <button className="link" onClick={() => (sure === view.at ? (setSure(-1), act({ t: 'force', at: view.at })) : setSure(view.at))}>
           {sure === view.at ? 'Sure? Tap again' : view.phase === 'bell' ? 'Move on without them' : `Take ${nameOf(view, view.turn)}’s go for them`}
         </button>

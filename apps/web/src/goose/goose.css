@@ -264,6 +264,37 @@
   text-decoration: line-through;
 }
 
+/* ---- How long he's got left. On your own go it stays put while you're scrolling. */
+.go-clock {
+  display: grid;
+  grid-template-columns: 1fr 2.4rem;
+  gap: 0.6rem;
+  align-items: center;
+}
+.go-clock.mine {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  margin-inline: -0.5rem;
+  padding: 0.35rem 0.5rem;
+  background: var(--paper);
+}
+.go-clock .fuse {
+  height: 14px;
+  margin: 0;
+}
+.go-clock b {
+  font: 400 1.9rem/1 var(--poster);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.go-clock.last b {
+  color: var(--red-text);
+}
+.go-clock.last .fuse::before {
+  background: var(--red-text);
+}
+
 /* ---- The table. Everything's placed from its middle, in hundredths of how wide it is. */
 .tabletop {
   container-type: inline-size;

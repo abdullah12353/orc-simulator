@@ -9,7 +9,8 @@ const PING_MS = 15_000;
 export type Line =
   | { at: 'connecting' }
   | { at: 'stranger'; names: string[]; playing: boolean; error: string | null }
-  | { at: 'in'; view: View; live: boolean }
+  /** `skew` turns the room's clock into this phone's: add it to a deadline. */
+  | { at: 'in'; view: View; skew: number; live: boolean }
   | { at: 'no-room' }
   | { at: 'kicked' };
 
@@ -136,7 +137,7 @@ export class GooseSocket {
       this.tries = 0;
       if (e.data === 'pong') return;
       const m = JSON.parse(e.data) as ToPhone;
-      if (m.type === 'state') this.set({ at: 'in', view: m.view, live: true });
+      if (m.type === 'state') this.set({ at: 'in', view: m.view, skew: Date.now() - m.now, live: true });
       else if (m.type === 'stranger') this.set({ at: 'stranger', names: m.names, playing: m.playing, error: null });
       else if (this.line.at === 'stranger') {
         // The name wasn't any good: ask again.

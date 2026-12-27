@@ -105,6 +105,37 @@ test('one phone and three orcs: they have their goes in their own time, and stop
   assert.equal(Object.keys(last(back).told!.picks).length, 4);
 });
 
+test('30 seconds for a go, and then the room has it for him, however many times the phones come and go', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 5_000_000 });
+  const { room, state } = await open();
+  const all = await phones(room, 4);
+  await say(room, all[0]!, { type: 'do', action: { t: 'start' } });
+  const ends = last(all[2]!).deadline!;
+  assert.ok(ends - Date.now() > 30_000 && ends - Date.now() < 36_000);
+  assert.ok(state.alarm()! >= ends);
+
+  t.mock.timers.tick(20_000);
+  all[0]!.closed = { code: 1006, reason: '' };
+  await room.webSocketClose(all[0]! as never, 1006);
+  assert.equal(last(all[1]!).deadline, ends);
+  assert.ok(state.alarm()! >= ends && state.alarm()! < ends + 2_000);
+  // Woken early, it goes back to sleep.
+  await room.alarm();
+  assert.equal(kept(state).moves.length, 0);
+  assert.ok(state.alarm()! >= ends);
+
+  t.mock.timers.tick(state.alarm()! - Date.now());
+  const woken = new Goose(state as never, {} as never);
+  await woken.alarm();
+  const v = last(all[1]!);
+  assert.deepEqual([v.moves.length, v.moves[0]!.late, v.turn], [1, true, 'p2']);
+  assert.ok(v.deadline! > ends);
+  // His own tap got there too late: nothing happens.
+  const at = kept(state).at;
+  await say(woken, all[1]!, { type: 'do', action: { t: 'play', at: at - 1, card: 'pass', on: [] } });
+  assert.equal(kept(state).at, at);
+});
+
 test('nonsense changes nothing, and a refusal comes with a line', async () => {
   const { room, state } = await open();
   const all = await phones(room, 4);

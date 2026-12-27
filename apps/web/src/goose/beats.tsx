@@ -115,6 +115,8 @@ function Played({ view, move, done }: { view: View; move: ViewMove; done: () => 
   }, [move]);
   const by = move.by === view.me ? 'You' : nameOf(view, move.by);
   const sat = satOf(view);
+  // It was played for him, and everybody's told, or they'd think he meant it.
+  const late = move.late ? 'Too slow! ' : '';
   const show = (doing: Doing, title: string, under: string, tone = '', antics: ReactNode = null) => (
     <Over tone={tone} title={title} under={under} done={() => (move.card !== 'listen' || heard) && done()}>
       <TableTop sat={sat} going={move.by} doing={doing} />
@@ -124,14 +126,14 @@ function Played({ view, move, done }: { view: View; move: ViewMove; done: () => 
   switch (move.card) {
     case 'listen': {
       const doing: Doing = { t: 'listen', on: move.on, honk: heard ? move.honk : null };
-      if (!heard) return show(doing, 'Shh…', `${said(view, move)}.`);
+      if (!heard) return show(doing, 'Shh…', `${late}${said(view, move)}.`);
       return move.honk ? show(doing, 'Honk!', `It’s ${both(view, move.on, 'or')}.`, 'red honks', <Barges />) : show(doing, 'Burp', `It isn’t ${both(view, move.on, 'or')}.`, 'burps', <Cloud />);
     }
     case 'peek':
-      return show({ t: 'peek', by: move.by, on: move.on[0]! }, 'Peek', `${said(view, move)}.`);
+      return show({ t: 'peek', by: move.by, on: move.on[0]! }, 'Peek', `${late}${said(view, move)}.`);
     case 'swap':
-      return show({ t: 'swap', by: move.by }, 'Swap', `${by} swapped with somebody. Check your card.`);
+      return show({ t: 'swap', by: move.by }, 'Swap', `${late}${by} swapped with somebody. Check your card.`);
     case 'pass':
-      return show({ t: 'pass' }, 'Pass', `${by} made everyone pass their card on. Check what you’ve got.`);
+      return show({ t: 'pass' }, 'Pass', `${late}${by} made everyone pass their card on. Check what you’ve got.`);
   }
 }
