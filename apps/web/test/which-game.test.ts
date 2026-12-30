@@ -47,6 +47,7 @@ test('the room never hears a word: it’s pinged, and then left alone', async ()
   lines.party.answers();
   lines.barry.noRoom();
   lines.goose.noRoom();
+  lines.pint.noRoom();
   await answer;
   await settled();
   for (const g of GAMES) {
@@ -72,6 +73,7 @@ test('one that never answered isn’t a no, unless another one’s a yes', async
   lost.lines.party.dies();
   lost.lines.barry.noRoom();
   lost.lines.goose.noRoom();
+  lost.lines.pint.noRoom();
   await assert.rejects(lost.answer);
 
   const found = ringing();

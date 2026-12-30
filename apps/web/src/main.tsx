@@ -22,12 +22,16 @@ const page = at('party')
       ? import.meta.env.DEV && /^\/goose\/table/i.test(location.pathname)
         ? import('./goose/Table.tsx').then((m) => m.Table)
         : import('./goose/GoosePage.tsx').then((m) => m.GoosePage)
-      : games
-        ? import('./games/FrontDoor.tsx').then((m) => m.FrontDoor)
-        : Promise.all([import('./App.tsx'), import('./push.ts')]).then(([app, push]) => {
-            push.registerServiceWorker();
-            return app.App;
-          });
+      : at('pint')
+        ? import.meta.env.DEV && /^\/pint\/table/i.test(location.pathname)
+          ? import('./pint/Table.tsx').then((m) => m.Table)
+          : import('./pint/PintPage.tsx').then((m) => m.PintPage)
+        : games
+          ? import('./games/FrontDoor.tsx').then((m) => m.FrontDoor)
+          : Promise.all([import('./App.tsx'), import('./push.ts')]).then(([app, push]) => {
+              push.registerServiceWorker();
+              return app.App;
+            });
 
 void page.then((Page) =>
   createRoot(document.getElementById('root')!).render(

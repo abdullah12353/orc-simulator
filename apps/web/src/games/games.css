@@ -1,4 +1,4 @@
-/* The front door (#91): the games, pasted up like bills outside a hall, two side by side and a wide one under them. Each
+/* The front door (#91): the games, pasted up like bills outside a hall, two side by side and the wide ones under them. Each
    one's in its own game's clothes, and everything on it goes by how wide the bill is, not the phone. */
 .front-door .headline {
   text-align: center;
@@ -36,8 +36,11 @@
 .playbill:nth-child(2) {
   rotate: 1deg;
 }
-.playbill:last-child {
+.playbill:nth-child(3) {
   rotate: -0.4deg;
+}
+.playbill:last-child {
+  rotate: 0.5deg;
 }
 .playbill:active {
   scale: 0.97;
@@ -116,12 +119,14 @@
   height: auto;
 }
 
-/* The card table, late on. It's the wide one: the cards down one side, and the rest down the other. */
-.playbill.for-cards {
+/* The card table, late on. It's a wide one: the cards down one side, and the rest down the other. */
+.playbill:is(.for-cards, .for-farage) {
   grid-column: 1 / -1;
   grid-row: auto;
   grid-template: auto 1fr auto / 41% minmax(0, 1fr);
   margin-top: 0.85rem;
+}
+.playbill.for-cards {
   background: #35203c;
   color: #f8efdc;
 }
@@ -150,17 +155,60 @@
   rotate: 11deg;
   translate: 0 8%;
 }
-.playbill.for-cards h3 {
+.playbill:is(.for-cards, .for-farage) h3 {
   padding: 0.75rem 0.5rem 0;
   color: #f09a2b;
   font: 400 clamp(1.7rem, 20 * var(--bit), 3.8rem) / 1 var(--poster);
   text-transform: uppercase;
   text-wrap: balance;
 }
-.playbill.for-cards small {
+.playbill:is(.for-cards, .for-farage) small {
   grid-column: 1 / -1;
+}
+.playbill.for-cards small {
   background: #f09a2b;
   color: var(--black);
+}
+
+/* The Leavers Arms' carpet, with the picture on the other side. */
+.playbill.for-farage {
+  grid-template-columns: minmax(0, 1fr) 41%;
+  background: #4a1420;
+  color: #fbefd2;
+}
+.playbill.for-farage h3 {
+  color: #e6ab2c;
+}
+.playbill.for-farage small {
+  background: #e6ab2c;
+  color: var(--black);
+}
+.playbill .regulars {
+  position: relative;
+  grid-area: 1 / 2 / span 2;
+  overflow: hidden;
+  min-height: calc(80 * var(--bit));
+  border-left: 3px solid var(--black);
+  background: repeating-linear-gradient(90deg, #8aa66b 0 1rem, #7d995f 1rem 2rem);
+}
+.regulars > svg {
+  position: absolute;
+  bottom: 0;
+  width: 68%;
+  height: auto;
+}
+.regulars > :first-child {
+  left: -6%;
+}
+.regulars > :nth-child(2) {
+  right: -8%;
+}
+.regulars > :last-child {
+  top: 5%;
+  right: 10%;
+  bottom: auto;
+  width: 15%;
+  rotate: 50deg;
 }
 
 /* On a short phone, everything budges up, so there's less to get past on the way to the box for a code. */
@@ -205,7 +253,10 @@
   .playbill:nth-child(2) {
     animation-delay: 0.1s;
   }
-  .playbill:last-child {
+  .playbill:nth-child(3) {
     animation-delay: 0.2s;
+  }
+  .playbill:last-child {
+    animation-delay: 0.3s;
   }
 }

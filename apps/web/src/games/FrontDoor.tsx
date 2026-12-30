@@ -3,6 +3,7 @@ import { isCode } from '@orc/party';
 import { BackOfHisHead, CARTOON } from '../barry/pieces.tsx';
 import { CardFace } from '../goose/cards.tsx';
 import { Face, Goose } from '../party/pieces.tsx';
+import { Boris, Milkshake, Nigel } from '../pint/art.tsx';
 import { WORKER_URL } from '../worker-url.ts';
 import { gameWith } from './which-game.ts';
 import '../party/party.css';
@@ -35,9 +36,15 @@ export const FrontDoor = () => (
         <p>You’ve all got a card, and one’s a goose. Find it.</p>
         <small>15 minutes, mostly staring</small>
       </a>
+      <a className="playbill for-farage" href="/pint">
+        <Regulars />
+        <h3>A Pint Too Farage</h3>
+        <p>There’s only two of you. Milkshake a politician.</p>
+        <small>8 minutes, mostly panicking</small>
+      </a>
     </nav>
     <CodeBox />
-    <p className="quiet">3 to 8 of you in one room, a phone each. Rude words, no sign-in.</p>
+    <p className="quiet">3 to 8 of you, a phone each. If there’s only two or three, it’s A Pint Too Farage. Rude words, no sign-in.</p>
   </main>
 );
 
@@ -61,6 +68,15 @@ const Orcs = () => (
 const Him = () => (
   <div className="him" aria-hidden="true">
     {CARTOON ? <img src={CARTOON} alt="" width={720} height={720} fetchPriority="high" /> : <BackOfHisHead />}
+  </div>
+);
+
+/** Two of the regulars, and what's coming to them. */
+const Regulars = () => (
+  <div className="regulars" aria-hidden="true">
+    <Boris />
+    <Nigel look="hit" />
+    <Milkshake />
   </div>
 );
 

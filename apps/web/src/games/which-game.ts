@@ -3,7 +3,7 @@
 import { NO_ROOM_CODE } from '@orc/party';
 
 /** Each one's page and its rooms have the same name. */
-export const GAMES = ['party', 'barry', 'goose'] as const;
+export const GAMES = ['party', 'barry', 'goose', 'pint'] as const;
 export type Game = (typeof GAMES)[number];
 
 /** Long enough for a bad signal, and not so long that he thinks it's broken. */

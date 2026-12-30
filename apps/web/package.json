@@ -18,6 +18,7 @@
     "@orc/content": "*",
     "@orc/goose": "*",
     "@orc/party": "*",
+    "@orc/pint": "*",
     "@orc/sim": "*",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

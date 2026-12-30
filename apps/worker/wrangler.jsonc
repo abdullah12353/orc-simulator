@@ -24,7 +24,9 @@
       // A pub each, for Where's Barry? (#89).
       { "name": "BARRY", "class_name": "Barry" },
       // And for Who's Got the Goose? (#95).
-      { "name": "GOOSE", "class_name": "Goose" }
+      { "name": "GOOSE", "class_name": "Goose" },
+      // And for A Pint Too Farage.
+      { "name": "PINT", "class_name": "Pint" }
     ]
   },
   // SQLite-backed: the only kind Workers Free has.
@@ -32,7 +34,8 @@
     { "tag": "v1", "new_sqlite_classes": ["World"] },
     { "tag": "v2", "new_sqlite_classes": ["Party"] },
     { "tag": "v3", "new_sqlite_classes": ["Barry"] },
-    { "tag": "v4", "new_sqlite_classes": ["Goose"] }
+    { "tag": "v4", "new_sqlite_classes": ["Goose"] },
+    { "tag": "v5", "new_sqlite_classes": ["Pint"] }
   ],
   // Opening a party room needs no account, so one address can only open ten a minute.
   "ratelimits": [{ "name": "PARTY_LIMIT", "namespace_id": "8301", "simple": { "limit": 10, "period": 60 } }],
