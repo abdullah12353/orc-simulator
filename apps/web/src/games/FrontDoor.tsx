@@ -3,8 +3,10 @@ import { isCode } from '@orc/party';
 import { BackOfHisHead, CARTOON } from '../barry/pieces.tsx';
 import { CardFace } from '../goose/cards.tsx';
 import { Face, Goose } from '../party/pieces.tsx';
+import { Boris, Milkshake, Nigel } from '../pint/art.tsx';
 import { WORKER_URL } from '../worker-url.ts';
-import { gameWith } from './which-game.ts';
+import { isShut } from './shut.ts';
+import { gameWith, GAMES } from './which-game.ts';
 import '../party/party.css';
 import '../barry/barry.css';
 import './games.css';
@@ -17,27 +19,37 @@ export const FrontDoor = () => (
     <h1 className="nameplate-title">Orc Nonsense</h1>
     <h2 className="headline">What’ll it be?</h2>
     <nav className="playbills" aria-label="The games">
-      <a className="playbill for-moat" href="/party">
-        <Orcs />
-        <h3>Moat Means Moat</h3>
-        <p>You’re the government. One of you’s a goose.</p>
-        <small>20 minutes, mostly shouting</small>
-      </a>
-      <a className="playbill for-pub" href="/barry">
-        <Him />
-        <h3>Where’s Barry?</h3>
-        <p>He’s in the pub. His wife’s on the phone. Lie.</p>
-        <small>10 minutes, mostly lying</small>
-      </a>
+      {!isShut('party') && (
+        <a className="playbill for-moat" href="/party">
+          <Orcs />
+          <h3>Moat Means Moat</h3>
+          <p>You’re the government. One of you’s a goose.</p>
+          <small>20 minutes, mostly shouting</small>
+        </a>
+      )}
+      {!isShut('barry') && (
+        <a className="playbill for-pub" href="/barry">
+          <Him />
+          <h3>Where’s Barry?</h3>
+          <p>He’s in the pub. His wife’s on the phone. Lie.</p>
+          <small>10 minutes, mostly lying</small>
+        </a>
+      )}
       <a className="playbill for-cards" href="/goose">
         <Hand />
         <h3>Who’s Got the Goose?</h3>
         <p>You’ve all got a card, and one’s a goose. Find it.</p>
         <small>15 minutes, mostly staring</small>
       </a>
+      <a className="playbill for-farage" href="/pint">
+        <Regulars />
+        <h3>A Pint Too Farage</h3>
+        <p>There’s only two of you. Milkshake a politician.</p>
+        <small>8 minutes, mostly panicking</small>
+      </a>
     </nav>
     <CodeBox />
-    <p className="quiet">3 to 8 of you in one room, a phone each. Rude words, no sign-in.</p>
+    <p className="quiet">3 to 8 of you, a phone each. If there’s only two or three, it’s A Pint Too Farage. Rude words, no sign-in.</p>
   </main>
 );
 
@@ -61,6 +73,15 @@ const Orcs = () => (
 const Him = () => (
   <div className="him" aria-hidden="true">
     {CARTOON ? <img src={CARTOON} alt="" width={720} height={720} fetchPriority="high" /> : <BackOfHisHead />}
+  </div>
+);
+
+/** Two of the regulars, and what's coming to them. */
+const Regulars = () => (
+  <div className="regulars" aria-hidden="true">
+    <Boris />
+    <Nigel look="hit" />
+    <Milkshake />
   </div>
 );
 
@@ -89,7 +110,7 @@ function CodeBox() {
     setLooking(true);
     setError(null);
     try {
-      const game = await gameWith((g) => new WebSocket(`${WORKER_URL.replace(/^http/, 'ws')}/${g}/${code}/live`));
+      const game = await gameWith((g) => new WebSocket(`${WORKER_URL.replace(/^http/, 'ws')}/${g}/${code}/live`), GAMES.filter((g) => !isShut(g)));
       if (game) return location.assign(`/${game}/${code}`);
       setError(`There’s no ${code}. It’s been and gone, or somebody’s having you on.`);
     } catch {

@@ -31,6 +31,8 @@ const WHERE = `
   On your own, four at once:   ${at}/barry/table
   The goose game:              ${at}/goose
   That one on your own:        ${at}/goose/table
+  A Pint Too Farage:           ${at}/pint
+  Two phones (?phones=3):      ${at}/pint/table
   All of them, pick one:       ${at}/games
 `;
 /** There's a room to be had. */

@@ -47,6 +47,7 @@ test('the room never hears a word: it’s pinged, and then left alone', async ()
   lines.party.answers();
   lines.barry.noRoom();
   lines.goose.noRoom();
+  lines.pint.noRoom();
   await answer;
   await settled();
   for (const g of GAMES) {
@@ -72,6 +73,7 @@ test('one that never answered isn’t a no, unless another one’s a yes', async
   lost.lines.party.dies();
   lost.lines.barry.noRoom();
   lost.lines.goose.noRoom();
+  lost.lines.pint.noRoom();
   await assert.rejects(lost.answer);
 
   const found = ringing();
@@ -88,4 +90,16 @@ test('and it doesn’t wait for ever', async (t) => {
   t.mock.timers.tick(PATIENCE_MS);
   await assert.rejects(answer, /no answer/);
   assert.ok(lines.barry.hungUp);
+});
+
+test('it only asks the games it’s told to, so one that’s shut is never rung', async () => {
+  const rung: Game[] = [];
+  const answer = gameWith((game) => {
+    rung.push(game);
+    const line = new Line();
+    setImmediate(() => line.noRoom());
+    return line as unknown as WebSocket;
+  }, ['goose', 'pint']);
+  assert.equal(await answer, null);
+  assert.deepEqual(rung, ['goose', 'pint']);
 });

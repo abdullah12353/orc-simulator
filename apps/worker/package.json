@@ -11,6 +11,7 @@
     "@orc/barry": "*",
     "@orc/goose": "*",
     "@orc/party": "*",
+    "@orc/pint": "*",
     "@orc/server": "*"
   },
   "devDependencies": {

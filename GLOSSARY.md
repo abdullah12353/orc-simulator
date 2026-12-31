@@ -188,7 +188,7 @@ _Avoid_: Level, strength, rank
 
 ## Party games
 
-Moat Means Moat is its own game, in the same fortress. Where's Barry? is another, in a pub down the road called the Leavers Arms. Who's Got the Goose? is a third, with cards. They share the cast, Rooms and the Speaker with each other, and only the cast with the world: no Players, no Infamy.
+Moat Means Moat is its own game, in the same fortress. Where's Barry? is another, in a pub down the road called the Leavers Arms. Who's Got the Goose? is a third, with cards. A Pint Too Farage is a fourth, back in the Leavers Arms, for two or three. They share the cast, Rooms and the Speaker with each other, and only the cast with the world: no Players, no Infamy.
 
 **Front door**:
 The page that offers the party games, and takes a code for a Room in any of them. Nobody has to say which game a code's for.
@@ -239,7 +239,7 @@ The only human the orcs have ever accepted. He went to the Leavers Arms for one,
 _Avoid_: Captain (he isn't an orc), the target
 
 **Susan**:
-Barry's wife, on the other end of the phone. She's never shown and you can't make out a word she says: her lines go up on the phones. She's quick, she writes everything down, and the joke's never on her.
+Barry's wife, on the other end of the phone. She's never shown and you can't make out a word she says: her lines go up on the phones. In A Pint Too Farage she's a shape at the window, and that's as much of her as anybody gets. She's quick, she writes everything down, and the joke's never on her.
 _Avoid_: The enemy, the monster
 
 **Cover**:
@@ -267,7 +267,7 @@ How much nearer Susan's got: her coat, the car, the car park, the door. One for 
 _Avoid_: Life, Strike
 
 **Twist**:
-What's different about tonight, from a pub's second night on.
+What's different about tonight, from a pub's second night on. In A Pint Too Farage it's what's different about one Mini-game, such as the milkshakes being extra thick.
 _Avoid_: Mode, Crisis
 
 **Grass**:
@@ -277,3 +277,19 @@ _Avoid_: Goose, spy
 **The wall** and **the old notebook**:
 What a pub remembers from one night to the next: who's won and who's gone home with Susan, and the Lies she can bring up again. They're kept on the phones, never on the server.
 _Avoid_: Leaderboard, save file
+
+**Mini-game**:
+One of the seven things you might be doing in A Pint Too Farage, for half a minute to a minute. A Night is six of them, and it's never the same six in the same order.
+_Avoid_: Level, stage
+
+**Happening**:
+Something that goes wrong with the pub in the middle of a Mini-game and does something to it: Susan's at the window, the pub's upside down, Nigel's put a border up. They're decided when the Mini-game starts, so every phone gets the same one at the same moment.
+_Avoid_: Event, Crisis, Twist
+
+**Pint**:
+What you win a Mini-game for. The last one pays double. Whoever's got the most at closing time has won the Night.
+_Avoid_: Point, score (that's what you get inside a Mini-game)
+
+**Honour**:
+One of the two things Barry gives out at the end of a Night, for whatever somebody was clearly worst at. It's worth a Pint, and nobody can appeal.
+_Avoid_: Award, achievement
