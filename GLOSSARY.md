@@ -211,11 +211,11 @@ Whoever picks the plan and the delegation for this Crisis. It goes round the tab
 _Avoid_: Leader, host (the host starts games and moves them on)
 
 **Speaker**:
-The one phone in a Room that does the announcer, the crashes and the background, so it can sit next to a real one. The host's, until somebody takes over. Each orc talks out of his own player's phone, or out of the Speaker if that phone's away or been told to keep quiet. In Where's Barry? it does Barry too.
+The one phone in a Room that does the announcer, the crashes and the background, so it can sit next to a real one. The host's, until somebody takes over. Each orc talks out of his own player's phone, or out of the Speaker if that phone's away or been told to keep quiet. In Where's Barry? it does Barry too. A Pint Too Farage only has one when everybody's in the same room, and it's the host's: on a call or miles apart, every phone does the voices.
 _Avoid_: Host, sound phone
 
 **Heckle**:
-Your own orc's line or noise, out of your own phone, because you tapped for it. The ones he comes out with by himself are chatter.
+Your own orc's line or noise, out of your own phone, because you tapped for it. The ones he comes out with by himself are chatter. In A Pint Too Farage it's between rounds, it comes out of everybody's phone unless you're all in the same room, and the game picks it: gloating, excuses, or answering back.
 _Avoid_: Emote, soundboard
 
 **Goose**:

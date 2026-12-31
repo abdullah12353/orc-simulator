@@ -1,11 +1,11 @@
-import { useEffect, useRef, type ComponentType, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type ComponentType, type CSSProperties } from 'react';
 import { COUNT_MS, drink, words, type MiniId, type PlayerId, type View } from '@orc/pint';
 import { Face } from '../party/pieces.tsx';
 import { buzz } from '../party/sound.ts';
 import { Barry } from './art.tsx';
 import { Happenings, isOn, whatsOn } from './happenings.tsx';
 import { fetchVoices, noise } from './noises.ts';
-import { isIn, useRoom, useTicking } from './room.ts';
+import { isIn, useEachNew, useRoom, useTicking, type RoundOf } from './room.ts';
 import { Drink } from './games/Drink.tsx';
 import { Find } from './games/Find.tsx';
 import { Milk } from './games/Milk.tsx';
@@ -63,6 +63,35 @@ const Watching = () => (
   </div>
 );
 
+/** What the others have just gone and done, for when he isn't sat next to you and you can't hear him swear. */
+function shames(view: View): { id: string; who: PlayerId; what: string }[] {
+  const r = view.round;
+  const out = (until: Record<PlayerId, number>, what: string) => Object.entries(until).flatMap(([who, at]) => (at > 0 ? [{ id: `${who}.${at}`, who, what }] : []));
+  if (r?.mini === 'milk') return ((r as RoundOf<'milk'>).play?.throws ?? []).flatMap((x) => (x.what === 'hit' && x.face === 'susan' ? [{ id: String(x.id), who: x.by, what: 'Hit Susan!' }] : []));
+  if (r?.mini === 'drink') return out((r as RoundOf<'drink'>).play?.outUntil ?? {}, 'Susan saw!');
+  if (r?.mini === 'order') return out((r as RoundOf<'order'>).play?.outUntil ?? {}, 'Thrown out!');
+  return [];
+}
+const SHAME_MS = 1_700;
+function useShame() {
+  const { view } = useRoom();
+  const [shame, setShame] = useState<ReturnType<typeof shames>[number] | null>(null);
+  useEachNew(
+    shames(view).filter((x) => x.who !== view.me),
+    (x) => x.id,
+    (x) => {
+      setShame(x);
+      noise('boing', 0.35);
+    },
+  );
+  useEffect(() => {
+    if (!shame) return;
+    const t = setTimeout(() => setShame(null), SHAME_MS);
+    return () => clearTimeout(t);
+  }, [shame]);
+  return shame;
+}
+
 function Strip({ eaten }: { eaten: boolean }) {
   const { view, now, nameOf } = useRoom();
   const r = view.round!;
@@ -72,6 +101,7 @@ function Strip({ eaten }: { eaten: boolean }) {
   const s = Math.ceil(left / 1000);
   const scores = r.seats.map((id) => scoreOf(view, id, t));
   const best = Math.max(...scores);
+  const shame = useShame();
   return (
     <header className="strip-top">
       <ul>
@@ -82,6 +112,7 @@ function Strip({ eaten }: { eaten: boolean }) {
               <b>{nameOf(id)}</b>
               <strong key={r.mini === 'drink' ? id : scores[i]}>{r.mini === 'drink' ? `${scores[i]}%` : scores[i]}</strong>
             </span>
+            {view.players.find((p) => p.id === id)?.away ? <em>Gone for a wee</em> : id !== view.me && shame?.who === id && <em key={shame.id}>{shame.what}</em>}
           </li>
         ))}
       </ul>

@@ -123,14 +123,19 @@ export interface State {
   paper: Paper | null;
   /** What this room's had already, so the next night's different. */
   had: string[];
-  /** Everybody's in the same room, so only one phone does the voices. */
-  together: boolean;
+  /** A room from before anybody was asked hasn't got one. */
+  where?: Where;
 }
+
+/** Where everybody is, which is what decides whose phone does the voices. */
+export const WHERES = ['here', 'call', 'apart'] as const;
+export type Where = (typeof WHERES)[number];
 
 export type Action =
   | { t: 'join'; key: string; name: string }
   | { t: 'kick'; who: PlayerId }
-  | { t: 'together'; on: boolean }
+  /** Anybody can say, because it's him who can't hear it that knows. */
+  | { t: 'where'; is: Where }
   | { t: 'start' }
   /** He's seen enough. */
   | { t: 'ready'; at: number }
@@ -147,7 +152,7 @@ export const playerByKey = (s: State, key: string): Player | undefined => s.play
 export const host = (s: State): PlayerId | null => (s.players.find((p) => !p.away) ?? s.players[0])?.id ?? null;
 
 export function newRoom(code: string, seed: number): State {
-  return { v: 1, code, rng: seed | 0, phase: 'lobby', at: 0, players: [], nextId: 1, night: 0, no: 0, running: [], round: null, ready: [], deadline: null, results: [], notes: [], happened: [], honours: [], paper: null, had: [], together: true };
+  return { v: 1, code, rng: seed | 0, phase: 'lobby', at: 0, players: [], nextId: 1, night: 0, no: 0, running: [], round: null, ready: [], deadline: null, results: [], notes: [], happened: [], honours: [], paper: null, had: [], where: 'apart' };
 }
 
 /** Whether the phone's there. Nobody waits for one that isn't. */
@@ -428,8 +433,9 @@ export function act(state: State, who: PlayerId | null, action: Action, now: num
       if (action.who === me.id) refuse('You can’t throw yourself out. Barry’s tried.');
       s.players = s.players.filter((p) => p.id !== action.who);
       return s;
-    case 'together':
-      if (host(s) === me.id) s.together = action.on === true;
+    case 'where':
+      if (!WHERES.includes(action.is)) return state;
+      s.where = action.is;
       return s;
     case 'start':
       if (s.phase !== 'lobby' && s.phase !== 'paper') return state;
@@ -466,7 +472,7 @@ export interface View {
   rounds: number;
   ready: PlayerId[];
   deadline: number | null;
-  together: boolean;
+  where: Where;
   round: { [K in MiniId]: { mini: K; drunk: boolean; seats: PlayerId[]; said: Said; startsAt: number; endsAt: number; play: MiniViews[K] | null } }[MiniId] | null;
   talk: Talk[];
   happenings: Happening[];
@@ -492,7 +498,8 @@ export function view(s: State, me: PlayerId, now: number): View {
     rounds: ROUNDS,
     ready: s.ready,
     deadline: s.deadline,
-    together: s.together,
+    // If nobody's said, they all do the voices. Barry twice is better than no Barry.
+    where: s.where ?? 'apart',
     round: r
       ? ({
           mini: r.mini,

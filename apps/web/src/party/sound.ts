@@ -5,6 +5,19 @@ let audio: AudioContext | null = null;
 let out: AudioNode | null = null;
 const clips = new Map<string, Promise<AudioBuffer | null>>();
 
+/** iPhones: play even with the switch on the side set to silent. On a phone call that'd be fighting the call for the
+ *  speaker, so then it only asks to be heard as well. */
+let onACall = false;
+function asSession(): void {
+  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+  if (session) session.type = onACall ? 'ambient' : 'playback';
+}
+export function mixWithCalls(on: boolean): void {
+  if (on === onACall) return;
+  onACall = on;
+  if (audio) asSession();
+}
+
 export function wakeSound(): void {
   try {
     if (!audio) {
@@ -13,9 +26,7 @@ export function wakeSound(): void {
       const squash = audio.createDynamicsCompressor();
       squash.connect(audio.destination);
       out = squash;
-      // iPhones: play even with the switch on the side set to silent.
-      const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
-      if (session) session.type = 'playback';
+      asSession();
     }
     if (audio.state !== 'running') void audio.resume();
   } catch {

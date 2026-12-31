@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useReducer, useRef } from 'react';
-import type { Action, MiniId, MiniViews, PlayerId, View } from '@orc/pint';
+import type { Action, Heckle, MiniId, MiniViews, PlayerId, View } from '@orc/pint';
 
 // What every bit of a round needs to get at: what the room says, what time it is there, and a way to answer.
 
@@ -10,12 +10,17 @@ export interface Room {
   act(action: Action): void;
   /** Something in the round that's on, with when he did it. */
   play(what: { t: string } & Record<string, unknown>): void;
-  glance(at: [number, number]): void;
-  /** What everybody else is in the middle of. It changes without telling anybody, because it changes all the time. */
-  glances: Map<PlayerId, [number, number]>;
+  heckle(what: Heckle): void;
+  /** What's just been said, newest last. */
+  heard: readonly Heard[];
   /** Whether this phone does the voices. */
   aloud: boolean;
   nameOf(id: PlayerId | null): string;
+}
+export interface Heard extends Heckle {
+  id: number;
+  who: PlayerId;
+  at: number;
 }
 export const RoomContext = createContext<Room | null>(null);
 export const useRoom = (): Room => useContext(RoomContext)!;

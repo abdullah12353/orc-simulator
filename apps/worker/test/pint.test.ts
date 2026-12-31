@@ -3,12 +3,12 @@
 import { fakeState, lastPair, type FakeSocket, type FakeState } from './workerd/index.ts';
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { COUNT_MS, type State, type View } from '@orc/pint';
+import { COUNT_MS, HECKLE_GAP_MS, type State, type View } from '@orc/pint';
 import { KICKED_CODE, NO_ROOM_CODE } from '@orc/party';
 
 const { Pint, pintRoute, ROOM_TTL_MS, SAVE_MS } = await import('../src/pint.ts');
 type Room = InstanceType<typeof Pint>;
-type Heard = { type: string; view: View; line: string; who: string; at: number[] };
+type Heard = { type: string; view: View; line: string; who: string; n: number };
 
 const key = (i: number) => `phone-key-number-${i}`;
 async function open(t: TestContext) {
@@ -93,13 +93,10 @@ test('a round full of tapping is hardly written down at all, and what’s lost i
   await pass(t, COUNT_MS + 200);
   const before = writes();
   for (let i = 0; i < 100; i++) {
-    await say(room, all[i % 2]!, { type: 'glance', at: [i / 100, 0] });
     await say(room, all[i % 2]!, { type: 'do', action: { t: 'mini', at: last(all[0]!).at, do: { t: 'throw', spot: 'bar' } } });
     await pass(t, 100);
   }
   assert.ok(writes() - before <= 2 * (10_000 / SAVE_MS + 2), `${writes() - before} writes`);
-  assert.equal(latest(all[0]!, 'glance').who, 'p2');
-  assert.ok(!(all[1]!.messages() as Heard[]).some((m) => m.type === 'glance' && m.who === 'p2'), 'not to himself');
 
   // It's put away without a word, and the alarm gets it going again.
   const woken = new Pint(state as never, {} as never);
@@ -110,11 +107,29 @@ test('a round full of tapping is hardly written down at all, and what’s lost i
   assert.notEqual(`${last(all[0]!).phase}.${last(all[0]!).no}`, 'play.0');
 });
 
+test('a heckle goes to every phone, one at a time, and never over a round', async (t) => {
+  const { room, writes } = await open(t);
+  const all = await phones(room, 2);
+  const got = (i: number) => (all[i]!.messages() as Heard[]).filter((m) => m.type === 'heckle').map((m) => `${m.who} ${m.n}`);
+  const before = writes();
+  await say(room, all[1]!, { type: 'heckle', mood: 'gloat', n: 4 });
+  await say(room, all[1]!, { type: 'heckle', mood: 'gloat', n: 5 });
+  await say(room, all[0]!, { type: 'heckle', mood: 'back', n: 6 });
+  assert.deepEqual([got(0), got(1)], [['p2 4', 'p1 6'], ['p2 4', 'p1 6']]);
+  assert.equal(writes(), before);
+  await pass(t, HECKLE_GAP_MS);
+  await say(room, all[1]!, { type: 'heckle', mood: 'excuse', n: 7 });
+  assert.equal(got(0).length, 3);
+  await toPlay(t, room, all);
+  await say(room, all[1]!, { type: 'heckle', mood: 'gloat', n: 8 });
+  assert.equal(got(0).length, 3);
+});
+
 test('nonsense changes nothing, a refusal comes with a line, and the host can throw somebody out', async (t) => {
   const { room, state } = await open(t);
   const all = await phones(room, 3);
   const was = structuredClone(kept(state).players);
-  for (const m of ['', 'null', '{', '[]', '7', { type: 'do' }, { type: 'do', action: null }, { type: 'do', action: { t: 'fly' } }, { type: 'glance', at: ['x', null] }, { type: 'do', action: { t: 'join', key: key(9), name: 'Nige' } }, 'x'.repeat(5_000)]) await say(room, all[1]!, m);
+  for (const m of ['', 'null', '{', '[]', '7', { type: 'do' }, { type: 'do', action: null }, { type: 'do', action: { t: 'fly' } }, { type: 'heckle', mood: 'rude', n: 1 }, { type: 'heckle', mood: 'gloat', n: 'x' }, { type: 'do', action: { t: 'join', key: key(9), name: 'Nige' } }, 'x'.repeat(5_000)]) await say(room, all[1]!, m);
   assert.deepEqual(kept(state).players, was);
   await say(room, all[1]!, { type: 'do', action: { t: 'start' } });
   assert.match(latest(all[1]!, 'no').line, /host/);

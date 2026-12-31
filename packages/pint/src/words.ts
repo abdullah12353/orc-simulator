@@ -222,3 +222,53 @@ export const HONOURS: Readonly<Record<string, { title: string; why: string }>> =
   last: { title: 'The Barry', why: 'for coming last and being proud of it' },
 };
 export const times = (n: number): string => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
+
+// ---- the players' own orcs, between rounds
+
+/** Rubbing it in, making excuses, or telling somebody else to give it a rest. */
+export type Mood = 'gloat' | 'excuse' | 'back';
+/** What's on the button. */
+export const HECKLE: Readonly<Record<Mood, string>> = { gloat: 'Rub it in', excuse: 'Make excuses', back: 'Answer back' };
+const his = (who: Exclude<Speaker, 'barry'>, lines: Readonly<Record<Mood, readonly (readonly [clip: string, line: string])[]>>): Readonly<Record<Mood, readonly Said[]>> => ({
+  gloat: lines.gloat.map(([clip, line]) => orc(who, line, clip)),
+  excuse: lines.excuse.map(([clip, line]) => orc(who, line, clip)),
+  back: lines.back.map(([clip, line]) => orc(who, line, clip)),
+});
+/** They were recorded for Moat Means Moat, and it turns out orcs say the same things wherever they are. */
+export const HECKLES: Readonly<Record<string, Readonly<Record<Mood, readonly Said[]>>>> = {
+  krug: his('krug', {
+    gloat: [['heckle-4', 'My mum could do better than that!'], ['heckle-3', 'You what? You WHAT?'], ['heckle-1', 'Oi! Speak up!']],
+    excuse: [['caught-1', 'Weren’t me! It was like that when I got ’ere!'], ['caught-3', 'That ain’t fair! He done it first!'], ['caught-4', 'I never! Awright, I did. But I NEVER!'], ['caught-2', 'Leave it aht! I’m tellin’ me mum!'], ['heckle-2', 'That’s well out of order, that!']],
+    back: [['reply-1', 'Give it a rest, will ya?'], ['reply-2', 'You finished, mate?']],
+  }),
+  grizzock: his('grizzock', {
+    gloat: [['heckle-2', 'Sit doon, ya numpty!'], ['heckle-3', 'Away an’ boil yer heid!'], ['heckle-1', 'Yer talkin’ mince!']],
+    excuse: [['caught-4', 'Pure daylight robbery, this.'], ['heckle-4', 'I want tae see the manager!'], ['caught-3', 'I’ll be wantin’ a receipt for that!']],
+    back: [['reply-1', 'Wheesht, you!'], ['reply-2', 'Naebody asked ye!']],
+  }),
+  skagrot: his('skagrot', {
+    gloat: [['heckle-3', 'You’re havin’ a laugh, lad!'], ['heckle-1', 'Behave, will ya!'], ['heckle-4', 'Don’t trust him! He blinked!']],
+    excuse: [['caught-3', 'It wasn’t me! It was the thing from the woods!'], ['caught-4', 'That’s a stitch-up, that! I’ve been set up!'], ['caught-1', 'Eh? EH? I never done nothin’, lad!']],
+    back: [['reply-1', 'Keep your voice down, lad!'], ['reply-2', 'Ah, give over, will ya.'], ['heckle-2', 'He’s lyin’! Look at his ears!']],
+  }),
+  mudgut: his('mudgut', {
+    gloat: [['heckle-4', 'Boooo! Rubbish!'], ['heckle-3', 'We tried that in my day! Everyone died!'], ['heckle-2', 'Ha! That won’t work!']],
+    excuse: [['caught-1', 'Wasn’t me. I was eatin’.'], ['caught-2', 'Fair enough. Was worth it, mind.']],
+    back: [['reply-2', 'Eh? What? Is it dinner?'], ['reply-1', 'Hush now. I’m tryin’ to digest.'], ['heckle-1', 'Speak up! I’m eatin’!']],
+  }),
+  snarlbottom: his('snarlbottom', {
+    gloat: [['heckle-1', 'Oh, DO sit down!'], ['heckle-3', 'Guards! Remove him!'], ['heckle-4', 'Ha. Ha. Ha. No.']],
+    excuse: [['caught-2', 'How dare you. Do you know who my mummy is?'], ['caught-4', 'Send the fine to my butler.'], ['heckle-2', 'What a perfectly ghastly idea.']],
+    back: [['reply-1', 'Must you?'], ['reply-2', 'Nobody cares. Least of all me.']],
+  }),
+  vorgash: his('vorgash', {
+    gloat: [['heckle-3', 'Look at ME when you’re talking!'], ['caught-4', 'Guilty! And still the best-looking orc in this room!'], ['heckle-1', 'Boring! Where is the wine?']],
+    excuse: [['caught-1', 'Of course I did it! I would do it again, with my trousers OFF!'], ['caught-2', 'Arrest me, then! But mind the TUSKS!'], ['caught-3', 'Again? Put it on my tab, baby.']],
+    back: [['reply-1', 'Shhh. You’re hurting my hair.'], ['reply-2', 'Tell it again! But shorter!'], ['heckle-2', 'It’s terrible! I love it!']],
+  }),
+};
+/** What that comes out as, from him. */
+export const heckleOf = (orcId: string, mood: Mood, n: number): Said | null => {
+  const bank = HECKLES[orcId]?.[mood];
+  return bank ? bank[n % bank.length]! : null;
+};
