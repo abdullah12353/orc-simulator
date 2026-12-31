@@ -67,7 +67,11 @@ export class Party extends DurableObject<Env> {
   }
 
   private async load(): Promise<State | null> {
-    this.room ??= (await this.ctx.storage.get<State>('room')) ?? null;
+    if (this.room === undefined) {
+      const s = await this.ctx.storage.get<State>('room');
+      // One from before the rules were changed (#104) might as well not be there.
+      this.room = s?.v === 2 ? s : null;
+    }
     return this.room;
   }
 
@@ -165,7 +169,7 @@ export class Party extends DurableObject<Env> {
     }
     const me = playerByKey(next, key)!;
     ws.serializeAttachment({ player: me.id } satisfies Attachment);
-    if (me.away) next = setAway(next, me.id, false);
+    if (me.away) next = setAway(next, me.id, false, Date.now());
     if (next === s) this.show(ws, s);
     else await this.save(next);
   }
@@ -185,7 +189,7 @@ export class Party extends DurableObject<Env> {
     const s = await this.load();
     if (!id || !s || !s.players.some((p) => p.id === id && !p.away)) return;
     if (this.ctx.getWebSockets().some((o) => o !== ws && this.playerOn(o) === id)) return;
-    await this.save(setAway(s, id, true));
+    await this.save(setAway(s, id, true, Date.now()));
   }
 
   override async alarm(): Promise<void> {

@@ -23,8 +23,8 @@ export const FrontDoor = () => (
         <a className="playbill for-moat" href="/party">
           <Orcs />
           <h3>Moat Means Moat</h3>
-          <p>You’re the government. One of you’s a goose.</p>
-          <small>20 minutes, mostly shouting</small>
+          <p>You’re the government. Don’t be the odd one out.</p>
+          <small>5 minutes, mostly shouting</small>
         </a>
       )}
       {!isShut('barry') && (
@@ -32,7 +32,7 @@ export const FrontDoor = () => (
           <Him />
           <h3>Where’s Barry?</h3>
           <p>He’s in the pub. His wife’s on the phone. Lie.</p>
-          <small>10 minutes, mostly lying</small>
+          <small>5 minutes, mostly lying</small>
         </a>
       )}
       <a className="playbill for-cards" href="/goose">
@@ -49,7 +49,7 @@ export const FrontDoor = () => (
       </a>
     </nav>
     <CodeBox />
-    <p className="quiet">3 to 8 of you, a phone each. If there’s only two or three, it’s A Pint Too Farage. Rude words, no sign-in.</p>
+    <p className="quiet">A phone each, and 3 to 8 of you. If there’s only two, it’s Where’s Barry? or A Pint Too Farage. Rude words, no sign-in.</p>
   </main>
 );
 

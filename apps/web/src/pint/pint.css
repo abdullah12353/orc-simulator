@@ -1675,3 +1675,10 @@
     font-size: clamp(3rem, 16vw, 6rem);
   }
 }
+@keyframes press {
+  from {
+    opacity: 0;
+    rotate: -700deg;
+    scale: 0.05;
+  }
+}

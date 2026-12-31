@@ -1,24 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
-import { orcName, type PlayerId, type View } from '@orc/party';
+import { useEffect, useLayoutEffect, useMemo, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { orcName, type PlayerId } from '@orc/party';
 import { encode } from 'uqr';
 import { bareFace, Portrait } from '../Portrait.tsx';
 import { fetchPicture, hasPicture, onPicture, pictureOf } from './pictures.ts';
 
-// What the party's screens are built out of (#87): the colour of the room, faces, the line that says what to
-// do, and the title cards between one part of the game and the next.
+// What the party games' screens are built out of (#87): the colour of the room, faces, and the line that says what to do.
 
-/** "Krúg (Dave)", or just his name before there are any orcs. */
-export function nameOf(view: View, id: PlayerId | null | undefined): string {
-  const p = view.players.find((x) => x.id === id);
-  if (!p) return 'somebody';
-  return p.orc ? `${orcName(p.orc)} (${p.name})` : p.name;
-}
-/** What his mates call him. */
-export const mateOf = (view: View, id: PlayerId | null | undefined): string => view.players.find((x) => x.id === id)?.name ?? 'somebody';
-export const orcOf = (view: View, id: PlayerId): string => {
-  const p = view.players.find((x) => x.id === id);
-  return p ? orcName(p.orc) || p.name : 'somebody';
-};
 export const listed = (names: string[]): string => (names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)!}`);
 
 // ---- the colour of the room
@@ -39,17 +26,6 @@ export function useMood(mood: Mood): void {
       if (bar) bar.content = BARS.paper;
     };
   }, [mood]);
-}
-
-/** Whether this phone's clock has got to `at` yet. Once it has, it has: the room's clock is only ever nearly right. */
-export function useReached(at: number): boolean {
-  const [reached, setReached] = useState(() => Date.now() >= at);
-  useEffect(() => {
-    if (reached) return;
-    const t = setTimeout(() => setReached(true), Math.max(0, at - Date.now()));
-    return () => clearTimeout(t);
-  }, [at, reached]);
-  return reached;
 }
 
 /** What you should be doing, in one line at the top of every screen. */
@@ -77,7 +53,7 @@ function Likeness({ orc, size }: { orc: string; size: number }) {
 }
 
 /** Somebody at the table: his orc, with his own name on it, because that's who you're shouting at. */
-export function Mug({ view, id, className = '', style, children }: { view: View; id: PlayerId; className?: string; style?: CSSProperties; children?: ReactNode }) {
+export function Mug({ view, id, className = '', style, children }: { view: { me: PlayerId; players: readonly { id: PlayerId; name: string; away: boolean; orc: string }[] }; id: PlayerId; className?: string; style?: CSSProperties; children?: ReactNode }) {
   const p = view.players.find((x) => x.id === id);
   return (
     <span className={`mug${id === view.me ? ' you' : ''}${p?.away ? ' asleep' : ''} ${className}`} style={style}>
@@ -85,28 +61,6 @@ export function Mug({ view, id, className = '', style, children }: { view: View;
       <b>{p?.name ?? '?'}</b>
       {children}
     </span>
-  );
-}
-
-export const Mugs = ({ view, ids, className = '' }: { view: View; ids: PlayerId[]; className?: string }) => (
-  <div className={`mugs ${className}`}>
-    {ids.map((id, i) => (
-      <Mug key={id} view={view} id={id} style={{ '--i': i } as CSSProperties} />
-    ))}
-  </div>
-);
-
-/** Faces in even rows: three across, or four when that comes out better. */
-export const columns = (n: number): CSSProperties => ({ '--across': n === 4 || n > 6 ? 4 : 3 }) as CSSProperties;
-
-/** Picking somebody: tap his face. */
-export function PickMug({ view, id, on, note, disabled, pick }: { view: View; id: PlayerId; on: boolean; note?: string | false; disabled?: boolean; pick: () => void }) {
-  return (
-    <button type="button" className={`pick-mug${on ? ' on' : ''}`} aria-pressed={on} disabled={disabled} onClick={pick}>
-      <Mug view={view} id={id} />
-      <small>{orcOf(view, id)}</small>
-      {note && <small className="note">{note}</small>}
-    </button>
   );
 }
 
@@ -135,66 +89,6 @@ export function QrCode({ text }: { text: string }) {
     <svg className="qr" viewBox={`0 0 ${size} ${size}`} role="img" aria-label="A code to scan with your camera" shapeRendering="crispEdges">
       <path d={path} />
     </svg>
-  );
-}
-
-// ---- between one part and the next
-
-interface Card {
-  title: string;
-  under: string;
-  mood: Mood;
-}
-const seconds = (view: View) => (view.deadline === null ? '' : `${Math.round((view.deadline - view.movedAt) / 1000)} seconds. `);
-
-function cardFor(view: View): Card | null {
-  switch (view.phase) {
-    case 'deal':
-      return { title: 'Who are you tonight?', under: 'Your phone’s private now. Hold it like it is.', mood: 'ink' };
-    case 'intros':
-      return view.intro === view.seats[0] ? { title: 'Say hello', under: 'One at a time. Everyone else, look up.', mood: 'paper' } : null;
-    case 'row':
-      return { title: 'Argue!', under: `${seconds(view)}${view.chair === view.me ? 'Then you decide.' : `Then ${mateOf(view, view.chair)} decides.`}`, mood: 'red' };
-    case 'plan':
-      return { title: 'Time’s up', under: view.chair === view.me ? 'They’re all looking at you.' : `Everybody look at ${mateOf(view, view.chair)}.`, mood: 'red' };
-    case 'deeds':
-      return { title: 'Off they go', under: 'In secret. Phones to your chests.', mood: 'ink' };
-    case 'bills':
-      return { title: 'Pass a law', under: 'Everyone writes one. The best one’s real.', mood: 'paper' };
-    case 'last-row':
-      return { title: 'Find the goose', under: `${seconds(view)}Then somebody’s going in the moat.`, mood: 'red' };
-    case 'accuse':
-      return { title: 'Vote', under: 'In secret. No looking.', mood: 'ink' };
-    default:
-      return null;
-  }
-}
-
-const CARD_MS = 1_700;
-
-/** A title card over the top of the next part, on every phone at once. A tap gets rid of it, and never lands on what's underneath. */
-export function Curtain({ view }: { view: View }) {
-  const place = `${view.game}.${view.round}.${view.phase}.${view.intro ?? ''}`;
-  const was = useRef(place);
-  const [card, setCard] = useState<Card | null>(null);
-  // While it's rendering, not after: the screen underneath mustn't show first.
-  const [shown, setShown] = useState(place);
-  if (shown !== place) {
-    setShown(place);
-    setCard(cardFor(view));
-  }
-  useEffect(() => {
-    if (was.current === place) return;
-    was.current = place;
-    const t = setTimeout(() => setCard(null), CARD_MS);
-    return () => clearTimeout(t);
-  }, [place]);
-  if (!card) return null;
-  return (
-    <div className={`curtain ${card.mood}`} role="status" onClick={() => setCard(null)}>
-      <strong>{card.title}</strong>
-      <span>{card.under}</span>
-    </div>
   );
 }
 

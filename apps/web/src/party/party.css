@@ -49,9 +49,6 @@
   /* Nothing may ever be wider than the phone, even mid-animation: the browser moves the page, and taps miss. */
   overflow-x: clip;
 }
-.party:has(.party-bar) {
-  --under: calc(3.9rem + env(safe-area-inset-bottom));
-}
 .party > * {
   margin-block: 0;
 }
@@ -236,27 +233,6 @@
 .mug.asleep .face {
   opacity: 0.4;
 }
-.mugs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-.mugs .mug {
-  width: 5.6rem;
-}
-.mugs.crew .mug {
-  width: min(6.8rem, 30%);
-}
-.mugs.tiny {
-  gap: 0.35rem;
-}
-.mugs.tiny .mug {
-  width: 3.1rem;
-}
-.mugs.tiny .mug b {
-  padding: 0.1rem;
-  font-size: 0.68rem;
-}
 .mug.pending {
   opacity: 0.45;
 }
@@ -296,10 +272,6 @@
   font-size: 0.85rem;
   font-weight: 400;
   line-height: 1.15;
-}
-.pick-mug .note {
-  color: var(--red-text);
-  font-weight: 700;
 }
 /* Red's you, so whoever's picked gets the ink. */
 .pick-mug.on .mug {
@@ -432,9 +404,6 @@
   font: 400 clamp(3rem, 17vw, 5rem) / 0.95 var(--poster);
   letter-spacing: 0.04em;
 }
-.party .by-hand {
-  margin-top: -0.4rem;
-}
 .lads {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -509,19 +478,9 @@
   outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
-.length small,
-.picks small {
+.length small {
   display: block;
   font-weight: 400;
-}
-.how summary {
-  min-height: 2.75rem;
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-.how li {
-  margin-bottom: 0.6rem;
 }
 .noises {
   display: grid;
@@ -530,105 +489,7 @@
   border-top: 1px solid var(--ink);
 }
 
-/* ---- The strip along the top while a game's on. */
-.tally {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  padding-bottom: 0.4rem;
-  border-bottom: 4px double var(--ink);
-  font-size: 0.9rem;
-  line-height: 1.2;
-}
-.tally ol {
-  display: flex;
-  gap: 0.3rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.tally li {
-  display: grid;
-  place-items: center;
-  width: 1.9rem;
-  height: 1.9rem;
-  border: 1.5px solid var(--rule);
-  color: var(--ink-soft);
-  font-weight: 600;
-}
-.tally li.now {
-  border-color: var(--ink);
-  color: var(--ink);
-}
-.tally li.sorted {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--paper);
-}
-.tally li.disaster {
-  border-color: #a81e14;
-  background: #a81e14;
-  color: #fff6e6;
-}
-:root[data-mood='red'] .tally li.disaster {
-  border-color: var(--ink);
-}
-.tally p {
-  text-align: right;
-  text-wrap: balance;
-}
-
 /* ---- Your orc, and what's nobody else's business. */
-.party .steps {
-  display: flex;
-  gap: 0.35rem;
-}
-.steps i {
-  flex: 1;
-  height: 6px;
-  border: 1.5px solid var(--ink);
-}
-.steps i.on {
-  background: var(--ink);
-}
-.big-orc {
-  position: relative;
-  border: 3px solid var(--ink);
-  background: var(--black);
-  color: var(--cream);
-}
-.big-orc .face {
-  /* As much of him as leaves room for the words and the button. */
-  height: clamp(9.5rem, 100dvh - 29.5rem, 24rem);
-}
-.party .big-orc .face .portrait {
-  width: auto;
-  max-width: none;
-  height: 122%;
-  margin: 0 auto;
-}
-.big-orc > div {
-  position: relative;
-  padding: 0.6rem 0.9rem 0.8rem;
-}
-.big-orc h1 {
-  margin: 0;
-  font: 400 clamp(2.4rem, 12.5vw, 4rem) / 1 var(--poster);
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-}
-.big-orc p {
-  margin-top: 0.25rem;
-  font-size: 1.15rem;
-  line-height: 1.25;
-}
-.play-him small {
-  display: block;
-  margin-top: 0.4rem;
-  font-size: 1rem;
-  font-style: italic;
-}
 .party .secret {
   display: block;
   width: 100%;
@@ -646,8 +507,6 @@
   min-height: min(20rem, 45dvh);
 }
 /* In the row there's a lot else to look at. */
-.party .plans + .secret,
-.party .decide + .secret,
 .party .headline.small + .secret {
   min-height: 5rem;
   padding-block: 0.7rem;
@@ -676,16 +535,6 @@
   font: 400 1.6rem/1.15 var(--poster);
   letter-spacing: 0.02em;
 }
-.secret .inside {
-  display: grid;
-  gap: 0.6rem;
-  font-size: 1.2rem;
-  line-height: 1.35;
-}
-.secret .inside .outline {
-  width: 7rem;
-  margin: 0 auto;
-}
 .secret .outline .cut {
   fill: var(--sheet);
 }
@@ -694,108 +543,13 @@
   text-align: center;
   text-transform: uppercase;
 }
-.secret .bribe {
-  padding-top: 0.6rem;
-  border-top: 1px solid #b9ae93;
-  font-style: italic;
-}
 .secret .again {
   color: #5a5142;
   font-size: 0.9rem;
   text-align: center;
 }
-.laws ol {
-  margin: 0;
-  padding-left: 1.4rem;
-}
-.laws li {
-  margin: 0.35rem 0;
-}
-.script {
-  margin: 0;
-  font-size: clamp(1.75rem, 8vw, 2.4rem);
-  font-weight: 600;
-  line-height: 1.18;
-}
-.script p {
-  text-indent: -0.42em;
-}
-.script p + p {
-  margin-top: 0.6rem;
-  text-indent: 0;
-}
-.decree {
-  position: relative;
-  padding: 1.4rem 1.1rem 1.3rem;
-  border: 5px double var(--black);
-  background: var(--sheet);
-  color: var(--black);
-  text-align: center;
-  rotate: -1.2deg;
-}
-.party > .decree {
-  margin: 0.75rem 0.4rem;
-}
-/* The nail. */
-.decree::before {
-  content: '';
-  position: absolute;
-  inset: 0.45rem 0 auto;
-  width: 0.7rem;
-  height: 0.7rem;
-  margin: 0 auto;
-  border-radius: 50%;
-  background: var(--black);
-}
-.decree small {
-  display: block;
-  margin-top: 0.3rem;
-  font: 400 1.4rem/1.2 var(--blackletter);
-}
-.decree p {
-  margin-top: 0.4rem;
-  font-size: clamp(1.5rem, 7vw, 2.1rem);
-  font-weight: 800;
-  line-height: 1.1;
-  text-wrap: balance;
-}
 
 /* ---- The row, and picking things. */
-.front-page {
-  padding: 0.9rem 1rem 1.3rem;
-  border: 2px solid var(--black);
-  background: var(--sheet);
-  box-shadow: 7px 7px 0 var(--black);
-  color: var(--black);
-  rotate: -1.5deg;
-}
-.party > .front-page {
-  margin: 0.75rem 0.5rem 1rem 0.25rem;
-}
-.front-page .name {
-  font: 400 clamp(2.1rem, 11vw, 3.4rem) / 1 var(--blackletter);
-  text-align: center;
-  white-space: nowrap;
-}
-.front-page .date {
-  margin: 0.35rem 0 0.9rem;
-  border-block: 1px solid var(--black);
-  font-size: 0.9rem;
-  text-align: center;
-}
-.front-page .headline {
-  font-size: clamp(2.3rem, 11.5vw, 3.6rem);
-  text-align: center;
-}
-.aloud {
-  font-size: clamp(1.35rem, 6vw, 1.7rem);
-  line-height: 1.36;
-}
-.clock p {
-  font: 400 clamp(3.2rem, min(22vw, 11dvh), 7rem) / 0.95 var(--poster);
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
 /* It burns down. */
 .fuse {
   display: block;
@@ -812,241 +566,11 @@
   transform-origin: left;
   transition: scale 0.25s linear;
 }
-.clock.last p {
-  color: var(--red-text);
-}
 .clock.last .fuse::before {
   background: var(--red-text);
 }
-.plans {
-  display: grid;
-  gap: 0.6rem;
-}
-.plans > * {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.8rem;
-  align-items: center;
-  min-height: 3.75rem;
-  padding: 0 0.8rem 0 0;
-  border: 2px solid var(--ink);
-  font-size: 1.15rem;
-  font-weight: 600;
-  line-height: 1.2;
-  text-align: left;
-}
-.plans b {
-  display: grid;
-  place-items: center;
-  align-self: stretch;
-  width: 3rem;
-  background: var(--ink);
-  color: var(--paper);
-  font: 400 1.7rem/1 var(--poster);
-}
-.decide {
-  display: grid;
-  gap: 0.75rem;
-}
-/* Once he's got a plan he needs the room for the faces. */
-.party:has(.decide .line-up) > .headline {
-  display: none;
-}
-.chosen {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 1rem;
-  align-items: center;
-  padding: 0 0.8rem;
-  background: var(--paper-shade);
-  font-weight: 600;
-}
-.picks {
-  display: grid;
-  gap: 0.6rem;
-}
-.picks button {
-  min-height: 3.5rem;
-  padding: 0.6rem 0.9rem;
-  border-width: 2px;
-  font-size: 1.15rem;
-  line-height: 1.25;
-  text-align: left;
-}
-.picks button.on {
-  background: var(--ink);
-  color: var(--paper);
-}
-.picks button:disabled {
-  border-width: 2px;
-}
-.choices {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
-}
-.choices button {
-  min-height: 8rem;
-  border-width: 3px;
-  font: 400 1.75rem/1.1 var(--poster);
-}
-.choices button.on {
-  background: var(--ink);
-  color: var(--paper);
-}
-.choices.flip button:first-child {
-  order: 2;
-}
-/* The law, filling itself in. */
-.party .bill {
-  padding: 0.9rem 1rem;
-  border: 5px double var(--ink);
-  background: var(--sheet);
-  font-size: clamp(1.4rem, 6.4vw, 1.9rem);
-  font-weight: 800;
-  line-height: 1.35;
-}
-.party .bill .blank {
-  display: inline;
-  min-height: 0;
-  padding: 0 0.15em;
-  border: 0;
-  border-bottom: 3px solid var(--ink);
-  font-weight: 800;
-  line-height: inherit;
-  text-align: left;
-}
-.party .bill .blank.empty {
-  color: var(--ink-soft);
-  font-weight: 400;
-  font-style: italic;
-}
-.party .bill .blank.now {
-  border-color: var(--red);
-  background: #f3d9c4;
-}
 
 /* ---- What happened. */
-.verdict {
-  display: grid;
-  justify-items: center;
-  gap: 1rem;
-}
-.verdict:not(.told) {
-  gap: 2rem;
-  padding-top: 1.5rem;
-}
-.verdict .crew {
-  justify-content: center;
-}
-.cards {
-  display: flex;
-  justify-content: center;
-  gap: 0.7rem;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.cards li {
-  position: relative;
-  width: min(6.8rem, 30%);
-  aspect-ratio: 5 / 7;
-}
-.cards li > span {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  align-content: center;
-  border: 3px solid var(--ink);
-  font: 400 4rem/1 var(--poster);
-  backface-visibility: hidden;
-}
-.cards .cover {
-  background: repeating-linear-gradient(135deg, #1d1a16 0 9px, #332d25 9px 18px);
-  color: var(--cream);
-  animation: away 0.18s var(--turn) ease-in both;
-}
-.cards .mark {
-  background: var(--sheet);
-  color: var(--black);
-  animation: toward 0.24s calc(var(--turn) + 0.18s) ease-out both;
-}
-.cards .wrecked .mark {
-  background: #a81e14;
-  color: #fff6e6;
-}
-.cards small {
-  font: 600 0.85rem/1.2 var(--text);
-}
-.told .cards li {
-  width: min(4.6rem, 22%);
-}
-.told .cards li > span {
-  font-size: 2.6rem;
-}
-.told .cards small {
-  display: none;
-}
-@keyframes away {
-  to {
-    rotate: y 90deg;
-    visibility: hidden;
-  }
-}
-@keyframes toward {
-  from {
-    rotate: y -90deg;
-  }
-}
-.party .stamp {
-  width: fit-content;
-  margin: 0 auto;
-  padding: 0.1em 0.35em;
-  border: 0.08em solid;
-  background: var(--paper);
-  font: 400 clamp(3.2rem, 17vw, 5.5rem) / 1.05 var(--poster);
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-  rotate: -4deg;
-}
-.party .verdict .stamp {
-  position: relative;
-  margin-top: -2.2rem;
-}
-.party .stamp.bad {
-  color: var(--red-text);
-}
-.weird,
-.evidence {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.weird li {
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--rule);
-}
-.evidence li {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0.2rem 0.75rem;
-  align-items: center;
-  padding: 0.7rem 0;
-  border-bottom: 1px solid var(--rule);
-}
-.evidence b {
-  line-height: 1.2;
-}
-.evidence .mugs {
-  grid-area: 1 / 2 / span 2;
-  flex-wrap: nowrap;
-}
-.evidence .bad > span {
-  color: var(--red-text);
-  font-weight: 700;
-}
 .scraps {
   position: fixed;
   z-index: 20;
@@ -1064,14 +588,6 @@
 }
 
 /* ---- The moat, and the last edition. */
-.moat {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 1rem;
-  padding-top: 1rem;
-  text-align: center;
-}
 .scene {
   position: relative;
   height: clamp(14rem, 44dvh, 22rem);
@@ -1103,262 +619,16 @@
   bottom: 20%;
   rotate: 7deg;
 }
-.scene.floats .body {
-  bottom: 21%;
-  left: calc(50% - 5.5rem);
-  width: 11rem;
-  color: #fff6e6;
-  rotate: none;
-}
-.scene.sinks .body {
-  translate: 0 130%;
-}
 .scene .outline .cut {
   fill: #1d1a16;
-}
-.last-edition {
-  display: grid;
-  gap: 1rem;
-  min-width: 0;
-}
-.last-edition .masthead h1 {
-  margin: 0;
-  padding-bottom: 0.3rem;
-  border-bottom: 4px double var(--ink);
-  font: 400 clamp(2.5rem, 12.4vw, 4.4rem) / 0.95 var(--blackletter);
-  letter-spacing: 0;
-  white-space: nowrap;
-}
-.winner {
-  display: grid;
-  gap: 0.8rem;
-  padding: 1.1rem 1rem;
-  background: var(--black);
-  color: var(--cream);
-  text-align: center;
-}
-.party .winner h2 {
-  font: 400 clamp(2.7rem, 14.5vw, 5rem) / 1 var(--poster);
-  text-transform: uppercase;
-}
-.winner .geese {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 1rem;
-}
-.winner .geese > .outline {
-  width: 7.5rem;
-}
-.winner .outline .cut {
-  fill: var(--black);
-}
-.winner .mug {
-  border-color: var(--cream);
-}
-.piece {
-  display: grid;
-  gap: 0.6rem;
-  padding: 0.25rem 0 1rem;
-  border-bottom: 1px solid var(--ink);
-}
-.party .piece h2 {
-  font-size: 1.6rem;
-}
-.party .piece.first h2 {
-  font-size: clamp(2.1rem, 10vw, 3rem);
-  line-height: 1.02;
-}
-.piece p {
-  font-size: 1.15rem;
-}
-.party .piece .reader {
-  font-size: 1rem;
-  font-style: italic;
-}
-.piece.mine {
-  padding: 1rem;
-  border: 0;
-  background: #a81e14;
-  color: #fff6e6;
-}
-.party .piece.mine .reader {
-  font-style: normal;
-  font-weight: 700;
-}
-.turnips {
-  display: grid;
-  gap: 0.6rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.turnips li {
-  display: grid;
-  grid-template-columns: 4.2rem 1fr auto;
-  gap: 0.8rem;
-  align-items: center;
-}
-.turnips .mug b {
-  font-size: 0.8rem;
-}
-.turnips p {
-  line-height: 1.25;
-}
-.turnips small {
-  display: block;
-  font-size: 0.95rem;
-}
-.turnips strong {
-  font: 400 2.6rem/1 var(--poster);
-  text-align: right;
-}
-.turnips strong small {
-  font: 400 0.85rem/1.2 var(--text);
-}
-.turnips .best {
-  padding: 0.7rem;
-  background: var(--ink);
-  color: var(--paper);
-}
-.turnips .best p > b {
-  font: 400 1.4rem/1.1 var(--poster);
-  text-transform: uppercase;
 }
 
 /* ---- The bar at the thumb, its sheets, and the shout. */
 .waiting {
   color: var(--ink-soft);
 }
-.waiting .mugs {
-  margin-top: 0.5rem;
-}
 .waiting button.link {
   color: var(--ink-soft);
-}
-.party-bar {
-  position: fixed;
-  z-index: 30;
-  inset: auto 0 0;
-  display: grid;
-  grid-auto-columns: 1fr;
-  grid-auto-flow: column;
-  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  background: var(--paper);
-  border-top: 4px double var(--ink);
-}
-.party-bar button {
-  min-height: 3.75rem;
-  padding-inline: 0.25rem;
-  border: 0;
-  font-size: 1.1rem;
-}
-.party .party-bar .heckle {
-  position: relative;
-  border-inline: 1.5px solid var(--ink);
-  font: 400 1.3rem/1 var(--poster);
-}
-.party-bar .heckle:disabled {
-  border-style: solid;
-  border-block: 0;
-}
-/* He's getting his breath back. */
-.party-bar .heckle.busy::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  height: 5px;
-  background: var(--ink);
-  transform-origin: left;
-  animation: breath var(--busy) linear both;
-}
-@keyframes breath {
-  from {
-    scale: 0 1;
-  }
-}
-.party .party-bar .snitch,
-.party .party-bar .snitch:hover {
-  background: var(--ink);
-  color: var(--paper);
-  font: 400 1.3rem/1 var(--poster);
-}
-.party .sheet {
-  width: 100%;
-  max-width: 34rem;
-  max-height: 88dvh;
-  margin: auto auto 0;
-  padding: 1rem max(1rem, env(safe-area-inset-right)) calc(1rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
-  border: 0;
-  border-top: 4px double var(--ink);
-  background: var(--paper);
-  color: var(--ink);
-  overscroll-behavior: contain;
-}
-.party .sheet[open]:not(.film) {
-  display: grid;
-  gap: 0.9rem;
-}
-.sheet::backdrop {
-  overflow: hidden;
-  overscroll-behavior: contain;
-  background: rgb(29 26 22 / 0.6);
-}
-.sheet h1 {
-  margin: 0;
-  font-size: 1.6rem;
-}
-.sheet .manner {
-  font-style: italic;
-}
-.sheet .close {
-  width: 100%;
-}
-.caught {
-  position: fixed;
-  inset: 0 0 auto;
-  width: 100%;
-  max-width: none;
-  margin: 0;
-  padding: calc(1rem + env(safe-area-inset-top)) 1.25rem 1.25rem;
-  border: 0;
-  border-bottom: 4px double #efe7d3;
-  background: #1d1a16;
-  color: #efe7d3;
-  z-index: 50;
-}
-.caught:not([hidden]) {
-  display: grid;
-  gap: 0.4rem;
-}
-.caught.me {
-  background: #a81e14;
-  color: #fff6e6;
-}
-/* It's you, so it's all you're looking at. */
-.caught.me:not([hidden]) {
-  inset: 0;
-  height: 100%;
-  align-content: center;
-  text-align: center;
-}
-.caught strong {
-  font: 400 clamp(1.9rem, 9vw, 2.8rem) / 1.05 var(--poster);
-  text-transform: uppercase;
-}
-.caught.me strong {
-  font-size: clamp(3rem, 16vw, 5rem);
-}
-.caught span {
-  font-size: 1.3rem;
-  font-weight: 600;
-  line-height: 1.25;
-}
-.caught.me span {
-  font-size: 1.7rem;
-}
-.caught small {
-  font-size: 1rem;
 }
 .party .signal,
 .refused p {
@@ -1380,72 +650,9 @@
   margin: 0 auto !important;
 }
 
-/* ---- The title card between one part and the next. */
-.curtain {
-  position: fixed;
-  z-index: 45;
-  inset: 0;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 1rem;
-  padding: 1.5rem;
-  background: var(--cream);
-  color: var(--black);
-  text-align: center;
-}
-.curtain.red {
-  background: #a81e14;
-  color: #fff6e6;
-}
-.curtain.ink {
-  background: var(--black);
-  color: var(--cream);
-}
-.curtain strong {
-  font: 400 clamp(4rem, 22vw, 8rem) / 0.98 var(--poster);
-  text-transform: uppercase;
-  text-wrap: balance;
-}
-.curtain span {
-  font-size: 1.35rem;
-  font-weight: 600;
-  line-height: 1.25;
-  text-wrap: balance;
-}
-
 /* ---- How it all arrives. With less motion, it's just there. */
 @media (prefers-reduced-motion: no-preference) {
-  .curtain {
-    animation: curtain 1.7s both;
-  }
-  .curtain strong {
-    animation: slam 0.2s 0.14s ease-in both;
-  }
-  .curtain span {
-    animation: rise 0.25s 0.4s ease-out both;
-  }
-  .party .stamp,
-  .decree {
-    animation: slam 0.2s ease-in backwards;
-  }
-  .moat .stamp {
-    animation-delay: 0.5s;
-  }
-  .shake {
-    animation: shake 0.45s 0.18s linear;
-  }
-  .front-page {
-    animation: press 0.95s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
-  }
-  .big-orc,
-  .script,
-  .aloud,
-  .winner {
-    animation: rise 0.35s ease-out backwards;
-  }
   .lads li,
-  .mugs.crew .mug,
   .line-up > * {
     animation: pop 0.3s calc(var(--i, 0) * 0.12s) cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
   }
@@ -1454,21 +661,6 @@
   }
   .lineup .wrong-un {
     animation: honk 4s 1.4s ease-out both;
-  }
-  .secret .inside,
-  .picks > *,
-  .plans > * {
-    animation: rise 0.22s ease-out backwards;
-  }
-  .picks > :nth-child(2),
-  .plans > :nth-child(2) {
-    animation-delay: 0.06s;
-  }
-  .picks > :nth-child(3) {
-    animation-delay: 0.12s;
-  }
-  .clock.last p {
-    animation: throb 1s ease-in-out infinite;
   }
   .scraps i {
     animation: fall 2.6s var(--d) linear both;
@@ -1502,32 +694,6 @@
     transform-origin: bottom;
     animation: splash 0.8s 0.4s ease-out both;
   }
-  .scene.sinks .body {
-    animation: sink 2.4s ease-in both;
-  }
-  .scene.floats .body {
-    animation:
-      pop 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) backwards,
-      bob 1.5s 0.4s ease-in-out 16 alternate;
-  }
-  .caught {
-    animation: drop 0.22s ease-out;
-  }
-  .party .sheet[open] {
-    animation: rise 0.2s ease-out;
-  }
-}
-@keyframes curtain {
-  from {
-    translate: 0 100%;
-  }
-  9%,
-  88% {
-    translate: none;
-  }
-  to {
-    translate: 0 -100%;
-  }
 }
 @keyframes slam {
   from {
@@ -1545,28 +711,6 @@
   from {
     opacity: 0;
     scale: 0.4;
-  }
-}
-@keyframes shake {
-  20%,
-  60% {
-    translate: -9px 4px;
-  }
-  40%,
-  80% {
-    translate: 9px -4px;
-  }
-}
-@keyframes press {
-  from {
-    opacity: 0;
-    rotate: -700deg;
-    scale: 0.05;
-  }
-}
-@keyframes throb {
-  50% {
-    scale: 1.07;
   }
 }
 @keyframes fall {
@@ -1620,25 +764,5 @@
     opacity: 0;
     scale: 1.4;
     translate: 0 1rem;
-  }
-}
-@keyframes sink {
-  from {
-    translate: none;
-  }
-  to {
-    translate: 0 130%;
-    rotate: 24deg;
-  }
-}
-@keyframes bob {
-  to {
-    translate: 0 9px;
-    rotate: 4deg;
-  }
-}
-@keyframes drop {
-  from {
-    translate: 0 -100%;
   }
 }

@@ -53,7 +53,10 @@ ORC_DB_URL=<url> npm run db:migrate   # apply the migrations not yet applied to 
 ## Party games
 
 Moat Means Moat is at `/party`, Where's Barry? is at `/barry`, Who's Got the Goose? is at `/goose` and A Pint Too Farage
-is at `/pint`. The last one's for two or three, and the others want more. The front door at `/games` offers the ones that are open, and takes a code for a room in any of those. Moat Means Moat and Where's Barry? are shut while they're put right: `apps/web/src/games/shut.ts` is the list, and in dev they still play at their own addresses. They're for phones round one table, with a room
+is at `/pint`. Moat Means Moat wants three to eight, Where's Barry? two to eight, and A Pint Too Farage two or three. The
+front door at `/games` offers the ones that are open, and takes a code for a room in any of those. They're all open: to shut
+one while it's put right, put it on the list in `apps/web/src/games/shut.ts`, and in dev it still plays at its own address.
+They're for a phone each, round one table or miles apart, with a room
 code and no sign-in, and they never touch Postgres.
 
 ```sh
@@ -67,8 +70,10 @@ npm run pint:voices      # record what Barry and Skagrot say in it (voices/pint.
 Barry are drawn in `apps/web/src/pint/art.tsx`, from nobody's photo. They've got no voices, and the paper says it's a parody.
 A mini-game is a file in `packages/pint/src` that does what `mini.ts` says, and a screen in `apps/web/src/pint/games`. What you do in it has to fit on one line, and what to watch out for on another (`GAMES` in `words.ts`).
 
-What a pub remembers from one night to the next is kept on the phones, never on the server. So is the picture behind
-the bar: the host hangs it from their own phone, it's sent to that room's phones and nobody else's, and it's deleted
+In Moat Means Moat you don't want to be the odd one out, and in Where's Barry? you lie to Susan before the beep. That's all of the rules, so
+the crises are in `packages/party/src/crises.ts`, what Susan asks is in `packages/barry/src/words.ts`, and adding to either is one more line.
+
+The picture behind the bar in Where's Barry? is kept on the host's phone: they hang it, it's sent to that room's phones and nobody else's, and it's deleted
 with the room. `npm run barry` hangs `barry.webp` (or `.jpg` or `.png`) from the top of this folder if there is one.
 
 There are two more things of his, both made from his photo. `npm run barry` takes them from the top of this folder, and
@@ -76,8 +81,8 @@ There are two more things of his, both made from his photo. `npm run barry` take
 
 - `barry-cartoon.webp` is a drawing of him, for the front door, and for behind the bar until somebody hangs a picture.
   Without it, it's the back of his head.
-- `barry-film.mp4` and `barry-film.jpg` are the one-minute film in his lobby (`video/README.md` says how it's made).
-  Without them, the lobby only has the written rules.
+- `barry-film.mp4` and `barry-film.jpg` are the one-minute film (`video/README.md` says how it's made). It teaches
+  the old rules, from before #104, so nothing plays it now.
 
 It's a photo of a real man, and this repo's public. The photo, the drawing and the film are all git-ignored, so keep it
 that way.
