@@ -3,9 +3,8 @@
 // up itself, and every phone gets its own view after every move. It's a copy rather than a shared class so
 // that game one's rooms stay exactly as they are.
 //
-// Two things are new. A pub remembers how long Barry's been out from one night to the next, and that memory is
-// the phones': whoever opens the room hands it over. And the host can hang a picture behind the bar, which
-// goes from his phone to the others through the room and is deleted with it.
+// One thing's new. The host can hang a picture behind the bar, which goes from his phone to the others through the room and
+// is deleted with it.
 import { DurableObject } from 'cloudflare:workers';
 import { act, isPicture, MAX_PICTURE, newRoom, playerByKey, Refused, host, setAway, tick, view, type FromPhone, type State, type ToPhone } from '@orc/barry';
 import { CODE_LETTERS, isCode, KICKED_CODE, NO_ROOM_CODE } from '@orc/party';
@@ -15,7 +14,6 @@ import type { Env } from './env.ts';
 /** A room nobody's touched for this long is deleted. */
 export const ROOM_TTL_MS = 12 * 3600_000;
 const MAX_MESSAGE = 2_000;
-const MAX_MEMORY = 30_000;
 const MAX_SOCKETS = 30;
 
 const randomCode = () => [...crypto.getRandomValues(new Uint32Array(4))].map((n) => CODE_LETTERS[n % CODE_LETTERS.length]!).join('');
@@ -31,10 +29,9 @@ export async function barryRoute(req: Request, env: Env): Promise<Response | nul
     if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405);
     const from = req.headers.get('cf-connecting-ip') ?? 'local';
     if (env.PARTY_LIMIT && !(await env.PARTY_LIMIT.limit({ key: from })).success) return json({ error: 'slow down' }, 429);
-    const remembered = readJson((await req.text()).slice(0, MAX_MEMORY));
     for (let i = 0; i < 8; i++) {
       const code = randomCode();
-      if (await env.BARRY.get(env.BARRY.idFromName(code)).open(code, remembered)) return json({ code }, 201);
+      if (await env.BARRY.get(env.BARRY.idFromName(code)).open(code)) return json({ code }, 201);
     }
     return json({ error: 'no rooms left' }, 503);
   }
@@ -59,14 +56,18 @@ export class Barry extends DurableObject<Env> {
   }
 
   private async load(): Promise<State | null> {
-    this.room ??= (await this.ctx.storage.get<State>('room')) ?? null;
+    if (this.room === undefined) {
+      const s = await this.ctx.storage.get<State>('room');
+      // One from before the rules were changed (#104) might as well not be there.
+      this.room = s?.v === 2 ? s : null;
+    }
     return this.room;
   }
 
-  /** Makes the room, with whatever the pub remembers. False if the code's taken. */
-  async open(code: string, remembered?: unknown): Promise<boolean> {
+  /** Makes the room. False if the code's taken. */
+  async open(code: string): Promise<boolean> {
     if (await this.load()) return false;
-    await this.save(newRoom(code, crypto.getRandomValues(new Uint32Array(1))[0]!, Date.now(), remembered));
+    await this.save(newRoom(code, crypto.getRandomValues(new Uint32Array(1))[0]!, Date.now()));
     return true;
   }
 
@@ -156,7 +157,7 @@ export class Barry extends DurableObject<Env> {
     ws.serializeAttachment({ player: me.id } satisfies Attachment);
     const picture = await this.ctx.storage.get<string>('picture');
     if (picture) this.tell(ws, { type: 'picture', picture });
-    if (me.away) next = setAway(next, me.id, false);
+    if (me.away) next = setAway(next, me.id, false, Date.now());
     if (next === s) this.show(ws, s);
     else await this.save(next);
   }
@@ -186,7 +187,7 @@ export class Barry extends DurableObject<Env> {
     const s = await this.load();
     if (!id || !s || !s.players.some((p) => p.id === id && !p.away)) return;
     if (this.ctx.getWebSockets().some((o) => o !== ws && this.playerOn(o) === id)) return;
-    await this.save(setAway(s, id, true));
+    await this.save(setAway(s, id, true, Date.now()));
   }
 
   override async alarm(): Promise<void> {

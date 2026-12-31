@@ -62,21 +62,27 @@ test('a phone the room doesn’t know is asked for a name; after that its key is
   assert.equal(kept(state).players[0]!.away, false);
 });
 
-test('every move reaches every phone, each with its own card, and nobody’s key goes anywhere', async () => {
+test('every move reaches every phone, but not what anybody else has picked, and nobody’s key goes anywhere', async () => {
   const { room, state } = await open();
   const all = await phones(room, 4);
   await say(room, all[0]!, { type: 'do', action: { t: 'start' } });
   const views = all.map((ws) => last(ws).view);
-  assert.deepEqual(views.map((v) => v.phase), ['deal', 'deal', 'deal', 'deal']);
+  assert.deepEqual(views.map((v) => v.phase), ['crisis', 'crisis', 'crisis', 'crisis']);
   assert.deepEqual(views.map((v) => v.me), ['p1', 'p2', 'p3', 'p4']);
-  assert.equal(views.filter((v) => v.you!.goose).length, 1);
-  for (const ws of all) assert.ok(!ws.sent.join().includes('phone-key-number'));
-  assert.equal(kept(state).phase, 'deal', 'kept, so the room survives hibernating');
+  assert.equal(kept(state).phase, 'crisis', 'kept, so the room survives hibernating');
 
   // Woken from storage, with its sockets: the game carries on.
   const woken = new Party(state as never, {} as never);
-  for (const ws of all) await say(woken, ws, { type: 'do', action: { t: 'ready' } });
-  assert.equal(last(all[0]!).view.phase, 'intros');
+  await say(woken, all[1]!, { type: 'do', action: { t: 'pick', at: views[1]!.at, plan: 1 } });
+  assert.deepEqual([last(all[1]!).view.picked, last(all[0]!).view.picked, last(all[0]!).view.done], [1, null, ['p2']]);
+  assert.equal(last(all[0]!).view.result, null);
+  for (const ws of all) assert.ok(!ws.sent.join().includes('phone-key-number'));
+});
+
+test('a room from before the rules changed is as good as gone', async () => {
+  const { state } = await open();
+  state.data.set('room', { ...kept(state), v: 1 });
+  assert.equal((await socket(new Party(state as never, {} as never))).closed!.code, NO_ROOM_CODE);
 });
 
 test('a move the rules refuse gets its line back, and changes nothing for the others', async () => {
@@ -106,20 +112,22 @@ test('the host takes a phone out of the lobby', async () => {
   assert.equal(last(host).view.players.length, 2);
 });
 
-test('the row’s clock is the room’s alarm, and an old room clears itself away', async () => {
+test('the crisis’s clock is the room’s alarm, and an old room clears itself away', async () => {
   const { room, state } = await open();
   const all = await phones(room, 3);
   await say(room, all[0]!, { type: 'do', action: { t: 'start' } });
-  for (const phase of ['deal', 'intros', 'intros', 'intros', 'crisis']) await say(room, all[0]!, { type: 'do', action: { t: 'force', phase } });
-  const { deadline } = last(all[0]!).view;
-  assert.equal(last(all[0]!).view.phase, 'row');
-  assert.equal(state.alarm(), deadline);
+  assert.equal(state.alarm(), last(all[0]!).view.deadline);
 
   await room.alarm();
-  assert.equal(kept(state).phase, 'row', 'woken early, it waits');
+  assert.equal(kept(state).phase, 'crisis', 'woken early, it waits');
   kept(state).deadline = Date.now();
   await room.alarm();
-  assert.equal(last(all[1]!).view.phase, 'plan');
+  assert.equal(last(all[1]!).view.phase, 'moat');
+  // Nobody ever comes back to it, so it plays itself out.
+  while (kept(state).phase !== 'end') {
+    kept(state).deadline = Date.now();
+    await room.alarm();
+  }
 
   assert.ok(state.alarm()! > Date.now() + ROOM_TTL_MS - 60_000);
   await room.alarm();

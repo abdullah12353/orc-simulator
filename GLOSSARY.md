@@ -203,15 +203,19 @@ Everyone playing Moat Means Moat in a Room.
 _Avoid_: Party, team
 
 **Crisis**:
-One round of Moat Means Moat: read out, argued over, and then sorted or a **Disaster**.
+One round of Moat Means Moat: something stupid, two **Plans**, and everybody secretly picks one.
 _Avoid_: Clash, event
 
-**Chair**:
-Whoever picks the plan and the delegation for this Crisis. It goes round the table.
-_Avoid_: Leader, host (the host starts games and moves them on)
+**Plan**:
+One of the two terrible things to do about a Crisis. Whichever most of the Cabinet picks is what happens, and it never helps.
+_Avoid_: Option, vote
+
+**The moat**:
+Where you go for not picking what the others picked. If it's a tie, that's everybody. Staying dry is worth a turnip.
+_Avoid_: Losing, elimination (you're back for the next Crisis)
 
 **Speaker**:
-The one phone in a Room that does the announcer, the crashes and the background, so it can sit next to a real one. The host's, until somebody takes over. Each orc talks out of his own player's phone, or out of the Speaker if that phone's away or been told to keep quiet. In Where's Barry? it does Barry too. A Pint Too Farage only has one when everybody's in the same room, and it's the host's: on a call or miles apart, every phone does the voices.
+The one phone in a Room that does the announcer, the crashes and the background, so it can sit next to a real one. The host's, until somebody takes over. That's how Who's Got the Goose? does it, and each orc talks out of his own player's phone, or out of the Speaker if that phone's away or been told to keep quiet. The other three only have one when everybody's in the same room, and it's always the host's: on a call or miles apart, every phone does the voices.
 _Avoid_: Host, sound phone
 
 **Heckle**:
@@ -219,7 +223,7 @@ Your own orc's line or noise, out of your own phone, because you tapped for it. 
 _Avoid_: Emote, soundboard
 
 **Goose**:
-A player who wants Disasters, and knows it. Everyone else is an orc, though any orc can be bribed to wreck a plan. In Who's Got the Goose? it's a card instead, and whoever's holding it at the **Bell** wants nobody to know.
+A card in Who's Got the Goose?. Whoever's holding it at the **Bell** wants nobody to know.
 _Avoid_: Impostor, traitor, spy
 
 **Bell**:
@@ -242,41 +246,17 @@ _Avoid_: Captain (he isn't an orc), the target
 Barry's wife, on the other end of the phone. She's never shown and you can't make out a word she says: her lines go up on the phones. In A Pint Too Farage she's a shape with the light behind her, and that's as much of her as anybody gets. She's quick, she writes everything down, and the joke's never on her.
 _Avoid_: The enemy, the monster
 
-**Cover**:
-Where Barry's supposed to be tonight, such as "At the dentist". Whoever takes the first Call picks it from three, and every Lie after that has to fit.
-_Avoid_: Alibi, location
-
 **Call**:
-One round of Where's Barry?: a phone rings, whoever's it is (the caller, though it was Susan who rang) answers her, and the others vote on whether she'd buy it.
+One round of Where's Barry?: a phone rings, Susan asks whoever's it is (the caller, though it was Susan who rang) something daft, and the others say whether they'd believe him. She gives up after eight.
 _Avoid_: Round, turn
 
 **Lie**:
-Anything Susan's been told. It's true for the rest of the night, and she'll ask somebody else about it. The game only keeps the question. Remembering the answer is the table's job.
+What the caller tells her, out loud, before the beep. The game never hears it. If more of them say "Rubbish" than "Believe it", it's a **Step**.
 _Avoid_: Answer, fact
 
-**Advice**:
-Barry's rule for a Call, on a beer mat, such as "Only answer with a question". It's always terrible.
-_Avoid_: Tip (as the term), challenge
-
-**Strike**:
-Getting caught breaking Barry's Advice or changing the story. One person says so and another backs him up. Each one counts as a vote against the caller.
-_Avoid_: Foul, Step
-
 **Step**:
-How much nearer Susan's got: her coat, the car, the car park, the door. One for every Call she doesn't buy, and one for every Lie somebody gets wrong at closing time.
-_Avoid_: Life, Strike
-
-**Twist**:
-What's different about tonight, from a pub's second night on. A Pint Too Farage hasn't got any: it's the same rules every time.
-_Avoid_: Mode, Crisis
-
-**Grass**:
-Somebody who tells on his mates. In one Twist it's a player who's been paid to get Barry home, and only he knows.
-_Avoid_: Goose, spy
-
-**The wall** and **the old notebook**:
-What a pub remembers from one night to the next: who's won and who's gone home with Susan, and the Lies she can bring up again. They're kept on the phones, never on the server.
-_Avoid_: Leaderboard, save file
+How much nearer Susan's got: her coat, the car, the door. One for every Lie she doesn't believe, and at the door she takes the last caller home.
+_Avoid_: Life, strike
 
 **Mini-game**:
 One of the four things you do in A Pint Too Farage: hit politicians, drink, find Barry or shout. There's one thing to do in it and one thing to watch out for, and it's over in under half a minute. A Night is all four, and then the same again but drunk, which is faster.
@@ -284,7 +264,7 @@ _Avoid_: Level, stage
 
 **Happening**:
 Something that goes wrong with the pub in the drunk half of a Night: it's upside down, the lights have gone, Skagrot's Prime Minister. It never changes what you've got to do. It's decided when the Mini-game starts, so every phone gets the same one at the same moment.
-_Avoid_: Event, Crisis, Twist
+_Avoid_: Event, Crisis
 
 **Pint**:
 What you win a Mini-game for. The last one pays double. Whoever's got the most at closing time has won the Night.

@@ -3,11 +3,10 @@ import { isCode, MAX_NAME } from '@orc/party';
 import type { Action } from '@orc/barry';
 import { OtherGame } from '../games/OtherGame.tsx';
 import { listed } from '../party/pieces.tsx';
-import { buzz, wakeSound } from '../party/sound.ts';
+import { loadClip, wakeSound } from '../party/sound.ts';
 import { BarrySocket, lastName, openRoom, type Line } from './socket.ts';
-import { Curtain, Frame, mateOf } from './pieces.tsx';
-import { cardFor, Screen, Sign } from './screens.tsx';
-import { useScore } from './useScore.ts';
+import { Frame } from './pieces.tsx';
+import { HowTo, Screen, Sign } from './screens.tsx';
 import '../party/party.css';
 import './barry.css';
 
@@ -63,8 +62,8 @@ function Door({ enter }: { enter: (code: string) => void }) {
     <>
       <h1 className="nameplate-title">Where’s Barry?</h1>
       <Sign />
-      <h2 className="headline">He said he’d be home for his tea</h2>
-      <p className="standfirst">That was years ago. You’re orcs, he’s your best mate, and his wife’s ringing round the pub. Lie to her.</p>
+      <HowTo />
+      <p className="standfirst">Barry’s in the pub. His wife’s ringing round. When it’s your phone, you’ve got ten seconds to come up with something.</p>
       <button className="main" disabled={busy} onClick={() => void open()}>
         {busy ? 'Unlocking…' : 'Open the pub'}
       </button>
@@ -94,7 +93,7 @@ function Door({ enter }: { enter: (code: string) => void }) {
         </p>
       )}
       <Frame picture={null} caption="He voted Leave. He’s never left." />
-      <p className="quiet">3 to 8 of you in one room, a phone each, 10 minutes. Rude words, no sign-in.</p>
+      <p className="quiet">2 to 8 of you, a phone each, about five minutes. No sign-in.</p>
       <OtherGame>There’s another game. It’s got a goose in it.</OtherGame>
     </>
   );
@@ -119,14 +118,18 @@ function Room({ code, leave }: { code: string; leave: () => void }) {
   useAwake(line.at === 'in');
 
   const view = line.at === 'in' ? line.view : null;
-  const skew = line.at === 'in' ? line.skew : 0;
   // Every screen starts at its top.
-  const place = view ? `${view.phase}.${view.game}.${view.at}` : '';
+  const place = view ? `${view.phase}.${view.at}` : '';
   useEffect(() => {
     // In braces: newer browsers answer a promise, which React would take for a clean-up.
     void scrollTo(0, 0);
   }, [place]);
-  useScore(view, skew);
+  // Fetched before they're wanted. A beep can't be late.
+  const next = view?.ring?.clip;
+  useEffect(() => {
+    if (!place) return;
+    for (const clip of ['ring', 'pickup', 'buzzer', 'pip', 'zip', 'car', 'knock', ...(next ? [next] : [])]) void loadClip(`../barry/${clip}`);
+  }, [place, next]);
 
   if (line.at === 'connecting') return <p className="quiet waiting-room">Finding the pub…</p>;
   if (line.at === 'no-room' || line.at === 'kicked') {
@@ -142,7 +145,6 @@ function Room({ code, leave }: { code: string; leave: () => void }) {
   }
   if (line.at === 'stranger') return <WhoAreYou code={code} line={line} join={(name) => socket.current?.join(name)} />;
 
-  const act = (action: Action) => socket.current?.do(action);
   return (
     <>
       {!line.live && (
@@ -150,38 +152,11 @@ function Room({ code, leave }: { code: string; leave: () => void }) {
           Lost the pub. Getting it back…
         </p>
       )}
-      <Screen view={line.view} skew={skew} act={act} picture={picture} hang={(p) => socket.current?.hang(p)} />
-      <Curtain place={place} card={cardFor(line.view)} />
-      <Caught line={line} />
+      <Screen view={line.view} skew={line.skew} act={(action: Action) => socket.current?.do(action)} picture={picture} hang={(p) => socket.current?.hang(p)} />
       <div className="refused" role="alert">
         {refused && <p>{refused}</p>}
       </div>
     </>
-  );
-}
-
-/** Two of them said so: every phone says it, over the top of whatever's there. */
-function Caught({ line }: { line: Extract<Line, { at: 'in' }> }) {
-  const { claim, me } = line.view;
-  const [now, setNow] = useState<typeof claim>(null);
-  const time = claim?.backed ? claim.time : 0;
-  const seen = useRef(time);
-  useEffect(() => {
-    if (time <= seen.current) return;
-    seen.current = time;
-    setNow(claim);
-    if (claim!.on === me) buzz([200, 80, 300]);
-    const t = setTimeout(() => setNow(null), 2_600);
-    return () => clearTimeout(t);
-    // Only a new catch counts, not every new view.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [time]);
-  if (!now) return null;
-  return (
-    <div className={`caught${now.on === me ? ' mine' : ''}`} role="alert" onClick={() => setNow(null)}>
-      <strong>{now.on === me ? 'Caught!' : `${mateOf(line.view, now.on)}’s been caught`}</strong>
-      <small>{now.by === me ? 'You did that. You grass.' : `Grassed up by ${mateOf(line.view, now.by)}.`}</small>
-    </div>
   );
 }
 
@@ -192,7 +167,7 @@ function WhoAreYou({ code, line, join }: { code: string; line: Extract<Line, { a
       <h1 className="nameplate-title">Where’s Barry?</h1>
       <p className="standfirst">
         {line.names.length > 0 ? `${listed(line.names)} ${line.names.length > 1 ? 'are' : 'is'} already in.` : `The pub’s open. It’s ${code}, and you’re the first one in.`}
-        {line.playing && ' They’ve started, so you’ll watch this one and play the next.'}
+        {line.playing && ' They’ve started, but you can pile straight in.'}
       </p>
       <form
         className="who"

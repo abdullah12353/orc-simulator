@@ -1,0 +1,372 @@
+/* Moat Means Moat and Where's Barry? (#104): the bits they share, on top of party.css. */
+.one-thing {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.9rem 0.8rem 1rem;
+  background: #a81e14;
+  color: #fff6e6;
+  text-align: center;
+}
+.one-thing strong {
+  font: 400 clamp(1.9rem, 9.4vw, 2.8rem) / 1.02 var(--poster);
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.one-thing span {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+/* ---- Where everybody is. */
+.where-are-you {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.where-are-you legend {
+  margin-bottom: 0.4rem;
+  padding: 0;
+  font-weight: 600;
+}
+.party .where-are-you label {
+  display: grid;
+  place-items: center;
+  min-height: 3rem;
+  padding: 0.3rem;
+  border: 2px solid var(--ink);
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  cursor: pointer;
+}
+.party .where-are-you label.on {
+  background: var(--ink);
+  color: var(--paper);
+}
+.where-are-you label:has(:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.where-are-you input {
+  position: absolute;
+  opacity: 0;
+}
+.where-are-you p {
+  grid-column: 1 / -1;
+  min-height: 2.5em;
+  line-height: 1.25;
+}
+
+/* ---- Which one it is, and how long there's left. */
+.which-one {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.4rem;
+}
+.which-one > b {
+  font-size: 1rem;
+  white-space: nowrap;
+}
+.clock {
+  display: flex;
+  flex: 1;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: flex-end;
+}
+.clock i {
+  flex: 1;
+  height: 0.6rem;
+  border: 1.5px solid var(--ink);
+  background: linear-gradient(var(--ink), var(--ink)) 0 0 / calc(var(--left) * 100%) 100% no-repeat;
+}
+.clock b {
+  min-width: 2.2rem;
+  font: 400 2rem/1 var(--poster);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.clock.last b {
+  color: var(--red-text);
+  scale: 1.25;
+  transform-origin: 100% 50%;
+}
+
+/* ---- Two buttons, and they're the whole game. */
+.plans {
+  display: grid;
+  flex: 1;
+  grid-auto-rows: minmax(7rem, 1fr);
+  gap: 0.75rem;
+  max-height: 24rem;
+}
+.party button.plan {
+  display: grid;
+  place-items: center;
+  padding: 0.75rem 1rem;
+  border: 3px solid var(--ink);
+  background: var(--sheet);
+  color: var(--black);
+  font: 400 clamp(1.5rem, 7.2vw, 2.1rem) / 1.08 var(--poster);
+  text-align: center;
+  text-wrap: balance;
+}
+.party button.plan.on {
+  border-color: var(--black);
+  outline: 4px solid var(--ink);
+  outline-offset: -10px;
+  background: var(--black);
+  color: #fff6e6;
+}
+:root[data-mood='red'] .party button.plan.on {
+  outline-color: #fff6e6;
+}
+.party .plans.two .plan {
+  font-size: clamp(2rem, 10vw, 3rem);
+  text-transform: uppercase;
+}
+.mind {
+  display: grid;
+  gap: 0.1rem;
+  min-height: 3.4rem;
+  align-content: center;
+  line-height: 1.25;
+  text-align: center;
+}
+.mind strong {
+  font-size: 1.2rem;
+}
+:root[data-mood='red'] .mind strong {
+  font: 400 clamp(1.7rem, 8vw, 2.2rem) / 1.1 var(--poster);
+}
+
+/* ---- The moat. */
+.party .in-the-moat {
+  min-height: 2.05em;
+  align-content: end;
+  margin: 0;
+  font: 400 clamp(2.2rem, 11vw, 3.4rem) / 1.02 var(--poster);
+  text-align: center;
+  text-wrap: balance;
+}
+.moat-scene {
+  position: relative;
+  overflow: hidden;
+  height: 15rem;
+  border: 3px solid var(--ink);
+  background: linear-gradient(#d9cfae 0 42%, #4a4437 42%);
+}
+.moat-scene ol {
+  display: grid;
+  position: relative;
+  grid-template-columns: repeat(var(--n), minmax(0, 5.6rem));
+  gap: 0.35rem;
+  justify-content: center;
+  margin: 0;
+  padding: 0.6rem 0.5rem;
+  list-style: none;
+}
+.moat-scene li {
+  min-width: 0;
+  transition: translate 0.55s cubic-bezier(0.5, 0, 0.9, 0.5), rotate 0.55s ease-in;
+}
+.moat-scene li.next {
+  animation: wobble 0.22s ease-in-out infinite alternate;
+}
+.moat-scene li.wet {
+  translate: 0 7.4rem;
+  rotate: 14deg;
+}
+.moat-scene li.wet:nth-child(even) {
+  rotate: -11deg;
+}
+.moat-scene li.smug .mug {
+  border-color: var(--brass, #d3a94e);
+}
+.moat-scene .mug b {
+  font-size: 0.8rem;
+}
+/* Six or more stand in two rows of four, and the back row's got further to fall. */
+.moat-scene.full {
+  height: 16.5rem;
+  background: linear-gradient(#d9cfae 0 72%, #4a4437 72%);
+}
+.moat-scene.full ol {
+  grid-template-columns: repeat(4, minmax(0, 3.9rem));
+}
+.moat-scene.full li.wet {
+  translate: 0 4.5rem;
+}
+.moat-scene.full li.wet:nth-child(-n + 4) {
+  translate: 1.2rem 9.9rem;
+}
+.moat-scene.full .deep {
+  height: 3.9rem;
+}
+/* Everybody's in it up to the neck. */
+.moat-scene .deep {
+  position: absolute;
+  inset: auto 0 0;
+  height: 4.4rem;
+  border-top: 4px solid #a3ad63;
+  background: repeating-linear-gradient(175deg, transparent 0 0.8rem, rgb(29 26 22 / 0.18) 0.8rem 1rem), rgb(103 113 53 / 0.86);
+}
+@keyframes wobble {
+  from {
+    rotate: -4deg;
+  }
+  to {
+    rotate: 4deg;
+  }
+}
+.so {
+  display: grid;
+  gap: 0.4rem;
+}
+.party .so h2 {
+  font: 400 1.5rem/1.1 var(--poster);
+}
+.so p {
+  font-size: 1.15rem;
+  line-height: 1.3;
+}
+
+/* ---- Who won. */
+.party .small-herald {
+  font-size: clamp(1.7rem, 9vw, 2.6rem);
+  text-align: center;
+}
+.final-table {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--ink);
+  list-style: none;
+}
+.final-table li {
+  display: grid;
+  grid-template-columns: 4.6rem 1fr;
+  gap: 0.9rem;
+  align-items: center;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.final-table .mug b {
+  font-size: 0.75rem;
+}
+.final-table p {
+  display: grid;
+  line-height: 1.25;
+}
+.final-table p > b {
+  font: 400 1.6rem/1.1 var(--poster);
+}
+
+@media (max-height: 700px) {
+  .plans {
+    grid-auto-rows: minmax(5.6rem, 1fr);
+  }
+  .moat-scene:not(.full) {
+    height: 13.2rem;
+  }
+  .party .plans.two {
+    grid-auto-rows: minmax(4.6rem, 1fr);
+  }
+  .moat-scene:not(.full) li.wet {
+    translate: 0 6rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .moat-scene li {
+    transition: none;
+  }
+  .moat-scene li.next {
+    animation: none;
+  }
+}
+
+/* ---- The phone. */
+.ringing {
+  width: 11rem;
+  margin: 0 auto;
+}
+.from-barry {
+  padding: 0.6rem 0.8rem;
+  border: 2px solid #1d1a16;
+  background: #fbf4e2;
+  color: #1d1a16;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.from-barry b {
+  display: block;
+  font: 400 0.95rem/1.2 var(--poster);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.from-barry.loud {
+  font-size: clamp(1.5rem, 7vw, 2rem);
+  rotate: -1.5deg;
+}
+.how-close {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.how-close li {
+  display: grid;
+  gap: 0.1rem;
+  justify-items: center;
+  padding: 0.4rem 0.2rem;
+  border: 2px dashed var(--ink-soft);
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  line-height: 1.2;
+  text-align: center;
+}
+.how-close li.on {
+  border: 2px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+}
+.how-close svg {
+  width: 2rem;
+  height: 2rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.who-said {
+  font-size: 1.1rem;
+  line-height: 1.3;
+}
+.lads small {
+  line-height: 1.2;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ringing:not(.still) .mug {
+    animation: ringing 2.3s linear infinite;
+  }
+  .from-barry.loud {
+    animation: butts-in 0.25s ease-out backwards;
+  }
+}
+@keyframes butts-in {
+  from {
+    opacity: 0;
+    scale: 1.4;
+  }
+}

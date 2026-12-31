@@ -13,10 +13,10 @@ type Heard = { type: string; view: View; line: string; names: string[]; picture:
 const key = (i: number) => `phone-key-number-${i}`;
 const PICTURE = 'data:image/webp;base64,UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==';
 
-async function open(remembered?: unknown) {
+async function open() {
   const state = fakeState();
   const room = new Barry(state as never, {} as never);
-  assert.equal(await room.open('BCDF', remembered), true);
+  assert.equal(await room.open('BCDF'), true);
   return { room, state };
 }
 async function socket(room: Room): Promise<FakeSocket> {
@@ -58,29 +58,35 @@ test('a phone joins with a name, drops off, and its key gets it the same stool b
   assert.deepEqual([last(back).view.me, kept(state).players.length, kept(state).players[0]!.away], ['p1', 1, false]);
 });
 
-test('one phone rings and the others aren’t told whose, and the room survives hibernating', async () => {
+test('one phone rings, nobody’s told what she’s asking till it’s picked up, and the room survives hibernating', async () => {
   const { room, state } = await open();
   const all = await phones(room, 4);
   await say(room, all[0]!, { type: 'do', action: { t: 'start' } });
   const at = () => last(all[0]!).view.at;
-  await say(room, all[0]!, { type: 'do', action: { t: 'next', at: at() } });
   const views = all.map((ws) => last(ws).view);
   assert.deepEqual(views.map((v) => v.phase), ['ring', 'ring', 'ring', 'ring']);
-  assert.equal(views.filter((v) => v.caller !== null).length, 1);
+  assert.equal(views.filter((v) => v.caller === v.me).length, 1);
+  assert.deepEqual(views.map((v) => v.ask), [null, null, null, null]);
   for (const ws of all) assert.ok(!ws.sent.join().includes('phone-key-number'));
 
   const woken = new Barry(state as never, {} as never);
   await say(woken, ringing(all), { type: 'do', action: { t: 'answer', at: at() } });
-  assert.deepEqual([last(all[1]!).view.phase, last(all[1]!).view.beat!.t], ['call', 'where']);
+  assert.equal(last(all[1]!).view.phase, 'lie');
+  assert.ok(last(all[1]!).view.ask);
   assert.equal(state.alarm(), last(all[1]!).view.deadline);
 
-  // Nobody says where he is, so the clock does.
+  // He never shuts up, so the clock does it for him.
   await woken.alarm();
-  assert.equal(last(all[1]!).view.beat!.t, 'where', 'woken early, it waits');
+  assert.equal(last(all[1]!).view.phase, 'lie', 'woken early, it waits');
   kept(state).deadline = Date.now();
   await woken.alarm();
-  assert.equal(last(all[1]!).view.beat!.t, 'there');
-  assert.ok(last(all[1]!).view.cover);
+  assert.equal(last(all[1]!).view.phase, 'vote');
+});
+
+test('a pub from before the rules changed is as good as shut', async () => {
+  const { state } = await open();
+  state.data.set('room', { ...kept(state), v: 1 });
+  assert.equal((await socket(new Barry(state as never, {} as never))).closed!.code, NO_ROOM_CODE);
 });
 
 test('the host hangs a picture up, everyone sees it, and nothing else goes on the wall', async () => {
@@ -133,21 +139,18 @@ test('an old pub is cleared away, picture and all', async () => {
   assert.equal(host.closed!.code, NO_ROOM_CODE);
 });
 
-test('the routes: a pub remembers what the phone that opens it does, and only a real code gets in', async () => {
-  const made: [string, unknown][] = [];
+test('the routes: a pub’s made with a POST, and only a real code gets in', async () => {
+  const made: string[] = [];
   let allowed = true;
   const env = {
-    BARRY: { idFromName: (n: string) => n, get: () => ({ open: async (code: string, m: unknown) => made.push([code, m]) > 1, fetch: async () => new Response('socket') }) },
+    BARRY: { idFromName: (n: string) => n, get: () => ({ open: async (code: string) => made.push(code) > 1, fetch: async () => new Response('socket') }) },
     PARTY_LIMIT: { limit: async () => ({ success: allowed }) },
   } as never;
   const go = (path: string, init?: RequestInit) => barryRoute(new Request(`https://w${path}`, init), env);
   assert.equal(await go('/party', { method: 'POST' }), null);
-  const res = (await go('/barry', { method: 'POST', body: '{"years":12}' }))!;
+  const res = (await go('/barry', { method: 'POST' }))!;
   assert.equal(res.status, 201);
-  assert.deepEqual(await res.json(), { code: made[1]![0] }, 'a taken code is tried again');
-  assert.deepEqual(made[1]![1], { years: 12 });
-  await go('/barry', { method: 'POST', body: 'not json' });
-  assert.equal(made[2]![1], null);
+  assert.deepEqual(await res.json(), { code: made[1] }, 'a taken code is tried again');
   allowed = false;
   assert.equal((await go('/barry', { method: 'POST' }))!.status, 429);
   assert.equal((await go('/barry'))!.status, 405);
@@ -155,8 +158,4 @@ test('the routes: a pub remembers what the phone that opens it does, and only a 
   assert.equal((await go('/barry/AEIO/live', upgrade))!.status, 404);
   assert.equal((await go('/barry/BCDF/live'))!.status, 426);
   assert.equal(await (await go('/barry/bcdf/live', upgrade))!.text(), 'socket');
-
-  const { room } = await open({ years: 12, nights: 3, used: {} });
-  const [ws] = (await phones(room, 1)) as [FakeSocket];
-  assert.deepEqual([last(ws).view.years, last(ws).view.nights], [12, 3]);
 });

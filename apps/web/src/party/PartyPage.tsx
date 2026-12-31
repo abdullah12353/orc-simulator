@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
-import { banks, inPlay, isCode, MAX_NAME, type Action } from '@orc/party';
+import { banks, isCode, MAX_NAME, type Action } from '@orc/party';
 import { OtherGame } from '../games/OtherGame.tsx';
 import { lastName, openRoom, PartySocket, type Line } from './socket.ts';
-import { buzz, gong, honk, loadClip, wakeSound } from './sound.ts';
+import { loadClip, wakeSound } from './sound.ts';
 import { fetchPictures } from './pictures.ts';
-import { useScore } from './useScore.ts';
-import { Screen } from './screens.tsx';
-import { Bar, Caught, Tally } from './furniture.tsx';
-import { Curtain, Face, Goose } from './pieces.tsx';
+import { HowTo, Screen } from './screens.tsx';
+import { Face } from './pieces.tsx';
 import './party.css';
 
 // Moat Means Moat (#83): `/party` opens or finds a room, `/party/CODE` is a phone in it. No sign-in: the
@@ -63,8 +61,8 @@ function Door({ enter }: { enter: (code: string) => void }) {
     <>
       <h1 className="nameplate-title">Moat Means Moat</h1>
       <LineUp />
-      <h2 className="headline">One of you is a goose</h2>
-      <p className="standfirst">You’re orcs, and you’re the government. Argue, pass stupid laws, and find out who’s wrecking it.</p>
+      <HowTo />
+      <p className="standfirst">You’re orcs, and you’re the government. There’s a crisis and two terrible plans. Tap the one the others’ll tap.</p>
       <button className="main" disabled={busy} onClick={() => void open()}>
         {busy ? 'Opening…' : 'Start a game'}
       </button>
@@ -93,24 +91,18 @@ function Door({ enter }: { enter: (code: string) => void }) {
           {error}
         </p>
       )}
-      <p className="quiet">3 to 8 of you in one room, a phone each, 20 minutes. Rude words, no sign-in.</p>
+      <p className="quiet">3 to 8 of you, a phone each, about five minutes. No sign-in.</p>
       <OtherGame>There’s another game. It’s in the pub.</OtherGame>
     </>
   );
 }
 const WRONG = 'A code’s four letters, and never a vowel.';
 
-/** Six orcs, and then one of them isn't. */
 const LineUp = () => (
   <div className="lineup" aria-hidden="true">
     {banks.FIRST_CAST.map((orc, i) => (
       <span key={orc} style={{ '--i': i } as CSSProperties}>
         <Face orc={orc} />
-        {i === 4 && (
-          <span className="face wrong-un">
-            <Goose />
-          </span>
-        )}
       </span>
     ))}
   </div>
@@ -134,30 +126,17 @@ function Room({ code, leave }: { code: string; leave: () => void }) {
 
   const view = line.at === 'in' ? line.view : null;
   // A new screen starts at its top.
-  const place = view ? `${view.phase}.${view.game}.${view.round}.${view.intro ?? ''}` : '';
+  const place = view ? `${view.phase}.${view.at}` : '';
   useEffect(() => {
     // In braces: newer browsers answer a promise, which React would take for a clean-up.
     void scrollTo(0, 0);
   }, [place]);
-
-  useScore(view, line.at === 'in' ? line.skew : 0);
-  // Any phone can be caught, so they've all got the goose ready.
-  const dealt = view !== null && view.phase !== 'lobby';
+  // Fetched before anybody's in it. A splash can't be late.
+  const cast = view?.players.map((p) => p.orc).join();
   useEffect(() => {
-    if (dealt) void loadClip('goose');
-  }, [dealt]);
-
-  // The row's over: every phone buzzes, and the Chair's says so out loud if there's no speaker to.
-  const was = useRef(view?.phase);
-  useEffect(() => {
-    if (view && was.current !== view.phase) {
-      if ((was.current === 'row' && view.phase === 'plan') || (was.current === 'last-row' && view.phase === 'accuse')) {
-        if (view.speaker === null && view.chair === view.me) gong();
-        buzz(200);
-      } else if (view.waiting.includes(view.me)) buzz(60);
-    }
-    was.current = view?.phase;
-  }, [view]);
+    if (!place || !cast) return;
+    for (const clip of ['splash', 'say-moat', 'say-moat-2', ...cast.split(',').map((orc) => `${orc}-name`)]) void loadClip(clip);
+  }, [place, cast]);
 
   if (line.at === 'connecting') return <p className="quiet waiting-room">Finding room {code}…</p>;
   if (line.at === 'no-room' || line.at === 'kicked') {
@@ -173,8 +152,6 @@ function Room({ code, leave }: { code: string; leave: () => void }) {
   }
   if (line.at === 'stranger') return <WhoAreYou code={code} line={line} join={(name) => socket.current?.join(name)} />;
 
-  const act = (action: Action) => socket.current?.do(action);
-  const playing = inPlay(line.view.phase);
   return (
     <>
       {!line.live && (
@@ -182,14 +159,7 @@ function Room({ code, leave }: { code: string; leave: () => void }) {
           Lost the room. Getting it back…
         </p>
       )}
-      {playing && line.view.round > 0 && <Tally key={`${line.view.game}.${line.view.round}.${line.view.phase === 'result'}`} view={line.view} skew={line.skew} />}
-      <Screen view={line.view} skew={line.skew} act={act} />
-      {playing && line.view.you && <Bar view={line.view} act={act} />}
-      <Curtain view={line.view} />
-      <Caught view={line.view} onMe={() => {
-          if (!line.view.players.some((p) => p.id === line.view.me && p.quiet)) honk();
-          buzz([200, 80, 300]);
-        }} />
+      <Screen view={line.view} skew={line.skew} act={(action: Action) => socket.current?.do(action)} />
       <div className="refused" role="alert">
         {refused && <p>{refused}</p>}
       </div>
@@ -204,7 +174,7 @@ function WhoAreYou({ code, line, join }: { code: string; line: Extract<Line, { a
       <h1 className="nameplate-title">Moat Means Moat</h1>
       <p className="standfirst">
         {line.names.length > 0 ? `${line.names.join(', ')} ${line.names.length > 1 ? 'are' : 'is'} already in.` : `Room ${code}’s yours. You’re the first one in.`}
-        {line.playing && ' They’ve started, so you’ll watch this one and play the next.'}
+        {line.playing && ' They’ve started, so you’re in from the next one.'}
       </p>
       <form
         className="who"

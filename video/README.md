@@ -1,6 +1,6 @@
 # The tutorial videos
 
-The one-minute films that explain the party games, made with [Remotion](https://www.remotion.dev): Moat Means Moat's ([#83](https://github.com/abdullah12353/orc-simulator/issues/83)) and Where's Barry?'s ([#92](https://github.com/abdullah12353/orc-simulator/issues/92)). It isn't an npm workspace: the game's install, tests and build never touch it. What the games use is only what it writes: the films, and when each part of them starts, in `apps/web/src/party/tutorial-parts.ts` and `apps/web/src/barry/film-parts.ts`.
+The one-minute films that explain the party games, made with [Remotion](https://www.remotion.dev): Moat Means Moat's ([#83](https://github.com/abdullah12353/orc-simulator/issues/83)) and Where's Barry?'s ([#92](https://github.com/abdullah12353/orc-simulator/issues/92)). They teach the old rules, from before [#104](https://github.com/abdullah12353/orc-simulator/issues/104), so neither game plays its film now, and nothing reads those two files. It isn't an npm workspace: the game's install, tests and build never touch it. What the games use is only what it writes: the films, and when each part of them starts, in `apps/web/src/party/tutorial-parts.ts` and `apps/web/src/barry/film-parts.ts`.
 
 ```powershell
 cd video
