@@ -1,6 +1,6 @@
 // The morning's Gutter Herald: a front page made out of what this lot actually did last night. It never swears and it
 // never laughs. Everything a round thought was worth noting comes through here as a Note, and the worst of them's the lead.
-import { dice, type MiniId, type Note, type PlayerId } from './mini.ts';
+import { dice, type Note, type PlayerId } from './mini.ts';
 import { times } from './words.ts';
 
 export interface Story {
@@ -20,7 +20,7 @@ export interface Paper {
   yours: Record<PlayerId, string>;
 }
 
-/** How bad it was, and how it's put. `{who}`, `{n}`, `{times}`, `{what}` and `{other}`. */
+/** How bad it was, and how it's put. `{who}`, `{n}` and `{times}`. */
 interface Angle {
   worst: number;
   heads: readonly string[];
@@ -29,86 +29,64 @@ interface Angle {
 const ANGLES: Readonly<Record<string, Angle>> = {
   'milk-susan': {
     worst: 100,
-    heads: ['{who} HITS SUSAN WITH MILKSHAKE. FUNERAL FRIDAY', 'LOCAL MAN MILKSHAKES WRONG WOMAN'],
-    bodies: ['Witnesses say she didn’t raise her voice, which they describe as “the worst bit”. {who} is not expected to be allowed near dairy again.', 'She wrote something down. {who} has asked for police protection. The police have asked for some as well.'],
-  },
-  'harbour-rwanda': {
-    worst: 62,
-    heads: ['{who} SPENDS £{n} MILLION SENDING BOATS TO AIRPORT', '£{n} MILLION SCHEME “WORKING”, SAYS {who}, POINTING AT NOTHING'],
-    bodies: ['No plane has taken off. All the boats came back, each with its own lawyer. {who} called it value for money, but wouldn’t say whose.', 'For the same price the harbour could have had a hospital, or {n} million sausage rolls. {who} says he did ask about the sausage rolls.'],
-  },
-  'harbour-sank': {
-    worst: 78,
-    heads: ['BARRY’S BOAT SENT BACK TO SEA BY {who}', '“THAT WAS ME BOAT”: HARBOUR MASTER {who} UNMOVED'],
-    bodies: ['The boat, which Barry has been looking for since 2016, was within ten feet of him. {who} said rules are rules. They weren’t.', 'Barry watched it go with one hand on his heart and the other on his pint. {who} waved at it.'],
-  },
-  'harbour-barry': {
-    worst: 34,
-    heads: ['BARRY REUNITED WITH BOAT. BOAT NOT KEEN', '{who} FINDS BARRY’S BOAT'],
-    bodies: ['Barry wept, kissed the hull, and lost it again within the hour. {who} has been offered a free holiday on it, and has declined.'],
-  },
-  'harbour-bote': {
-    worst: 58,
-    heads: ['ORC ADMITTED TO COUNTRY AS “BARRY”', '{who} LETS SKAGROT IN. WE’VE ALL GOT TO LIVE WITH IT'],
-    bodies: ['He got through {times}, in a boat marked BARRYS BOTE. {who} says his paperwork was in order. His paperwork was a leaf.'],
-  },
-  'harbour-wrong': {
-    worst: 26,
-    heads: ['{who} DEFIES OWN REGULATIONS {n} TIMES', 'HARBOUR IN CHAOS. {who} BLAMES CHEESE'],
-    bodies: ['An inquiry has found the rules were clear, and that {who} was not. He’ll be made a lord.'],
+    heads: ['{who} HITS SUSAN WITH MILKSHAKE. FUNERAL FRIDAY', 'LOCAL MAN MILKSHAKES WRONG WOMAN', '{who} MILKSHAKES SUSAN {n} TIMES. ASKS TO BE JAILED'],
+    bodies: [
+      'Witnesses say she didn’t raise her voice, which they describe as “the worst bit”. {who} is not expected to be allowed near dairy again.',
+      'She wrote something down. {who} has asked for police protection. The police have asked for some as well.',
+      '{who} says he thought she was a politician. This was described by his own solicitor as “not helping”.',
+    ],
   },
   'milk-barry': {
     worst: 55,
-    heads: ['BARRY’S SHIRT: {who} QUESTIONED', 'BARMAN’S FRIEND SOAKED {n} TIMES IN OWN PUB'],
-    bodies: ['It was his going-home shirt. He’s been saving it for nine years. Barry says he can’t go home now, and has thanked {who} personally.'],
+    heads: ['BARRY’S SHIRT: {who} QUESTIONED', 'MAN SOAKED {n} TIMES IN OWN PUB', 'BARRY MILKSHAKED BY {who}. ASKS FOR A STRAW'],
+    bodies: ['It was his going-home shirt. He’s been saving it for nine years. Barry says he can’t go home now, and has thanked {who} personally.', 'He was only stood there. He’s been told it was strawberry, and he’s asked if there’s any more.'],
   },
-  'milk-umbrella': {
-    worst: 44,
-    heads: ['{who} DEFEATED BY UMBRELLA', 'MAN THROWS MILKSHAKE AT SELF {n} TIMES'],
-    bodies: ['Experts have confirmed that an umbrella works in both directions. {who} disputes this, and is sticky.'],
+  'milk-hits': {
+    worst: 26,
+    heads: ['NIGEL RESIGNS AFTER MILKSHAKE. NIGEL BACK AFTER TOWEL', '{who} HITS POLITICIANS {n} TIMES. POLITICIANS STAND AGAIN', 'WESTMINSTER “STICKY”, SAYS EXPERT'],
+    bodies: ['He stepped down at 9.14 and was back by 9.15, in a different window. {who} says he’ll keep throwing until one of them gives up.', '{who} got them {times}. It’s the most anybody’s ever got out of a politician.', 'It’s all {who}’s doing. Dairy farmers have carried him through the street.'],
   },
-  'milk-nigel': {
+  'milk-missed': { worst: 18, heads: ['{who} MISSES EVERYTHING', 'WALL HIT {n} TIMES. WALL “SHAKEN”'], bodies: ['Most of {who}’s milkshakes landed on a wall that had done nothing wrong. A vigil will be held.', 'The wall has retained a solicitor. {who} says it moved.'] },
+  'drink-caught': {
+    worst: 57,
+    heads: ['SUSAN SEES {who} DRINKING {n} TIMES', '{who} FAILS TO ACT LIKE PLANT', 'MAN SPITS PINT BACK INTO GLASS “TO SAVE TIME”'],
+    bodies: ['She looked through the window, and he looked back, over the top of a pint. He then pretended to be a coat stand, {times}.', '{who} says it was a different man with the same face, the same coat and the same pint. Susan has asked to meet him.'],
+  },
+  'drink-done': {
     worst: 36,
-    heads: ['NIGEL RESIGNS AFTER MILKSHAKE. NIGEL BACK AFTER TOWEL', '{who} HITS POLITICIAN {n} TIMES. POLITICIAN STANDS AGAIN'],
-    bodies: ['He stepped down at 9.14 and was back by 9.15, in a different window. {who} says he’ll keep throwing until one of them gives up.'],
+    heads: ['{who} DRINKS PINT IN {n} SECONDS. HOSPITAL “IMPRESSED”', 'DOWN IN ONE: {who} TO BE GIVEN BRIDGE', 'PINT VANISHES. {who} FOUND NEARBY'],
+    bodies: ['Barry wept, saluted, and tried to ring the King. The King’s phone was off. {who}’s belch has been listed by English Heritage.', '{who} finished in {n} seconds and then asked what it was. Barry says there’s a place for him in the Lords.'],
   },
-  'milk-krug': {
-    worst: 30,
-    heads: ['ORC THANKS {who} FOR FREE MILKSHAKES'],
-    bodies: ['Krúg caught {n} in his mouth. He believed it was a promotion. {who} has been added to his Christmas card, of which there is one.'],
+  'drink-slow': {
+    worst: 34,
+    heads: ['{who} BEATEN BY A PINT', '{n}% OF PINT SURVIVES {who}', '{who}’S PINT DIES OF OLD AGE'],
+    bodies: ['There was still {n}% of it left. It’s been offered to a horse. The horse finished it.', 'He held it like it was somebody else’s baby. {n}% was left at the bell, and a small leaf.'],
   },
-  'milk-missed': { worst: 18, heads: ['{who} MISSES EVERYTHING', 'WALL HIT {n} TIMES. WALL “SHAKEN”'], bodies: ['Most of {who}’s milkshakes landed on a wall that had done nothing wrong. A vigil will be held.'] },
-  'pour-spilled': { worst: 33, heads: ['FLOOD WARNING AS {who} PULLS PINT', '{who} POURS BEER ON FLOOR. CARPET SERVED FIRST'], bodies: ['Sandbags were laid by the fruit machine. The carpet’s been over the limit since ten o’clock, and shouldn’t drive.'] },
-  'pour-perfect': { worst: 38, heads: ['{who} PULLS PERFECT PINT. GROWN MEN WEEP', 'PERFECT PINT SEEN IN PUB'], bodies: ['Barry asked for a minute’s silence and got nearly four seconds. The pint has been listed by English Heritage. Mudgut has drunk it.'] },
-  'pour-awful': { worst: 40, heads: ['{who}’S PINT TAKEN AWAY FOR TESTS', '“IT WAS LOOKING AT ME”: CUSTOMER ON {who}’S PINT'], bodies: ['Of the pints he served, {n} were described as “technically a crime”. One of them has been released into the wild.'] },
-  'pour-pints': { worst: 12, heads: ['{who} SERVES {n} PINTS, SOME OF THEM ON PURPOSE'], bodies: ['He’s been offered a job behind the bar. The bar has asked not to be named.'] },
-  'spin-whopper': {
-    worst: 72,
-    heads: ['“{what}” SAYS {who}. NOBODY CHECKS', 'MINISTER {who} TELLS WHOPPER, IS BELIEVED'],
-    bodies: ['He told the House: “{what}” Not one person asked a follow-up question. He’ll be made Chancellor.', '“{what}” It wasn’t true. It isn’t possible. It’s now policy.'],
+  'find-found': {
+    worst: 38,
+    heads: ['MAN SHOUTING IN CUPBOARD FOUND BY {who}', 'BARRY FOUND {n} TIMES. STILL THINKS HE’S GOOD AT IT', '{who} FINDS BARRY. NOBODY HAD LOST HIM'],
+    bodies: ['He was found because he was singing. Barry says he was betrayed. Asked by who, he said “by me own mouth”.', '{who} followed the noise, the smell and the arrow Barry had drawn. MI5 have been in touch.'],
   },
-  'spin-caught': { worst: 48, heads: ['LIAR {who} “MISREMEMBERED”', '{who} CAUGHT LYING {n} TIMES. OFFERED OWN RADIO SHOW'], bodies: ['He says his words were taken out of context by people who’d heard all of them.'] },
-  'spin-honest': { worst: 46, heads: ['{who} TELLS TRUTH. COUNTRY NOT READY', 'HONEST POLITICIAN FOUND, SHOUTED AT'], bodies: ['{who} said something true and was called a liar to his face. He’s promised it won’t happen again.'] },
-  'spin-uturn': { worst: 60, heads: ['{who} U-TURNS SO HARD HE MEETS HIMSELF', '“I NEVER SAID THAT,” SAYS {who}, ON TAPE'], bodies: ['Asked what his policy was, {who} named a different one. Both have now been cancelled, and replaced with a flag.'] },
-  'hide-found': {
-    worst: 50,
-    heads: ['BARRY FOUND IN {what}', 'WIFE’S SEARCH ENDS AT {what}'],
-    bodies: ['{who} had put him there himself, {n} seconds earlier, and says he’d “do it again”. Barry says he was only having a look round.'],
+  'find-wrong': {
+    worst: 44,
+    heads: ['{who} OPENS WRONG FRIDGE {n} TIMES', 'FORMER PM FOUND IN PIANO BY {who}. PUT BACK', '{who} LOOKS EVERYWHERE EXCEPT WHERE THE NOISE IS'],
+    bodies: ['He was looking for Barry, who was shouting “I’M IN HERE”. {who} found a goose, two politicians and Mudgut, and apologised to the goose.', 'There was somebody in every one of them. The pub’s been told it has eight tenants, and none of them’s paying.'],
   },
-  'hide-safe': {
-    worst: 42,
-    heads: ['BARRY STILL MISSING. {what} “SEEMED NERVOUS”', '{who} HIDES GROWN MAN IN PLAIN SIGHT'],
-    bodies: ['He was in {what} the whole time, humming. {who} has been recruited by MI5, who can’t find him either.'],
+  'find-skagrot': {
+    worst: 58,
+    heads: ['ORC MISTAKEN FOR BARRY “NEARLY PASSED”', '{who} TAKES WRONG BARRY HOME', '“I’M BARRY,” SAYS ORC. {who} CONVINCED'],
+    bodies: ['He’s nine feet tall and green. {who} says he “sounded sure”. Susan gave him his tea before she noticed.', 'Skagrot’s now had Barry’s post, Barry’s stool and Barry’s dinner. {who} fell for it {times}.'],
   },
-  'hide-blurted': { worst: 45, heads: ['HIDING MAN SHOUTS “I’M NOT HERE”', 'BARRY GIVES SELF AWAY {n} TIMES'], bodies: ['Police describe the suspect as large, sincere and unable to stop talking. {who} was supposed to be shushing him.'] },
-  'roll-best': { worst: 28, heads: ['{who} SELLS SAUSAGE ROLL FOR £{pounds}', 'SAUSAGE ROLL HITS £{pounds}. {who} RETIRES'], bodies: ['It was a bit cold and somebody had licked it. Rishi called it proof the plan’s working. He didn’t say which plan.'] },
-  'roll-held': { worst: 52, heads: ['{who} LOSES EVERYTHING IN PASTRY CRASH', 'LETTUCE OUTLASTS {who}'], bodies: ['He held on {times}, against the advice of a lettuce. He says he’s in it for the long term. It’s now a crumb.'] },
-  'roll-panic': { worst: 31, heads: ['{who} CRASHES ECONOMY TO ANNOY MATE'], bodies: ['The Bank of England has traced the panic to one man poking a telephone. He says it was “worth it for his face”.'] },
-  'order-thrown': { worst: 47, heads: ['{who} THROWN OUT OF PARLIAMENT {n} TIMES', '“ORDER,” SAYS SPEAKER. “NO,” SAYS {who}'], bodies: ['He was carried out by the ears, still shouting about a stool. The Speaker, who is Krúg, has never been happier.'] },
-  'order-shouts': { worst: 14, heads: ['BAR STOOL AWARDED TO {who} AFTER SHOUTING'], bodies: ['He said “mine” so many times that the House agreed, out of tiredness. The stool’s got a wobble. They’ve started another debate.'] },
-  turnips: { worst: 32, heads: ['{who} ROBS GOOSE', 'GOOSE MUGGED FOR TURNIPS'], bodies: ['It’d stolen them first, from a man who’d stolen them from another goose. {who}’s been warned that it’s got his address.'] },
-  caught: { worst: 57, heads: ['SUSAN SEES {who} MOVE', '{who} FAILS TO ACT NATURAL'], bodies: ['She looked through the window, and he looked back. He then pretended to be a coat stand, {times}.'] },
-  shouted: { worst: 16, heads: ['MAN SHOUTS “BARRY”. EIGHT BARRYS LOOK ROUND'], bodies: ['{who} was first, and loudest. Windows were lost as far away as the garage.'] },
+  'order-thrown': {
+    worst: 47,
+    heads: ['{who} THROWN OUT OF PARLIAMENT {n} TIMES', '“ORDER,” SAYS SPEAKER. “MINE,” SAYS {who}', '{who} BARRED FROM DEMOCRACY'],
+    bodies: ['He was carried out by the ears, still shouting about a stool. The Speaker, who is Barry, has never been happier. Nobody voted for him either.', '{who} was asked to be quiet, and shouted that he was being quiet. He’s been made a lord.'],
+  },
+  'order-shouts': {
+    worst: 16,
+    heads: ['BAR STOOL AWARDED TO {who} AFTER SHOUTING', '{who} SAYS “MINE” {n} TIMES. IT ISN’T'],
+    bodies: ['He said “mine” so many times that the House agreed, out of tiredness. The stool’s got a wobble. They’ve started another debate.', 'It was the longest speech of the year, and the only one anybody understood. {who} now owns a stool, and a sore throat.'],
+  },
 };
 
 const HAPPENED: Readonly<Record<string, Story>> = {
@@ -116,10 +94,7 @@ const HAPPENED: Readonly<Record<string, Story>> = {
   dark: { head: 'FRUIT MACHINE WINS ON POINTS', body: 'Skagrot lost in the second round, and the street lost its electricity. He’s demanded a rematch, and £4 in change.', who: null },
   pm: { head: 'SKAGROT PRIME MINISTER FOR NINE SECONDS', body: 'He renamed everybody Keith, declared war on a coat and stepped down for family reasons. Historians rank him about middle.', who: null },
   door: { head: 'FORMER PM ENTERS HOUR THREE IN REVOLVING DOOR', body: 'He’s called it a “world-beating rotation”. Staff have been posting him biscuits through the gap.', who: null },
-  slides: { head: 'SAUSAGE ROLL “FUNDAMENTALLY SOUND”', body: 'Rishi’s slides ran to forty-one pages. The last one just said “Thank you”, and nobody said it back.', who: null },
-  border: { head: 'SMOKING AREA LEAVES PUB', body: 'It’s got its own flag, its own border and no toilet. Talks about the toilet begin on Monday.', who: null },
   clock: { head: 'KRÚG EATS CLOCK', body: 'He said it was “time for something small”. He’s been told the hands will pass by Thursday.', who: null },
-  brussels: { head: 'BRUSSELS PAYS UP', body: 'Barry rang to demand compensation for a missing pint. They paid at once, so he’d get off the phone. He’s taking it as a win.', who: null },
   geese: { head: 'THREE GEESE “KNEW THE LAYOUT”', body: 'They came in through the kitchen and left through the till. Police say it’s the work of professionals.', who: null },
 };
 
@@ -158,7 +133,7 @@ export interface Evening {
   code: string;
   night: number;
   players: { id: PlayerId; name: string }[];
-  notes: (Note & { mini: MiniId | null })[];
+  notes: Note[];
   /** What Skagrot and the rest got up to. */
   happened: string[];
   pints: Record<PlayerId, number>;
@@ -176,7 +151,7 @@ export function print(e: Evening): Paper {
     const was = worst.get(n.kind);
     if (ANGLES[n.kind] && (!was || n.n > was.n)) worst.set(n.kind, n);
   }
-  const score = (n: Note) => ANGLES[n.kind]!.worst + Math.min(24, n.n * (n.kind === 'harbour-rwanda' ? 0.06 : n.kind === 'roll-best' ? 0.01 : 3));
+  const score = (n: Note) => ANGLES[n.kind]!.worst + Math.min(24, n.n * (n.kind === 'order-shouts' || n.kind.startsWith('drink-') && n.kind !== 'drink-caught' ? 0.1 : 3));
   const ranked = [...worst.values()].map((n) => ({ n, at: score(n) + d.between(0, 16) })).sort((a, b) => b.at - a.at).map((x) => x.n);
   const write = (n: Note): Story => {
     const angle = ANGLES[n.kind]!;
@@ -184,10 +159,8 @@ export function print(e: Evening): Paper {
       const full = text
         .replaceAll('{who}', name(n.who))
         .replaceAll('{times}', times(n.n))
-        .replaceAll('{pounds}', (n.n / 100).toFixed(2))
         .replaceAll('{n} TIMES', upper(times(n.n)))
-        .replaceAll('{n}', String(n.n))
-        .replaceAll('{what}', n.what ?? 'somewhere');
+        .replaceAll('{n}', String(n.n));
       return loud ? upper(full) : full.replace(/”(?=[A-Z])/g, '” ');
     };
     return { head: fill(d.pick(angle.heads), true), body: fill(d.pick(angle.bodies), false), who: n.who };

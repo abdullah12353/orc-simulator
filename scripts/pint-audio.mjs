@@ -63,7 +63,6 @@ function slide(seconds, pitch, loud = () => 1) {
   let phase = 0;
   return make(seconds, (t) => ((phase += pitch(t) / SR), Math.sin(TAU * phase) * loud(t)));
 }
-const COIN = [[1, 1, 0.25], [2.76, 0.6, 0.18], [5.4, 0.35, 0.1]];
 
 const SOUNDS = {
   /** A milkshake, off. */
@@ -86,12 +85,6 @@ const SOUNDS = {
     add(out, slide(0.11, (t) => 240 + 1_900 * t, (t) => Math.sin((Math.PI * t) / 0.11)), 0.21, 0.8);
     return add(out, shaped(filter(make(0.45, hiss), 'band', 2_600, 0.6), (t) => 0.13 * Math.sin((Math.PI * t) / 0.45)), 0);
   },
-  /** On the bar, with a thump. */
-  serve() {
-    const out = silence(0.7);
-    add(out, knock(130, 1.4, 0.04), 0, 1.5);
-    return add(out, ring(1_850, [[1, 0.5, 0.16], [2.3, 0.25, 0.1], [3.9, 0.12, 0.05]], 0.65), 0.004, 0.55);
-  },
   /** OFFICIAL. */
   stamp() {
     const out = silence(0.35);
@@ -100,23 +93,7 @@ const SOUNDS = {
     return add(out, knock(2_300, 2, 0.004), 0.12, 0.35);
   },
   wrong: () => filter(make(0.42, (t) => (((t * 98) % 1) - 0.5 + (((t * 103.5) % 1) - 0.5)) * Math.min(1, t / 0.005, (0.42 - t) / 0.05)), 'low', 1_500),
-  /** Money. */
-  till() {
-    const out = silence(1.1);
-    add(out, knock(2_100, 2, 0.01), 0, 0.8);
-    add(out, knock(500, 2, 0.02), 0.05, 1);
-    add(out, ring(2_093, COIN, 0.95), 0.12, 0.6);
-    return add(out, ring(2_637, COIN, 0.85), 0.2, 0.6);
-  },
-  /** The lettuce, going. */
-  wilt: () => slide(0.8, (t) => 880 * Math.exp(-t * 1.5) + 24 * Math.sin(t * 40), (t) => 0.8 * Math.min(1, t / 0.03, (0.8 - t) / 0.15)),
-  /** The fruit machine's fuse. */
-  fuse() {
-    const out = silence(1.4);
-    for (let i = 0; i < 9; i++) add(out, shaped(filter(make(0.06, hiss), 'high', 2_000), (t) => Math.exp(-t / 0.015)), between(0, 0.35), between(0.6, 1.4));
-    return add(out, slide(1, (t) => 420 * Math.exp(-t * 3) + 30, (t) => Math.exp(-t / 0.4)), 0.35);
-  },
-  /** A slide, changing. */
+  /** A tap, for whatever wants one. */
   click() {
     const out = silence(0.2);
     add(out, knock(1_900, 3, 0.006), 0, 1);

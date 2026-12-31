@@ -80,6 +80,129 @@
         "skagrot-said-mat": "[thoughtful] I've ate somebody's beer mat. Bit dry. Seven out of ten.",
         "skagrot-said-treason": "[roaring] TREASON! [quietly] Dunno. Just felt like there was some."
       }
+    },
+    {
+      "voice": "ga5RMF50FQgHO45flCJg",
+      "style": "[raspy, shouting instructions across a pub, strong Cockney accent, over the moon]",
+      "lines": {
+        "said-call-milk": "Politicians! In MY pub! Get 'em! Not Susan!",
+        "said-call-shakes": "Milkshakes out, lads! 'It the politicians! Do NOT 'it Susan!",
+        "said-call-down": "Get it down you! If Susan looks, let go!",
+        "said-call-drink": "Drink! Drink! Drink! Not when she's LOOKIN'!",
+        "said-call-stool": "Shout for your stool! An' when I say ORDER, shut up!",
+        "said-call-tap": "Tap like you mean it! When I say ORDER, stop!",
+        "said-call-hiding": "I'm 'idin'! Come an' find me! Don't tell me where I am!",
+        "said-call-cat": "Find me! You'll never do it! I'm silent as a cat!"
+      }
+    },
+    {
+      "voice": "ga5RMF50FQgHO45flCJg",
+      "style": "[raspy, very drunk, slurring, shouting happily, strong Cockney accent]",
+      "lines": {
+        "said-again-both": "Same again! There's two of everybody now! 'It both!",
+        "said-again-back": "They're back! They're always back! Get 'em again!",
+        "said-again-chin": "Same again! Faster! I can't feel me chin!",
+        "said-again-live": "Another one! Quick! Before I remember where I live!",
+        "said-again-hid": "I've 'id again! I've forgot where! Somebody find me!",
+        "said-again-drawer": "Find me again! Quick! I think I'm in a drawer!",
+        "said-again-louder": "Same again, but louder! I've lost me notes, an' me trousers!",
+        "said-again-power": "Round two! I've been Speaker ten minutes, an' I'm mad wiv power!"
+      }
+    },
+    {
+      "voice": "ga5RMF50FQgHO45flCJg",
+      "style": "[raspy, bellowing at the top of his voice, pompous, strong Cockney accent]",
+      "lines": {
+        "said-order": "ORDER!",
+        "said-order-long": "ORDEEEEER!",
+        "said-order-twice": "ORDER! ORDER!",
+        "said-order-oi": "OI! ORDER!",
+        "said-border": "BORDER! We need one! Round me chips!",
+        "said-hoarder": "'OARDER! Look at 'is shed!",
+        "said-lawnmower": "LAWNMOWER! Sorry. Finkin' out loud!",
+        "said-warder": "WARDER! Let me out!",
+        "said-daughter": "DAUGHTER! I 'aven't got one! Just checkin'!",
+        "said-wardrobe": "WARDROBE! No. What's the word?"
+      }
+    },
+    {
+      "voice": "ga5RMF50FQgHO45flCJg",
+      "style": "[raspy, whispering far too loudly, giggling, strong Cockney accent]",
+      "lines": {
+        "said-hide-nobody": "There's nobody in 'ere!",
+        "said-hide-coat": "Don't look in 'ere! I'm a coat!",
+        "said-hide-dark": "It's not 'alf dark in 'ere!",
+        "said-hide-clue": "I'll give you a clue! I'm in this one!",
+        "said-hide-sandwich": "Ooh, I've found a sandwich!",
+        "said-found-shouting": "You found me! 'Ow'd you know? Was it the shoutin'?",
+        "said-found-knees": "Betrayed! By me own knees!"
+      }
+    },
+    {
+      "voice": "ga5RMF50FQgHO45flCJg",
+      "style": "[raspy, shouting, laughing his head off, strong Cockney accent]",
+      "lines": {
+        "said-hit-manifesto": "Right in the manifesto!",
+        "said-hit-banana": "That's banana, that is!",
+        "said-hit-again": "Get 'im again! 'E likes it!",
+        "said-hit-polls": "That's gone straight up the polls!",
+        "said-shirt-me": "OI! That's ME!",
+        "said-shirt-vanilla": "Ooh. Is that vanilla?",
+        "said-done-king": "DOWN IN ONE! Somebody ring the King!",
+        "said-done-drop": "Not a drop left! I'm wellin' up!",
+        "said-geese": "'Oo let the geese in? Get 'em a drink!",
+        "said-revolving": "'E's stuck in the revolvin' door! Leave 'im! 'E's 'appy!"
+      }
+    },
+    {
+      "voice": "ga5RMF50FQgHO45flCJg",
+      "style": "[raspy, panicking, strong Cockney accent]",
+      "lines": {
+        "said-susan-dead": "That was SUSAN! We're dead! We're all dead!",
+        "said-susan-coat": "Not the coat! She's only just 'ad that coat cleaned!",
+        "said-caught-plant": "She SAW you! Act like a plant!",
+        "said-caught-swallow": "Put it down! She can 'ear swallowin'!",
+        "said-fake-keep": "That's not Susan! Keep drinkin'!",
+        "said-fake-reflection": "False alarm! It's only me reflection!",
+        "said-hurry-pie": "'Urry up! I've got a pie in!",
+        "said-hurry-five": "Five seconds! I can't count, but it's about five!",
+        "said-clock": "Kroog's eaten the clock! It's no o'clock!"
+      }
+    },
+    {
+      "voice": "ga5RMF50FQgHO45flCJg",
+      "style": "[raspy, bossy, shouting, strong Cockney accent]",
+      "lines": {
+        "said-cold-norway": "Cold! Freezin'! You're in Norway, mate!",
+        "said-cold-trousers": "Not in there! That's me other trousers!",
+        "said-thrown-barred": "You're barred! From DEMOCRACY!",
+        "said-thrown-vowels": "Get out! An' take your vowels wiv you!"
+      }
+    },
+    {
+      "voice": "0qC8I8r0yuV4C824ARx4",
+      "style": "[roaring]",
+      "lines": {
+        "skagrot-said-moist": "HE'S MOIST! WE'VE MADE HIM MOIST!",
+        "skagrot-said-glass": "HE'S BEEN SEEN! EAT THE GLASS!",
+        "skagrot-said-occupied": "OCCUPIED!",
+        "skagrot-said-being": "SHUT THE DOOR! I'M BEIN' BARRY!",
+        "skagrot-said-licked": "IT'S MY STOOL! I LICKED IT!",
+        "skagrot-said-cheated": "HE CHEATED! I SAW HIM BEIN' GOOD AT IT!",
+        "skagrot-said-eating": "I COULD'VE WON THAT! I WAS EATIN'!"
+      }
+    },
+    {
+      "voice": "0qC8I8r0yuV4C824ARx4",
+      "style": "[roaring, very pleased with himself]",
+      "lines": {
+        "skagrot-said-barry-pies": "I'M BARRY, ME! I LOVE PIES AN' ENGLAND!",
+        "skagrot-said-barry-wife": "IT'S ME, BARRY! I'VE GOT A WIFE AN' EVERYTHIN'!",
+        "skagrot-said-barry-orc": "BARRY HERE! DEFINITELY NOT A ORC!",
+        "skagrot-said-wall": "I DIDN'T SEE THE DOOR! I SAW THE WALL!",
+        "skagrot-said-dark": "I'VE BEAT THE FRUIT MACHINE! WHO TURNED ME OFF?",
+        "skagrot-said-keith": "I'M PRIME MINISTER NOW! YOU'RE ALL CALLED KEITH!"
+      }
     }
   ]
 }

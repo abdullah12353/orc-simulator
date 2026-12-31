@@ -232,36 +232,6 @@ export const Splat = ({ colour = SHAKE, turn = 0 }: { colour?: string; turn?: nu
   </Doodle>
 );
 
-export const Lettuce = ({ droop }: { droop: boolean }) => (
-  <Doodle label={droop ? 'The lettuce is drooping' : 'The lettuce is fine'} className={`lettuce${droop ? ' droops' : ''}`}>
-    <path fill="#a86a3c" d="M52 150h96l-10 46H62z" />
-    <g className="leaves">
-      <path fill="#7db84a" d="M100 154C40 168 14 118 40 96 18 66 50 34 76 48 82 14 126 14 128 46c32-12 54 20 34 48 26 26-2 72-62 60z" />
-      <path fill="#a9d56b" d="M100 150c-30 0-44-30-26-48-8-22 12-38 28-28 18-10 36 8 26 28 16 20 2 48-28 48z" />
-      <path d="M100 148V86M100 118l-18-14M100 112l18-16" stroke="#5a8a30" strokeWidth="4" />
-      {droop ? <path d="M78 112l12 8-12 6M124 112l-12 8 12 6M88 140q12-9 24 0" strokeWidth="4" /> : <path d="M82 116v7M118 116v7M86 132q14 11 28 0" strokeWidth="5" />}
-    </g>
-  </Doodle>
-);
-
-export const SausageRoll = ({ gone = false }: { gone?: boolean }) =>
-  gone ? (
-    <Doodle box="0 0 260 150" label="Crumbs">
-      <g fill="#d99a4a" strokeWidth="4">
-        <path d="M60 104l16-9 8 13-14 9zM112 92l20-4 5 15-18 7zM168 106l15-7 9 11-14 10zM92 122l12-4 4 9-11 4zM142 124l13-2 2 9-12 3zM204 124l10-4 5 8-10 4zM40 126l9-3 4 7-9 4z" />
-      </g>
-      <path d="M100 40q-8 14 4 24M130 26q-9 16 4 30M160 40q-8 14 4 24" stroke="#8d877a" />
-    </Doodle>
-  ) : (
-    <Doodle box="0 0 260 150" label="A sausage roll">
-      <path fill="#d99a4a" d="M34 60C36 32 70 26 92 28l100-4c26 0 44 16 44 44v22c0 26-18 40-44 40L76 134c-26 0-42-14-42-38z" />
-      <path fill="#c4574e" d="M34 80c0-30 38-30 38 0v24c0 26-38 26-38 0z" />
-      <path fill="#e8b468" stroke="none" d="M88 40l100-5c14 0 28 6 32 14L88 56z" />
-      <path d="M104 32l-14 30M138 30l-14 32M172 28l-14 32M206 34l-14 30M46 84q7-7 14 0M46 98q7 7 14 0" strokeWidth="4" />
-    </Doodle>
-  );
-
-/** Whose stool it is. */
 export const Stool = () => (
   <Doodle box="0 0 140 170" label="The bar stool">
     <path d="M44 48L22 160M96 48l22 112M56 48l-8 112M84 48l8 112M34 108h72" strokeWidth="9" stroke="#5b3a24" />
@@ -271,55 +241,8 @@ export const Stool = () => (
   </Doodle>
 );
 
-const HULL = { red: '#b8332a', blue: '#2f5f9e', green: '#3f7d46' } as const;
-const CARGO: Record<string, ReactNode> = {
-  cheese: <path fill="#f0c33c" d="M76 92l58-34 32 34v26H76zM76 92h90M100 106a6 6 0 1 0 1 0M136 108a7 7 0 1 0 1 0M126 78a5 5 0 1 0 1 0" />,
-  sausages: <path fill="#c4574e" d="M72 100c-10-22 12-30 22-14l6 10c10 16-16 26-28 4zM106 100c-10-22 12-30 22-14l6 10c10 16-16 26-28 4zM140 100c-10-22 12-30 22-14l6 10c10 16-16 26-28 4zM88 82q12-12 26-2M122 82q12-12 26-2" />,
-  wine: <path fill="#6d1f3f" d="M88 118V84c0-8 7-9 7-18V50h14v16c0 9 7 10 7 18v34zM124 118V84c0-8 7-9 7-18V50h14v16c0 9 7 10 7 18v34z" />,
-  fish: <path fill="#8fb7c9" d="M70 90c20-30 58-30 76-6l24-18v48l-24-18c-18 24-56 24-76-6zM92 84v.500M108 70c8 12 8 28 0 40" />,
-  flamingo: <path fill="#f08aa6" d="M92 112c-20-30 12-42 34-34 8-10 2-26-8-24-10 1-9 14-18 12-4-22 38-34 40-2 2 18-8 20-2 32 6 14-26 26-46 16zM112 113v8M126 111v9" />,
-  goose: <path fill="#fbf7ec" d="M84 62c-4-18 20-22 24-6 2 10-4 18 0 26 16-10 38-8 54-2-2 26-18 38-42 36-26 0-42-12-32-36 2-8 2-12 0-16l-16 4zM94 58v.500" />,
-  pie: <path fill="#d99a4a" d="M66 88c4-32 106-32 110 0l-12 30H78zM60 88h122M104 76l6-12M122 74v-12M140 76l-6-12" />,
-};
-/** What's come in on the tide. */
-export function BoatFor({ cargo, hull, form, whose }: { cargo: string; hull: keyof typeof HULL; form: boolean; whose?: 'barry' | 'bote' }) {
-  if (whose)
-    return (
-      <Doodle box="0 0 240 190" label={whose === 'barry' ? 'Barry’s boat' : 'Something that says it’s Barry’s boat'}>
-        <path fill={whose === 'barry' ? '#efe2bd' : '#6b7a3a'} d="M120 122V20l64 84h-64" />
-        <path d="M120 12v112" strokeWidth="8" />
-        {whose === 'barry' ? <path fill="#c22a1e" stroke="none" d="M126 72h30l8 10h-38zM126 90h48l7 10h-55z" /> : <path d="M134 82l12 14M146 82l-12 14" strokeWidth="6" />}
-        <path fill={whose === 'barry' ? '#2f5f9e' : '#7a5a35'} d="M16 122h208l-26 50H48z" />
-        <text x="120" y="156" textAnchor="middle" fontFamily="Anton, sans-serif" fontSize={whose === 'barry' ? 24 : 26} fill="#fff6e6" stroke="none" {...(whose === 'bote' ? { transform: 'rotate(-4 120 150)' } : {})}>
-          {whose === 'barry' ? 'SOVEREIGN TEA' : 'BARRYS BOTE'}
-        </text>
-        <path d="M0 176q15-12 30 0t30 0 30 0 30 0 30 0 30 0 30 0 30 0" stroke="#3f7fa0" strokeWidth="7" />
-      </Doodle>
-    );
-  return (
-    <Doodle box="0 0 240 190" label={`A ${hull} boat full of ${cargo}, with ${form ? 'a form' : 'no form'}`}>
-      {CARGO[cargo]}
-      <path fill={HULL[hull]} d="M20 118h200l-28 54H50z" />
-      <path d="M36 136h168" stroke="#fff6e6" strokeWidth="6" />
-      <path d="M0 176q15-12 30 0t30 0 30 0 30 0 30 0 30 0 30 0 30 0" stroke="#3f7fa0" strokeWidth="7" />
-      {form ? (
-        <g>
-          <path fill="#fffdf4" d="M186 40h42v58h-42z" transform="rotate(7 207 69)" />
-          <path d="M195 56h24M194 68h24M193 80h12" strokeWidth="3.500" />
-          <circle cx="218" cy="86" r="6" fill="#c22a1e" strokeWidth="3" />
-        </g>
-      ) : (
-        <g opacity=".85">
-          <path d="M186 40h42v58h-42z" strokeWidth="4" strokeDasharray="7 9" transform="rotate(7 207 69)" />
-          <path d="M194 56l26 28M220 56l-26 28" stroke="#c22a1e" strokeWidth="6" />
-        </g>
-      )}
-    </Doodle>
-  );
-}
-
 /** Whoever's popped up. */
-export function Popped({ face, shut, hit }: { face: milk.Face; shut: boolean; hit: boolean }) {
+export function Popped({ face, hit }: { face: milk.Face; hit: boolean }) {
   const look = hit ? 'hit' : 'up';
   switch (face) {
     case 'nigel':
@@ -327,12 +250,10 @@ export function Popped({ face, shut, hit }: { face: milk.Face; shut: boolean; hi
     case 'boris':
       return <Boris look={look} />;
     case 'rishi':
-      return <Rishi look={look} brolly={shut} />;
+      return <Rishi look={look} />;
     case 'barry':
       return <Barry mood={hit ? 'soaked' : 'proud'} />;
     case 'susan':
       return <SusansShadow />;
-    default:
-      return <Goose />;
   }
 }

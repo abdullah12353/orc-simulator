@@ -67,8 +67,7 @@ export function useEachNew<T>(items: readonly T[], id: (item: T) => string | num
   });
 }
 
-export type RoundOf<K extends MiniId> = { mini: K; seats: PlayerId[]; twist: string | null; startsAt: number; endsAt: number; play: MiniViews[K] };
-export const rivals = (view: View): PlayerId[] => (view.round?.seats ?? []).filter((id) => id !== view.me);
+export type RoundOf<K extends MiniId> = { mini: K; seats: PlayerId[]; drunk: boolean; startsAt: number; endsAt: number; play: MiniViews[K] };
 /** Whether he's in this one, or he's only just walked in. */
 export const isIn = (view: View): boolean => view.round?.seats.includes(view.me) ?? false;
 /** The last one that will do. `findLast` is too new for the phone at the bottom of somebody's drawer. */

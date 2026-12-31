@@ -85,7 +85,7 @@ function Door({ enter }: { enter: (code: string) => void }) {
         <Goose />
         <Milkshake />
       </div>
-      <p className="standfirst">Barry’s big night out. Six stupid games, two or three of you, and a paper at the end of it with your name in.</p>
+      <p className="standfirst">Barry’s big night out. Four stupid games, then the same again but drunk, and a paper at the end of it with your name in.</p>
       <button className="main" disabled={busy} onClick={() => void open()}>
         {busy ? 'Opening…' : 'Open a room'}
       </button>
@@ -121,7 +121,7 @@ function Door({ enter }: { enter: (code: string) => void }) {
           {error}
         </p>
       )}
-      <p className="quiet">A phone each, about eight minutes. It’s a parody: the politicians are cartoons, and they never said any of it. No sign-in.</p>
+      <p className="quiet">Two or three of you, a phone each, about five minutes. It’s a parody: the politicians are cartoons, and they never said any of it. No sign-in.</p>
       <OtherGame>There are other games. They need more of you.</OtherGame>
     </>
   );
