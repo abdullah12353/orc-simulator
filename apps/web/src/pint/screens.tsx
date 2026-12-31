@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { MAX_PLAYERS, MIN_PLAYERS, PAPER_MS, words, type MiniId, type PlayerId, type View } from '@orc/pint';
+import { MAX_PLAYERS, MIN_PLAYERS, PAPER_MS, words, type MiniId, type PlayerId, type View, type Where } from '@orc/pint';
 import { OtherGame } from '../games/OtherGame.tsx';
 import { Dock, Face, QrCode, Scraps } from '../party/pieces.tsx';
 import { wakeSound } from '../party/sound.ts';
 import { Barry, Boris, Goose, Milkshake, Nigel, Stool, SusansShadow, type Mood } from './art.tsx';
+import { HeckleButton } from './Heckle.tsx';
 import { allShout, everybody, fetchVoices, noise, speak } from './noises.ts';
 import { Play } from './Play.tsx';
-import { useRoom, useTicking } from './room.ts';
+import { useEachNew, useRoom, useTicking } from './room.ts';
 
 // Everything in A Pint Too Farage that isn't a round (that's ./Play.tsx): the lobby, what's next, who won it, Barry's honours,
 // and the paper.
@@ -73,6 +74,12 @@ export const Tab = ({ n, fresh = 0 }: { n: number; fresh?: number }) => (
 
 // ---- before
 
+const WHERE: readonly { is: Where; title: string; under: string }[] = [
+  { is: 'here', title: 'Same room', under: 'One phone does all the voices, so turn that one up.' },
+  { is: 'call', title: 'On a call', under: 'Every phone does the voices. Earphones in, or he’ll get Barry twice.' },
+  { is: 'apart', title: 'Miles apart', under: 'Every phone does the voices. Turn it up, and heckle him with the button.' },
+];
+
 function Lobby() {
   const { view, act } = useRoom();
   const link = `${location.origin}/pint/${view.code}`;
@@ -80,6 +87,12 @@ function Lobby() {
   const [out, setOut] = useState<PlayerId | null>(null);
   const mine = view.host === view.me;
   const here = view.players.filter((p) => !p.away).length;
+  // He's put it down while he waits. The bell over the door goes.
+  useEachNew(
+    view.players,
+    (p) => p.id,
+    () => everybody('party/bell', true),
+  );
   const share = async () => {
     try {
       if ('share' in navigator) return await navigator.share({ title: 'A Pint Too Farage', text: 'Barry’s buying. He isn’t.', url: link });
@@ -123,29 +136,28 @@ function Lobby() {
           );
         })}
       </ul>
-      {mine ? (
-        <fieldset className="length">
-          <legend>Where is everybody?</legend>
-          {[
-            { on: true, title: 'Same room', under: 'One phone does the voices' },
-            { on: false, title: 'Miles apart', under: 'They all do' },
-          ].map((x) => (
-            <label key={x.title} className={view.together === x.on ? 'on' : ''}>
-              <input type="radio" name="together" checked={view.together === x.on} onChange={() => act({ t: 'together', on: x.on })} />
-              {x.title}
-              <small>{x.under}</small>
-            </label>
-          ))}
-        </fieldset>
-      ) : (
+      <fieldset className="length where">
+        <legend>Where is everybody?</legend>
+        {WHERE.map((x) => (
+          <label key={x.is} className={view.where === x.is ? 'on' : ''}>
+            <input type="radio" name="where" checked={view.where === x.is} onChange={() => act({ t: 'where', is: x.is })} />
+            {x.title}
+          </label>
+        ))}
+        <p>{WHERE.find((x) => x.is === view.where)!.under}</p>
+      </fieldset>
+      {!mine && (
         <p className="quiet">{view.players.find((p) => p.id === view.host)?.name ?? 'The host'} starts it.</p>
       )}
       <TapBarry>Tap Barry. If you can’t hear him, turn it up. That’s half the game.</TapBarry>
-      {mine && (
+      {(mine || here >= MIN_PLAYERS) && (
         <Dock>
-          <button className="main" disabled={here < MIN_PLAYERS} onClick={() => act({ t: 'start' })}>
-            {here < MIN_PLAYERS ? 'You need a mate' : here === 2 ? 'Start, just the two of you' : 'Start, all three of you'}
-          </button>
+          {here >= MIN_PLAYERS && <HeckleButton winning={null} />}
+          {mine && (
+            <button className="main" disabled={here < MIN_PLAYERS} onClick={() => act({ t: 'start' })}>
+              {here < MIN_PLAYERS ? 'You need a mate' : here === 2 ? 'Start, just you two' : 'Start, all three'}
+            </button>
+          )}
         </Dock>
       )}
     </>
@@ -219,13 +231,14 @@ function PintGlass() {
 }
 
 /** Ready, and who isn't. */
-function Ready({ children }: { children: string }) {
+function Ready({ children, winning }: { children: string; winning: boolean }) {
   const { view, act } = useRoom();
   const seats = view.round?.seats ?? view.players.map((p) => p.id);
   const said = view.ready.includes(view.me);
   const slow = view.players.filter((p) => seats.includes(p.id) && !p.away && !view.ready.includes(p.id));
   return (
     <Dock>
+      <HeckleButton winning={winning} />
       <button
         className="main"
         disabled={said}
@@ -318,13 +331,14 @@ function Outcome() {
       </ol>
       {r.double && <p className="notice">Last orders, so the pints were double. Barry’s idea.</p>}
       <Says said={r.said} mood={r.winner === null ? 'weepy' : 'shout'} />
-      <Ready>{view.no === view.rounds - 1 ? 'Who’s won, then?' : 'Next'}</Ready>
+      <Ready winning={won}>{view.no === view.rounds - 1 ? 'Who’s won, then?' : 'Next'}</Ready>
     </>
   );
 }
 
 function Honours() {
   const { view, aloud, now } = useRoom();
+  const best = view.players.every((p) => p.pints <= (view.players.find((x) => x.id === view.me)?.pints ?? 0));
   const [shown, setShown] = useState(0);
   useTicking(1_000);
   void now;
@@ -356,7 +370,7 @@ function Honours() {
           </li>
         ))}
       </ol>
-      <Ready>Get the paper</Ready>
+      <Ready winning={best}>Get the paper</Ready>
     </>
   );
 }
@@ -380,7 +394,20 @@ function Morning() {
     if (view.champion) setTimeout(() => allShout(aloud), 700);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const [sent, setSent] = useState(false);
   if (!paper) return null;
+  const send = async () => {
+    const tab = [...view.players].sort((a, b) => b.pints - a.pints).map((p) => `${p.name} ${p.pints}`);
+    const text = `THE GUTTER HERALD\n${paper.lead.kicker}: ${paper.lead.head}\n\n${tab.join(', ')}. Think you could do better?`;
+    const url = `${location.origin}/pint`;
+    try {
+      if ('share' in navigator) return await navigator.share({ text, url });
+      await (navigator as Navigator).clipboard.writeText(`${text}\n${url}`);
+      setSent(true);
+    } catch {
+      // he changed his mind
+    }
+  };
   const sorted = [...view.players].sort((a, b) => b.pints - a.pints);
   const champ = view.players.find((p) => p.id === view.champion);
   const face = (id: PlayerId | null) => view.players.find((p) => p.id === id)?.orc ?? null;
@@ -439,7 +466,11 @@ function Morning() {
       </article>
       <TapBarry>Tap Barry for a last word. He’s got several.</TapBarry>
       <OtherGame>There are other games. They need more of you.</OtherGame>
+      <button className="send-paper" onClick={() => void send()}>
+        {sent ? 'Copied. Paste it in the group chat' : 'Send the front page to the group chat'}
+      </button>
       <Dock>
+        <HeckleButton winning={view.champion === view.me} />
         <button className="main" disabled={!read} onClick={() => act({ t: 'start' })}>
           {read ? 'Same again' : 'Read your paper'}
         </button>

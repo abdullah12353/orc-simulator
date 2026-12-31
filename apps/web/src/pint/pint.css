@@ -175,6 +175,79 @@
   text-align: left;
 }
 
+/* ---- Your orc's button, and what he comes out with. */
+.party .dock:has(.heckle) {
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: auto 1fr;
+}
+.party .heckle {
+  display: grid;
+  grid-template-columns: 3.4rem auto;
+  gap: 0.5rem;
+  align-items: center;
+  max-width: 9rem;
+  padding: 0 0.6rem 0 0;
+  border: 3px solid var(--mustard);
+  background: var(--black);
+  color: var(--froth);
+  font-weight: 600;
+  line-height: 1.05;
+  text-align: left;
+}
+.party .heckle:only-child {
+  max-width: none;
+}
+.heckle .face {
+  aspect-ratio: 1;
+}
+.heckled {
+  position: fixed;
+  z-index: 41;
+  inset: auto 1rem calc(6.2rem + env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: 5rem 1fr;
+  gap: 0.8rem;
+  align-items: center;
+  max-width: 28rem;
+  margin: 0 auto;
+  border: 4px solid var(--black);
+  background: var(--mustard);
+  color: var(--black);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.15;
+  pointer-events: none;
+}
+.heckled .face {
+  aspect-ratio: 1;
+}
+.party .heckled p {
+  margin: 0;
+  padding: 0.4rem 0.6rem 0.4rem 0;
+}
+.heckled b {
+  display: block;
+  font-size: 0.95rem;
+}
+.party .where {
+  grid-template-columns: repeat(3, 1fr);
+}
+.where label {
+  display: grid;
+  place-items: center;
+  min-height: 3rem;
+  padding: 0.4rem;
+  text-align: center;
+}
+.party .where p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.party .send-paper {
+  min-height: 3rem;
+}
+
 /* ---- Between rounds. */
 .party .round-no {
   margin-top: 0.5rem;
@@ -568,6 +641,21 @@
 .strip-top li.me {
   background: var(--mustard);
   color: var(--black);
+}
+/* What he's just done, hung off the bottom of him. */
+.strip-top li {
+  position: relative;
+}
+.strip-top li > em {
+  position: absolute;
+  z-index: 8;
+  inset: calc(100% - 0.35rem) 0 auto;
+  padding: 0.15rem 0.3rem;
+  background: #a81e14;
+  color: #fff6e6;
+  font: 400 1.05rem/1.1 var(--poster);
+  text-align: center;
+  pointer-events: none;
 }
 .strip-top .face {
   aspect-ratio: 1;
@@ -1355,6 +1443,10 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .heckled,
+  .strip-top li > em {
+    animation: slam 0.2s ease-in both;
+  }
   .strip-top strong {
     animation: bump 0.22s ease-out;
   }

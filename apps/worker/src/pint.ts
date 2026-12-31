@@ -7,7 +7,7 @@
 // stops the room being put to sleep. It's written down every couple of seconds, and whenever the game moves on.
 import { DurableObject } from 'cloudflare:workers';
 import { CODE_LETTERS, isCode, KICKED_CODE, NO_ROOM_CODE } from '@orc/party';
-import { act, isGlance, newRoom, playerByKey, Refused, setAway, tick, view, wakeAt, type FromPhone, type State, type ToPhone } from '@orc/pint';
+import { act, HECKLE_GAP_MS, isHeckle, newRoom, playerByKey, Refused, setAway, tick, view, wakeAt, type FromPhone, type State, type ToPhone } from '@orc/pint';
 import { CORS } from '@orc/server';
 import type { Env } from './env.ts';
 
@@ -54,6 +54,8 @@ export class Pint extends DurableObject<Env> {
   private savedAt = 0;
   private savedAs = -1;
   private alarmAt = 0;
+  /** When each of them last had something to say. */
+  private readonly heckled = new Map<string, number>();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -168,12 +170,12 @@ export class Pint extends DurableObject<Env> {
     const now = Date.now();
     try {
       if (message?.type === 'hello') await this.hello(ws, s, message, now);
-      else if (message?.type === 'glance') {
-        if (!id || s.phase !== 'play' || !isGlance(message.at)) return;
-        for (const o of this.ctx.getWebSockets()) {
-          const who = this.playerOn(o);
-          if (who && who !== id) this.tell(o, { type: 'glance', who: id, at: message.at });
-        }
+      else if (message?.type === 'heckle') {
+        // Not in the middle of a round. Barry's talking, and somebody might be listening for ORDER.
+        if (!id || !s.players.some((p) => p.id === id) || s.phase === 'play' || !isHeckle(message) || now < (this.heckled.get(id) ?? 0) + HECKLE_GAP_MS) return;
+        this.heckled.set(id, now);
+        // Him as well, so it's the same for everybody.
+        for (const o of this.ctx.getWebSockets()) if (this.playerOn(o)) this.tell(o, { type: 'heckle', who: id, mood: message.mood, n: message.n });
       } else if (message?.type === 'do') {
         // Joining is `hello`'s: it's the phone's key that makes a player.
         if (!id || typeof message.action !== 'object' || message.action === null || message.action.t === 'join') return;

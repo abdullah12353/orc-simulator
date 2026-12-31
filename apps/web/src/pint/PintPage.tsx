@@ -1,14 +1,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { banks, isCode, MAX_NAME } from '@orc/party';
-import type { PlayerId } from '@orc/pint';
 import { OtherGame } from '../games/OtherGame.tsx';
 import { Face, listed } from '../party/pieces.tsx';
 import { fetchPictures } from '../party/pictures.ts';
-import { wakeSound } from '../party/sound.ts';
+import { mixWithCalls, wakeSound } from '../party/sound.ts';
 import { Barry, Boris, Goose, Milkshake, Nigel, Rishi } from './art.tsx';
 import { aliasOf } from './happenings.tsx';
+import { Heckles } from './Heckle.tsx';
 import { fetchNoises } from './noises.ts';
-import { RoomContext, type Room } from './room.ts';
+import { RoomContext, type Heard, type Room } from './room.ts';
 import { Screen, Title } from './screens.tsx';
 import { lastName, openRoom, PintSocket, type Line } from './socket.ts';
 import '../party/party.css';
@@ -131,14 +131,14 @@ function Inside({ code, leave }: { code: string; leave: () => void }) {
   const [line, setLine] = useState<Line>({ at: 'connecting' });
   const [refused, setRefused] = useState<string | null>(null);
   const socket = useRef<PintSocket | null>(null);
-  const glances = useRef(new Map<PlayerId, [number, number]>()).current;
+  const [heard, setHeard] = useState<readonly Heard[]>([]);
   const latest = useRef(line);
   latest.current = line;
   useEffect(() => {
-    const s = new PintSocket(code, setLine, setRefused, (who, at) => void glances.set(who, at));
+    const s = new PintSocket(code, setLine, setRefused, (who, { mood, n }) => setHeard((all) => [...all.slice(-3), { id: (all.at(-1)?.id ?? 0) + 1, who, mood, n, at: Date.now() }]));
     socket.current = s;
     return () => s.stop();
-  }, [code, glances]);
+  }, [code]);
   useEffect(() => {
     if (!refused) return;
     const t = setTimeout(() => setRefused(null), 3_500);
@@ -151,14 +151,12 @@ function Inside({ code, leave }: { code: string; leave: () => void }) {
   useEffect(() => {
     // In braces: newer browsers answer a promise, which React would take for a clean-up.
     void scrollTo(0, 0);
-    glances.clear();
-  }, [place, glances]);
+  }, [place]);
 
   // These don't change, so nothing in a round has to be set up again because somebody else did something.
   const does = useMemo(() => {
     const at = () => (latest.current.at === 'in' ? latest.current : null);
     const now = () => Date.now() - (at()?.skew ?? 0);
-    let glanced = 0;
     return {
       now,
       act: (action: Parameters<Room['act']>[0]) => socket.current?.do(action, now()),
@@ -166,13 +164,12 @@ function Inside({ code, leave }: { code: string; leave: () => void }) {
         const here = at();
         if (here) socket.current?.do({ t: 'mini', at: here.view.at, do: what }, now());
       },
-      glance: (what: [number, number]) => {
-        if (Date.now() - glanced < 200) return;
-        glanced = Date.now();
-        socket.current?.glance(what);
-      },
+      heckle: (what: Parameters<Room['heckle']>[0]) => socket.current?.heckle(what),
     };
   }, []);
+
+  const where = line.at === 'in' ? line.view.where : null;
+  useEffect(() => mixWithCalls(where === 'call'), [where]);
 
   if (line.at === 'connecting') return <p className="quiet waiting-room">Getting them in…</p>;
   if (line.at === 'no-room' || line.at === 'kicked') {
@@ -192,8 +189,8 @@ function Inside({ code, leave }: { code: string; leave: () => void }) {
   const room: Room = {
     ...does,
     view,
-    glances,
-    aloud: !view.together || view.host === view.me,
+    heard,
+    aloud: view.where !== 'here' || view.host === view.me,
     nameOf: (id) => aliasOf(view, does.now(), id) ?? view.players.find((p) => p.id === id)?.name ?? 'somebody',
   };
   return (
@@ -204,6 +201,7 @@ function Inside({ code, leave }: { code: string; leave: () => void }) {
         </p>
       )}
       <Screen />
+      <Heckles />
       <div className="refused" role="alert">
         {refused && <p>{refused}</p>}
       </div>

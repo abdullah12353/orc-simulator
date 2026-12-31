@@ -1,8 +1,8 @@
 // A phone's line to its room of A Pint Too Farage. It's the goose game's (../goose/socket.ts), copied like the others so that
 // they stay exactly as they are, with two things more: it says when somebody did something, because this game's quick
-// enough for a bad signal to matter, and it passes on what he's in the middle of, for the others to look at.
+// enough for a bad signal to matter, and it passes on what the orcs shout at each other between rounds.
 import { KICKED_CODE, NO_ROOM_CODE } from '@orc/party';
-import type { Action, FromPhone, PlayerId, ToPhone, View } from '@orc/pint';
+import type { Action, FromPhone, Heckle, PlayerId, ToPhone, View } from '@orc/pint';
 import { WORKER_URL } from '../worker-url.ts';
 
 const PING_MS = 15_000;
@@ -64,13 +64,13 @@ export class PintSocket {
   private readonly code: string;
   private readonly onLine: (line: Line) => void;
   private readonly onRefused: (line: string) => void;
-  private readonly onGlance: (who: PlayerId, at: [number, number]) => void;
+  private readonly onHeckle: (who: PlayerId, what: Heckle) => void;
 
-  constructor(code: string, onLine: (line: Line) => void, onRefused: (line: string) => void, onGlance: (who: PlayerId, at: [number, number]) => void) {
+  constructor(code: string, onLine: (line: Line) => void, onRefused: (line: string) => void, onHeckle: (who: PlayerId, what: Heckle) => void) {
     this.code = code;
     this.onLine = onLine;
     this.onRefused = onRefused;
-    this.onGlance = onGlance;
+    this.onHeckle = onHeckle;
     document.addEventListener('visibilitychange', this.back);
     window.addEventListener('online', this.back);
     window.addEventListener('pageshow', this.back);
@@ -96,8 +96,8 @@ export class PintSocket {
   do(action: Action, when?: number): void {
     if (!this.send({ type: 'do', action, ...(when === undefined ? {} : { when: Math.round(when) }) })) this.onRefused('No signal. Hold on, it’s coming back.');
   }
-  glance(at: [number, number]): void {
-    this.send({ type: 'glance', at });
+  heckle(what: Heckle): void {
+    this.send({ type: 'heckle', ...what });
   }
 
   private send(message: FromPhone): boolean {
@@ -144,7 +144,7 @@ export class PintSocket {
       this.tries = 0;
       if (e.data === 'pong') return;
       const m = JSON.parse(e.data) as ToPhone;
-      if (m.type === 'glance') return this.onGlance(m.who, m.at);
+      if (m.type === 'heckle') return this.onHeckle(m.who, m);
       if (m.type === 'state') {
         this.skews = [...this.skews.slice(-19), Date.now() - m.now];
         this.set({ at: 'in', view: m.view, skew: Math.min(...this.skews), live: true });
