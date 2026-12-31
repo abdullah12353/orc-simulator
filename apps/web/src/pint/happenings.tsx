@@ -249,7 +249,7 @@ function After({ h }: { h: Happening }) {
           <p>Stand there and think about what you’ve done.</p>
         </div>
       );
-    if (h.after && t < ended + 2_200) return <Wisdom said={h.after} />;
+    if (h.after && t < ended + words.sayingIt(h.after)) return <Wisdom said={h.after} />;
   }
   const since = wonAt.current === null ? (winner ? 0 : Infinity) : t - wonAt.current;
   if (h.kind === 'barry' && winner && since < 1_700)

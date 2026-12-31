@@ -10,8 +10,13 @@ export interface Said {
   line: string;
   clip?: string;
 }
-const barry = (line: string, clip?: string): Said => ({ who: 'barry', line, ...(clip ? { clip: `barry/${clip}` } : {}) });
-const orc = (who: Speaker, line: string, clip?: string): Said => ({ who, line, ...(clip ? { clip: `party/${who}-${clip}` } : {}) });
+/** `said-` is one that was recorded for this game (voices/pint.json). The rest belong to the other two. */
+const ours = (clip: string) => clip.startsWith('said-');
+const barry = (line: string, clip: string): Said => ({ who: 'barry', line, clip: ours(clip) ? `pint/${clip}` : `barry/${clip}` });
+const orc = (who: Speaker, line: string, clip: string): Said => ({ who, line, clip: ours(clip) ? `pint/${who}-${clip}` : `party/${who}-${clip}` });
+
+/** How long he takes to say it, near enough, and so how long it's up for. */
+export const sayingIt = ({ line }: Said): number => Math.max(3_600, 900 + line.length * 80);
 
 export interface About {
   title: string;
@@ -85,13 +90,13 @@ export const GAMES: Readonly<Record<MiniId, About>> = {
 
 /** What Barry says while everybody's reading the rules. */
 export const BEFORE: Readonly<Record<MiniId, readonly Said[]>> = {
-  milk: [barry('That’s not littering. That’s free speech, with a straw.'), barry('I’ve met him, you know. Shook me hand. Never got it back.'), barry('Mind me shirt. It’s me going-home shirt. Nine years I’ve been saving it.')],
-  pour: [barry('Forty years I’ve been drinking pints. I could pull one asleep. I have.'), barry('It’s all in the wrist. And the elbow. And me doctor says the liver.'), barry('You can’t get that in Brussels!', 'brussels')],
-  spin: [barry('I’d make a lovely minister. I’ve never told a lie, and that’s me first one.'), barry('Never trust a politician. Trust me. I’ve got no idea.'), barry('You should be in Parliament, my son!', 'cheer-6')],
-  harbour: [barry('I had a boat. Beautiful, she was. I took back control of her and she sank.'), barry('What we want’s less rules. And a rule that says so.'), barry('Put it back in the cage!', 'cage')],
-  hide: [barry('Is that Susan? I’m not here!', 'not-here'), barry('I’m not frightened of her. I’m just more comfortable in a barrel.'), barry('Has anybody got a hat I can live in?', 'wince-3')],
-  roll: [barry('I put all me savings in a sausage roll once. Best nine minutes of me life.'), barry('Economics is easy. You have a pound, and then you’ve got a pint.'), barry('Look at the size of that sausage!', 'sausage')],
-  order: [barry('That’s my stool, as it goes. But I respect the process.'), barry('This is how we ran an empire. Shouting, and somebody else’s chair.'), orc('krug', 'My mum could do better than that!', 'heckle-4')],
+  milk: [barry('That’s not littering. That’s free speech, with a straw.', 'said-straw'), barry('I’ve met him, you know. Shook me hand. Never got it back.', 'said-hand'), barry('Mind me shirt. It’s me going-home shirt. Nine years I’ve been saving it.', 'said-shirt')],
+  pour: [barry('Forty years I’ve been drinking pints. I could pull one asleep. I have.', 'said-asleep'), barry('It’s all in the wrist. And the elbow. And me doctor says the liver.', 'said-wrist'), barry('You can’t get that in Brussels!', 'brussels')],
+  spin: [barry('I’d make a lovely minister. I’ve never told a lie, and that’s me first one.', 'said-minister'), barry('Never trust a politician. Trust me. I’ve got no idea.', 'said-trust'), barry('You should be in Parliament, my son!', 'cheer-6')],
+  harbour: [barry('I had a boat. Beautiful, she was. I took back control of her and she sank.', 'said-sank'), barry('What we want’s less rules. And a rule that says so.', 'said-rule'), barry('Put it back in the cage!', 'cage')],
+  hide: [barry('Is that Susan? I’m not here!', 'not-here'), barry('I’m not frightened of her. I’m just more comfortable in a barrel.', 'said-barrel'), barry('Has anybody got a hat I can live in?', 'wince-3')],
+  roll: [barry('I put all me savings in a sausage roll once. Best nine minutes of me life.', 'said-savings'), barry('Economics is easy. You have a pound, and then you’ve got a pint.', 'said-economics'), barry('Look at the size of that sausage!', 'sausage')],
+  order: [barry('That’s my stool, as it goes. But I respect the process.', 'said-stool'), barry('This is how we ran an empire. Shouting, and somebody else’s chair.', 'said-empire'), orc('krug', 'My mum could do better than that!', 'heckle-4')],
 };
 
 /** Somebody's won. `{who}`'s him. */
@@ -100,23 +105,23 @@ export const WON: readonly Said[] = [
   barry('That’s why I love this place!', 'cheer-2'),
   barry('Pork scratchings for that orc!', 'cheer-3'),
   barry('Get in! I’ve never been so proud!', 'cheer-4'),
-  barry('I taught {who} that. I taught him everything, and he’s forgotten most of it.'),
-  barry('That’s the greatest thing I’ve ever seen. I was facing the wrong way.'),
-  barry('Ring the Palace. No, ring me mate Clive. He’ll know somebody at the Palace.'),
-  barry('{who}’s a genius. I’ve always said it. I said it about a dog once.'),
-  barry('That’s a victory for common sense! And for {who}, who hasn’t got any!'),
+  barry('I taught {who} that. I taught him everything, and he’s forgotten most of it.', 'said-taught'),
+  barry('That’s the greatest thing I’ve ever seen. I was facing the wrong way.', 'said-greatest'),
+  barry('Ring the Palace. No, ring me mate Clive. He’ll know somebody at the Palace.', 'said-palace'),
+  barry('{who}’s a genius. I’ve always said it. I said it about a dog once.', 'said-genius'),
+  barry('That’s a victory for common sense! And for {who}, who hasn’t got any!', 'said-sense'),
 ];
 /** Nobody has. He's thrilled anyway. */
 export const DREW: readonly Said[] = [
-  barry('Nobody won! That’s sovereignty, that is!'),
-  barry('A draw! Last time this country had a draw, it had socks in it!'),
+  barry('Nobody won! That’s sovereignty, that is!', 'said-nobody'),
+  barry('A draw! Last time this country had a draw, it had socks in it!', 'said-draw'),
   barry('No deal! No deal! Go on, then!', 'deal'),
 ];
 /** It was a catastrophe, whoever won it. */
 export const DREADFUL: readonly Said[] = [
-  barry('That went exactly to plan. I’d show you the plan, but it was on that beer mat.'),
-  barry('This is Brussels, this is. They’ve got a man in here. He’s dressed as a fruit machine.'),
-  barry('Everything’s under control. That bit’s meant to be on fire.'),
+  barry('That went exactly to plan. I’d show you the plan, but it was on that beer mat.', 'said-plan'),
+  barry('This is Brussels, this is. They’ve got a man in here. He’s dressed as a fruit machine.', 'said-machine'),
+  barry('Everything’s under control. That bit’s meant to be on fire.', 'said-fire'),
   barry('Everybody stay calm. Where’s the back door?', 'wince-4'),
   barry('It’s fine, I know the bloke!', 'bloke'),
 ];
@@ -136,15 +141,15 @@ export const WISDOM: readonly Said[] = [
   barry('I’ve won the meat raffle!', 'raffle'),
   barry('Who wants to see my scar?', 'scar'),
   barry('I’ll have what the ogre’s having!', 'ogre'),
-  barry('Never wash a cup. That’s how you get foreign germs. Keep the British ones in.'),
-  barry('You know who didn’t have Wi-Fi? Nelson. And he was up a pole for two hundred years.'),
-  barry('If you’re cold, put a flag on. If you’re still cold, it’s the wrong flag.'),
-  barry('Straight bananas? In MY day a banana had to earn its bend!'),
-  barry('I went abroad once. They’d moved it.'),
-  barry('A man’s home is his castle. That’s why I’m in the pub.'),
-  barry('I don’t need a doctor. I’ve got a mate who’s watched one.'),
-  barry('We won two world wars, and I’d have been at both if I’d been told.'),
-  barry('Three lions on me shirt! And a bit of egg! And I’m proud of the egg!'),
+  barry('Never wash a cup. That’s how you get foreign germs. Keep the British ones in.', 'said-germs'),
+  barry('You know who didn’t have Wi-Fi? Nelson. And he was up a pole for two hundred years.', 'said-nelson'),
+  barry('If you’re cold, put a flag on. If you’re still cold, it’s the wrong flag.', 'said-flag'),
+  barry('Straight bananas? In MY day a banana had to earn its bend!', 'said-bend'),
+  barry('I went abroad once. They’d moved it.', 'said-abroad'),
+  barry('A man’s home is his castle. That’s why I’m in the pub.', 'said-castle'),
+  barry('I don’t need a doctor. I’ve got a mate who’s watched one.', 'said-doctor'),
+  barry('We won two world wars, and I’d have been at both if I’d been told.', 'said-wars'),
+  barry('Three lions on me shirt! And a bit of egg! And I’m proud of the egg!', 'said-lions'),
   orc('krug', 'I’ve left the oven on, ain’t I. I ain’t even got an oven.', 'mutter-1'),
   orc('krug', 'Do I look clever? I’m doin’ me clever face.', 'mutter-2'),
   orc('mudgut', 'I could murder a badger.', 'mutter-4'),
@@ -158,14 +163,14 @@ export const WISDOM: readonly Said[] = [
   orc('skagrot', 'Did you hear that? Somethin’s breathin’. Oh. It’s me.', 'mutter-1'),
   orc('skagrot', 'I fought a goose once, for charity. Goose won. Kept the money, an’ all.', 'banter-6'),
   orc('skagrot', 'He’s lyin’! Look at his ears!', 'heckle-2'),
-  { who: 'skagrot', line: 'WHO’S HAD ME CRISPS? THIS MEANS WAR! …They’re in me hand. THE WAR’S STILL ON!' },
-  { who: 'skagrot', line: 'I’ve ate somebody’s beer mat. Bit dry. Seven out of ten.' },
-  { who: 'skagrot', line: 'TREASON! …Dunno. Just felt like there was some.' },
+  orc('skagrot', 'WHO’S HAD ME CRISPS? THIS MEANS WAR! …They’re in me hand. THE WAR’S STILL ON!', 'said-crisps'),
+  orc('skagrot', 'I’ve ate somebody’s beer mat. Bit dry. Seven out of ten.', 'said-mat'),
+  orc('skagrot', 'TREASON! …Dunno. Just felt like there was some.', 'said-treason'),
 ];
 
 /** She's at the window. He goes to pieces, and then he's straight back to normal. */
 export const PANIC: readonly Said[] = [barry('If that’s Susan, I’ve just left!', 'ring-2'), barry('I’m not here! I’ve never been here!', 'ring-3'), barry('Right. Somebody put a coat over me.', 'wince-6'), barry('Tell her I’m on me way! I’m always on me way!', 'ring-5'), barry('Nobody panic! Act natural! Not THAT natural!', 'ring-6')];
-export const GONE: readonly Said[] = [barry('Has she gone? Same again, lads?', 'gone'), barry('As I was saying. Free man.'), barry('Never even noticed her. What? No, that’s condensation.')];
+export const GONE: readonly Said[] = [barry('Has she gone? Same again, lads?', 'gone'), barry('As I was saying. Free man.', 'said-free'), barry('Never even noticed her. What? No, that’s condensation.', 'said-condensation')];
 
 /** What everybody's called while Skagrot's Prime Minister. */
 export const RENAMED: readonly string[] = ['Keith', 'Other Keith', 'Definitely Barry', 'The Accused', 'Turnip', 'Lord Crisps', 'Him', 'Not Him', 'Lady Keith'];

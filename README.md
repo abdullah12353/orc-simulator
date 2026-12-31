@@ -60,6 +60,7 @@ code and no sign-in, and they never touch Postgres.
 npm run barry            # all of them on this machine's Wi-Fi, for real phones or several at once on one screen. Nothing's deployed
 npm run barry:audio      # make its sounds again, and cut Barry's lines from voices/takes/barry/ (needs ffmpeg)
 npm run pint:audio       # make A Pint Too Farage's sounds again, and cut its shouts from video/barry/lines/ (needs ffmpeg)
+npm run pint:voices      # record what Barry and Skagrot say in it (voices/pint.json). It costs ElevenLabs credits; add -- --dry to see how many
 ```
 
 `/pint/table` is two phones of A Pint Too Farage in one window, and `/pint/table?phones=3` is three. Its politicians and its

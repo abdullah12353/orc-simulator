@@ -1,0 +1,85 @@
+{
+  "model": "eleven_v4",
+  "between": " [pause] ",
+  "takes": [
+    {
+      "voice": "ga5RMF50FQgHO45flCJg",
+      "style": "[raspy, dead proud, chatting in a pub, strong Cockney accent]",
+      "lines": {
+        "said-straw": "That's not litterin'. That's free speech, wiv a straw.",
+        "said-hand": "I've met 'im, you know. Shook me 'and. Never got it back.",
+        "said-shirt": "Mind me shirt. It's me goin'-'ome shirt. Nine years I've been savin' it.",
+        "said-asleep": "Forty years I've been drinkin' pints. I could pull one asleep. I 'ave.",
+        "said-wrist": "It's all in the wrist. And the elbow. And me doctor says the liver.",
+        "said-minister": "I'd make a lovely minister. I've never told a lie, an' that's me first one.",
+        "said-trust": "Never trust a politician. Trust me. I've got no idea."
+      }
+    },
+    {
+      "voice": "ga5RMF50FQgHO45flCJg",
+      "style": "[raspy, dead proud, chatting in a pub, strong Cockney accent]",
+      "lines": {
+        "said-sank": "I 'ad a boat. Beautiful, she was. I took back control of 'er, an' she sank.",
+        "said-rule": "What we want's less rules. An' a rule that says so.",
+        "said-barrel": "I'm not frightened of 'er. I'm just more comfortable in a barrel.",
+        "said-savings": "I put all me savin's in a sausage roll once. Best nine minutes o' me life.",
+        "said-economics": "Economics is easy. You 'ave a pound, an' then you've got a pint.",
+        "said-stool": "That's my stool, as it goes. But I respect the process.",
+        "said-empire": "This is 'ow we ran an empire. Shoutin', an' somebody else's chair."
+      }
+    },
+    {
+      "voice": "ga5RMF50FQgHO45flCJg",
+      "style": "[raspy, shouting, strong Cockney accent, over the moon]",
+      "lines": {
+        "said-taught": "I taught 'im that! I taught 'im everything, an' 'e's forgotten most of it!",
+        "said-greatest": "That's the greatest thing I've ever seen! I was facin' the wrong way!",
+        "said-palace": "Ring the Palace! No, ring me mate Clive! 'E'll know somebody at the Palace!",
+        "said-genius": "That lad's a genius! I've always said it! I said it about a dog once.",
+        "said-sense": "That's a victory for common sense! An' for 'im, 'oo 'asn't got any!",
+        "said-nobody": "Nobody won! That's sovereignty, that is!",
+        "said-draw": "A draw! Last time this country 'ad a draw, it 'ad socks in it!"
+      }
+    },
+    {
+      "voice": "ga5RMF50FQgHO45flCJg",
+      "style": "[raspy, calm and completely certain, strong Cockney accent]",
+      "lines": {
+        "said-plan": "That went exactly to plan. I'd show you the plan, but it was on that beer mat.",
+        "said-machine": "This is Brussels, this is. They've got a man in 'ere. 'E's dressed as a fruit machine.",
+        "said-fire": "Everything's under control. That bit's meant to be on fire.",
+        "said-free": "As I was sayin'. Free man.",
+        "said-condensation": "Never even noticed 'er. What? No, that's condensation."
+      }
+    },
+    {
+      "voice": "ga5RMF50FQgHO45flCJg",
+      "style": "[raspy, dead proud, giving advice in a pub, strong Cockney accent]",
+      "lines": {
+        "said-germs": "Never wash a cup. That's 'ow you get foreign germs. Keep the British ones in.",
+        "said-nelson": "You know 'oo didn't 'ave Wi-Fi? Nelson. An' 'e was up a pole for two 'undred years.",
+        "said-flag": "If you're cold, put a flag on. If you're still cold, it's the wrong flag.",
+        "said-abroad": "I went abroad once. They'd moved it.",
+        "said-castle": "A man's 'ome is 'is castle. That's why I'm in the pub."
+      }
+    },
+    {
+      "voice": "ga5RMF50FQgHO45flCJg",
+      "style": "[raspy, dead proud, getting worked up, strong Cockney accent]",
+      "lines": {
+        "said-doctor": "I don't need a doctor. I've got a mate 'oo's watched one.",
+        "said-bend": "Straight bananas? In MY day, a banana 'ad to EARN its bend!",
+        "said-wars": "We won two world wars, an' I'd 'ave been at both if I'd been told.",
+        "said-lions": "Free lions on me shirt! An' a bit of egg! An' I'm proud o' the egg!"
+      }
+    },
+    {
+      "voice": "0qC8I8r0yuV4C824ARx4",
+      "lines": {
+        "skagrot-said-crisps": "[roaring] WHO'S HAD ME CRISPS? THIS MEANS WAR! [quietly] They're in me hand. [roaring] THE WAR'S STILL ON!",
+        "skagrot-said-mat": "[thoughtful] I've ate somebody's beer mat. Bit dry. Seven out of ten.",
+        "skagrot-said-treason": "[roaring] TREASON! [quietly] Dunno. Just felt like there was some."
+      }
+    }
+  ]
+}
