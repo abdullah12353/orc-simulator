@@ -246,6 +246,11 @@
   outline: 0;
 }
 
+.shut-sign {
+  text-align: center;
+  text-wrap: balance;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .playbill {
     animation: rise 0.35s ease-out backwards;

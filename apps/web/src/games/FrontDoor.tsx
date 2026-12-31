@@ -5,7 +5,8 @@ import { CardFace } from '../goose/cards.tsx';
 import { Face, Goose } from '../party/pieces.tsx';
 import { Boris, Milkshake, Nigel } from '../pint/art.tsx';
 import { WORKER_URL } from '../worker-url.ts';
-import { gameWith } from './which-game.ts';
+import { isShut } from './shut.ts';
+import { gameWith, GAMES } from './which-game.ts';
 import '../party/party.css';
 import '../barry/barry.css';
 import './games.css';
@@ -18,18 +19,22 @@ export const FrontDoor = () => (
     <h1 className="nameplate-title">Orc Nonsense</h1>
     <h2 className="headline">What’ll it be?</h2>
     <nav className="playbills" aria-label="The games">
-      <a className="playbill for-moat" href="/party">
-        <Orcs />
-        <h3>Moat Means Moat</h3>
-        <p>You’re the government. One of you’s a goose.</p>
-        <small>20 minutes, mostly shouting</small>
-      </a>
-      <a className="playbill for-pub" href="/barry">
-        <Him />
-        <h3>Where’s Barry?</h3>
-        <p>He’s in the pub. His wife’s on the phone. Lie.</p>
-        <small>10 minutes, mostly lying</small>
-      </a>
+      {!isShut('party') && (
+        <a className="playbill for-moat" href="/party">
+          <Orcs />
+          <h3>Moat Means Moat</h3>
+          <p>You’re the government. One of you’s a goose.</p>
+          <small>20 minutes, mostly shouting</small>
+        </a>
+      )}
+      {!isShut('barry') && (
+        <a className="playbill for-pub" href="/barry">
+          <Him />
+          <h3>Where’s Barry?</h3>
+          <p>He’s in the pub. His wife’s on the phone. Lie.</p>
+          <small>10 minutes, mostly lying</small>
+        </a>
+      )}
       <a className="playbill for-cards" href="/goose">
         <Hand />
         <h3>Who’s Got the Goose?</h3>
@@ -105,7 +110,7 @@ function CodeBox() {
     setLooking(true);
     setError(null);
     try {
-      const game = await gameWith((g) => new WebSocket(`${WORKER_URL.replace(/^http/, 'ws')}/${g}/${code}/live`));
+      const game = await gameWith((g) => new WebSocket(`${WORKER_URL.replace(/^http/, 'ws')}/${g}/${code}/live`), GAMES.filter((g) => !isShut(g)));
       if (game) return location.assign(`/${game}/${code}`);
       setError(`There’s no ${code}. It’s been and gone, or somebody’s having you on.`);
     } catch {

@@ -91,3 +91,15 @@ test('and it doesn’t wait for ever', async (t) => {
   await assert.rejects(answer, /no answer/);
   assert.ok(lines.barry.hungUp);
 });
+
+test('it only asks the games it’s told to, so one that’s shut is never rung', async () => {
+  const rung: Game[] = [];
+  const answer = gameWith((game) => {
+    rung.push(game);
+    const line = new Line();
+    setImmediate(() => line.noRoom());
+    return line as unknown as WebSocket;
+  }, ['goose', 'pint']);
+  assert.equal(await answer, null);
+  assert.deepEqual(rung, ['goose', 'pint']);
+});

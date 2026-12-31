@@ -22,10 +22,10 @@ function hasRoom(line: WebSocket): Promise<boolean> {
   });
 }
 
-/** The game with a room by this code, or null if none of them's got one. Throws if one of them never answered, because that isn't a no. */
-export function gameWith(ring: (game: Game) => WebSocket): Promise<Game | null> {
+/** Which of `games` has a room by this code, or null if none of them's got one. Throws if one of them never answered, because that isn't a no. */
+export function gameWith(ring: (game: Game) => WebSocket, games: readonly Game[] = GAMES): Promise<Game | null> {
   return new Promise((resolve, reject) => {
-    const asked = GAMES.map(async (game) => {
+    const asked = games.map(async (game) => {
       const yes = await hasRoom(ring(game));
       // The first yes is the answer. Whatever comes after it doesn't count.
       if (yes) resolve(game);

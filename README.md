@@ -53,7 +53,7 @@ ORC_DB_URL=<url> npm run db:migrate   # apply the migrations not yet applied to 
 ## Party games
 
 Moat Means Moat is at `/party`, Where's Barry? is at `/barry`, Who's Got the Goose? is at `/goose` and A Pint Too Farage
-is at `/pint`. The last one's for two or three, and the others want more. The front door at `/games` offers all four, and takes a code for a room in any of them. They're for phones round one table, with a room
+is at `/pint`. The last one's for two or three, and the others want more. The front door at `/games` offers the ones that are open, and takes a code for a room in any of those. Moat Means Moat and Where's Barry? are shut while they're put right: `apps/web/src/games/shut.ts` is the list, and in dev they still play at their own addresses. They're for phones round one table, with a room
 code and no sign-in, and they never touch Postgres.
 
 ```sh
