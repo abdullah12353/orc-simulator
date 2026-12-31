@@ -1,11 +1,13 @@
-// The sounds in A Pint Too Farage, as small MP3s in apps/web/public/audio/pint/. Nothing here was recorded for it:
+// The sounds in A Pint Too Farage, as small MP3s in apps/web/public/audio/pint/. There are three kinds:
 // - the orcs shouting Barry's name, and saying they're him, are cut out of his film's takes (video/barry/script.mjs says
 //   where), so they're the same voices;
+// - Barry's and Skagrot's own lines, which are recorded as voices/takes/pint/*.mp3 (./pint-voices.mjs, git-ignored). If
+//   they aren't here, the ones in the game are left as they are;
 // - splats, glugs, stamps and the rest are made here out of sums and noise, for nothing.
 // Everything else the game plays belongs to the other two (./party-audio.mjs, ./barry-audio.mjs). Needs ffmpeg.
 // `npm run pint:audio`
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { IS_BARRY, NAME } from '../video/barry/script.mjs';
@@ -164,4 +166,14 @@ rmSync(tmp, { recursive: true });
 for (const [as, where] of [['name', NAME], ['barry', IS_BARRY]]) {
   for (const [orc, [from, to]] of Object.entries(where)) ffmpeg(['-ss', String(from), '-t', String(to - from), '-i', join(LINES, `${orc}.mp3`), '-af', 'loudnorm=I=-14:TP=-1.5', '-b:a', '80k'], `${as}-${orc}`);
 }
-console.log(`${Object.keys(SOUNDS).length + Object.keys(NAME).length * 2} sounds.`);
+const quiet = 'silenceremove=start_periods=1:start_threshold=-48dB';
+let recorded = 0;
+for (const { lines } of JSON.parse(readFileSync(join(ROOT, 'voices', 'pint.json'), 'utf8')).takes) {
+  for (const name of Object.keys(lines)) {
+    const take = join(ROOT, 'voices', 'takes', 'pint', `${name}.mp3`);
+    if (!existsSync(take)) continue;
+    ffmpeg(['-i', take, '-af', `${quiet},areverse,${quiet},areverse,loudnorm=I=-14:TP=-1.5`, '-b:a', '80k'], name);
+    recorded++;
+  }
+}
+console.log(`${Object.keys(SOUNDS).length + Object.keys(NAME).length * 2} sounds, and ${recorded} lines.`);

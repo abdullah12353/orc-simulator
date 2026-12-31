@@ -2,7 +2,7 @@
 // can have one at the same moment. What they do to the game is done by the phone (it's upside down, it's dark, there's a
 // slide in the way), and it's the same for everybody. The room only needs telling who got there first.
 import type { Dice, MiniId, PlayerId } from './mini.ts';
-import { GONE, PANIC, WISDOM, type Said } from './words.ts';
+import { GONE, PANIC, sayingIt, WISDOM, type Said } from './words.ts';
 
 export type Kind =
   /** Susan's at the window: nobody touch anything. */
@@ -71,12 +71,14 @@ export function plan(mini: MiniId, from: number, to: number, round: number, had:
   let bag = GOES_WITH[mini].filter((k) => !RARE.includes(k) || dice.chance(0.3));
   const slot = (long - 11_000) / Math.max(1, many);
   let id = 1;
-  const add = (kind: Kind, at: number) => {
-    const said = kind === 'wisdom' ? WISDOM : kind === 'susan' ? PANIC : null;
+  /** `room` is how long there is for it, if that matters: nobody gets cut off halfway through his wisdom. */
+  const add = (kind: Kind, at: (ms: number) => number, room = Infinity) => {
+    const said = kind === 'wisdom' ? WISDOM.filter((x) => sayingIt(x) <= room) : kind === 'susan' ? PANIC : null;
     const unsaid = said?.filter((x) => !had.includes(x.line)) ?? [];
     const line = said ? dice.pick(unsaid.length > 0 ? unsaid : said) : null;
     if (line) had.push(line.line);
-    out.push({ id: id++, kind, at: Math.round(at), ms: LASTS[kind], seed: dice.below(1_000_000), said: line, after: kind === 'susan' ? dice.pick(GONE) : null, won: [], caught: [] });
+    const ms = kind === 'wisdom' ? sayingIt(line!) : LASTS[kind];
+    out.push({ id: id++, kind, at: Math.round(at(ms)), ms, seed: dice.below(1_000_000), said: line, after: kind === 'susan' ? dice.pick(GONE) : null, won: [], caught: [] });
   };
   for (let i = 0; i < many && bag.length > 0; i++) {
     const at = from + 5_500 + slot * (i + dice.between(0.05, 0.6));
@@ -84,15 +86,15 @@ export function plan(mini: MiniId, from: number, to: number, round: number, had:
     const kind = dice.pick(fresh.length > 0 ? fresh : bag);
     bag = bag.filter((k) => k !== kind);
     had.push(`happening.${kind}`);
-    add(kind, at);
+    add(kind, () => at);
   }
   // And he's always got something to say, somewhere there's a gap.
-  const gaps = [...out.map((h) => ({ from: h.at + Math.min(h.ms, 9_000) + 600, to: 0 })), { from: from + 1_500, to: 0 }]
+  const gaps = [...out.map((h) => ({ from: h.at + Math.min(h.ms, 9_000) + (h.after ? sayingIt(h.after) : 600), to: 0 })), { from: from + 1_500, to: 0 }]
     .map((g) => ({ from: g.from, to: Math.min(...out.map((h) => h.at).filter((t) => t > g.from), to - 3_000) - 400 }))
     .filter((g) => g.to - g.from > LASTS.wisdom);
   if (gaps.length > 0 && mini !== 'hide') {
     const g = dice.pick(gaps);
-    add('wisdom', dice.between(g.from, g.to - LASTS.wisdom));
+    add('wisdom', (ms) => dice.between(g.from, g.to - ms), g.to - g.from);
   }
   return out.sort((a, b) => a.at - b.at);
 }

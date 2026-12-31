@@ -17,6 +17,7 @@
     "barry": "node scripts/barry-try.mjs",
     "barry:audio": "node scripts/barry-audio.mjs",
     "pint:audio": "node scripts/pint-audio.mjs",
+    "pint:voices": "node scripts/pint-voices.mjs",
     "test:db": "node scripts/test-db.mjs",
     "db:migrate": "node scripts/migrate.mjs",
     "audio:placeholders": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/placeholder-audio.ts",
