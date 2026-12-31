@@ -1,35 +1,27 @@
 import { useEffect, useRef, type ComponentType, type CSSProperties } from 'react';
-import { COUNT_MS, pour, words, type MiniId, type PlayerId, type View } from '@orc/pint';
+import { COUNT_MS, drink, words, type MiniId, type PlayerId, type View } from '@orc/pint';
 import { Face } from '../party/pieces.tsx';
 import { buzz } from '../party/sound.ts';
 import { Barry } from './art.tsx';
 import { Happenings, isOn, whatsOn } from './happenings.tsx';
-import { noise } from './noises.ts';
+import { fetchVoices, noise } from './noises.ts';
 import { isIn, useRoom, useTicking } from './room.ts';
-import { inWords } from './screens.tsx';
-import { Harbour } from './games/Harbour.tsx';
-import { Hide } from './games/Hide.tsx';
+import { Drink } from './games/Drink.tsx';
+import { Find } from './games/Find.tsx';
 import { Milk } from './games/Milk.tsx';
 import { Order } from './games/Order.tsx';
-import { Pour } from './games/Pour.tsx';
-import { Roll } from './games/Roll.tsx';
-import { Spin } from './games/Spin.tsx';
 
 // A round. The strip along the top's who's winning and how long's left, the rest of the phone's the game, and whatever's
 // gone wrong with the pub goes over the top of that.
 
-const GAMES: Record<MiniId, ComponentType> = { milk: Milk, pour: Pour, spin: Spin, harbour: Harbour, hide: Hide, roll: Roll, order: Order };
+const GAMES: Record<MiniId, ComponentType> = { milk: Milk, drink: Drink, find: Find, order: Order };
 
-const scoreOf = (view: View, id: PlayerId): number => {
+const scoreOf = (view: View, id: PlayerId, now: number): number => {
   const r = view.round;
   if (!r?.play) return 0;
   switch (r.mini) {
-    case 'pour':
-      return pour.total(r.play.pints[id] ?? []);
-    case 'hide':
-      return r.play.secs[id] ?? 0;
-    case 'roll':
-      return r.play.purse[id] ?? 0;
+    case 'drink':
+      return Math.floor(drink.drunk(r.play, id, now) * 100);
     case 'order':
       return r.play.shouts[id] ?? 0;
     default:
@@ -46,9 +38,12 @@ export function Play() {
   const on = whatsOn(view, t);
   const started = t >= r.startsAt;
   const Game = GAMES[r.mini];
+  useEffect(() => {
+    if (room.aloud) fetchVoices(view.talk.map((x) => x.said));
+  }, [room.aloud, view.talk]);
   const mad = [isOn(on, 'wall') && 'upended', isOn(on, 'door') && 'spinning'].filter(Boolean).join(' ');
   return (
-    <div className={`stage for-${r.mini}`}>
+    <div className={`stage for-${r.mini}${r.drunk ? ' drunk' : ''}`}>
       <Strip eaten={isOn(on, 'clock')} />
       <div className="arena-box">
         <div className={`arena ${mad}`} data-flip={isOn(on, 'wall') || undefined}>
@@ -75,7 +70,7 @@ function Strip({ eaten }: { eaten: boolean }) {
   const left = Math.max(0, r.endsAt - Math.max(t, r.startsAt));
   const all = Math.max(1, r.endsAt - r.startsAt);
   const s = Math.ceil(left / 1000);
-  const scores = r.seats.map((id) => scoreOf(view, id));
+  const scores = r.seats.map((id) => scoreOf(view, id, t));
   const best = Math.max(...scores);
   return (
     <header className="strip-top">
@@ -85,20 +80,15 @@ function Strip({ eaten }: { eaten: boolean }) {
             <Face orc={view.players.find((p) => p.id === id)?.orc ?? ''} />
             <span>
               <b>{nameOf(id)}</b>
-              <strong key={scores[i]}>{r.mini === 'hide' ? inWords('hide', scores[i]!) : r.mini === 'roll' ? inWords('roll', scores[i]!) : scores[i]}</strong>
+              <strong key={r.mini === 'drink' ? id : scores[i]}>{r.mini === 'drink' ? `${scores[i]}%` : scores[i]}</strong>
             </span>
           </li>
         ))}
       </ul>
-      {r.mini !== 'spin' && r.mini !== 'hide' && r.mini !== 'roll' && (
+      {r.mini !== 'find' && (
         <div className={`ticker${s <= 5 && !eaten ? ' last' : ''}`} role="timer" aria-label={eaten ? 'Krúg’s eaten the clock' : `${s} seconds`}>
           {eaten ? <em>Krúg’s eaten the clock</em> : <i style={{ '--left': Math.min(1, left / all) } as CSSProperties} />}
           {!eaten && <b>{s}</b>}
-        </div>
-      )}
-      {(r.mini === 'spin' || r.mini === 'hide' || r.mini === 'roll') && eaten && (
-        <div className="ticker">
-          <em>Krúg’s eaten the clock</em>
         </div>
       )}
     </header>
@@ -108,7 +98,7 @@ function Strip({ eaten }: { eaten: boolean }) {
 /** Three, two, one. */
 function CountIn({ at }: { at: number }) {
   const { view, now } = useRoom();
-  const n = Math.min(3, Math.ceil((at - now()) / (COUNT_MS / 3.2)));
+  const n = Math.min(3, Math.ceil((at - now()) / (COUNT_MS / 3)));
   const was = useRef(0);
   useEffect(() => {
     if (n < 1 || n === was.current) return;
@@ -120,9 +110,9 @@ function CountIn({ at }: { at: number }) {
   const r = view.round!;
   return (
     <div className="count-in" role="status">
-      <p>{words.GAMES[r.mini].title}</p>
+      <p>{words.GAMES[r.mini].does}</p>
       <strong key={n}>{Math.max(1, n)}</strong>
-      {r.twistName && <p>{r.twistName}</p>}
+      <p className="but">{words.GAMES[r.mini].but}</p>
     </div>
   );
 }

@@ -45,7 +45,7 @@ export const FrontDoor = () => (
         <Regulars />
         <h3>A Pint Too Farage</h3>
         <p>There’s only two of you. Milkshake a politician.</p>
-        <small>8 minutes, mostly panicking</small>
+        <small>5 minutes, mostly dairy</small>
       </a>
     </nav>
     <CodeBox />

@@ -239,7 +239,7 @@ The only human the orcs have ever accepted. He went to the Leavers Arms for one,
 _Avoid_: Captain (he isn't an orc), the target
 
 **Susan**:
-Barry's wife, on the other end of the phone. She's never shown and you can't make out a word she says: her lines go up on the phones. In A Pint Too Farage she's a shape at the window, and that's as much of her as anybody gets. She's quick, she writes everything down, and the joke's never on her.
+Barry's wife, on the other end of the phone. She's never shown and you can't make out a word she says: her lines go up on the phones. In A Pint Too Farage she's a shape with the light behind her, and that's as much of her as anybody gets. She's quick, she writes everything down, and the joke's never on her.
 _Avoid_: The enemy, the monster
 
 **Cover**:
@@ -267,7 +267,7 @@ How much nearer Susan's got: her coat, the car, the car park, the door. One for 
 _Avoid_: Life, Strike
 
 **Twist**:
-What's different about tonight, from a pub's second night on. In A Pint Too Farage it's what's different about one Mini-game, such as the milkshakes being extra thick.
+What's different about tonight, from a pub's second night on. A Pint Too Farage hasn't got any: it's the same rules every time.
 _Avoid_: Mode, Crisis
 
 **Grass**:
@@ -279,11 +279,11 @@ What a pub remembers from one night to the next: who's won and who's gone home w
 _Avoid_: Leaderboard, save file
 
 **Mini-game**:
-One of the seven things you might be doing in A Pint Too Farage, for half a minute to a minute. A Night is six of them, and it's never the same six in the same order.
+One of the four things you do in A Pint Too Farage: hit politicians, drink, find Barry or shout. There's one thing to do in it and one thing to watch out for, and it's over in under half a minute. A Night is all four, and then the same again but drunk, which is faster.
 _Avoid_: Level, stage
 
 **Happening**:
-Something that goes wrong with the pub in the middle of a Mini-game and does something to it: Susan's at the window, the pub's upside down, Nigel's put a border up. They're decided when the Mini-game starts, so every phone gets the same one at the same moment.
+Something that goes wrong with the pub in the drunk half of a Night: it's upside down, the lights have gone, Skagrot's Prime Minister. It never changes what you've got to do. It's decided when the Mini-game starts, so every phone gets the same one at the same moment.
 _Avoid_: Event, Crisis, Twist
 
 **Pint**:

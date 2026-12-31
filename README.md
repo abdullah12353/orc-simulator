@@ -28,7 +28,7 @@ Everything runs on free plans: Neon Free and Cloudflare Workers Free.
 | `packages/party` (`@orc/party`) | Moat Means Moat, the first party game: its rules as one pure function, and its words |
 | `packages/barry` (`@orc/barry`) | Where's Barry?, the second one, built the same way |
 | `packages/goose` (`@orc/goose`) | Who's Got the Goose?, the third, and the orcs who make up the numbers in it |
-| `packages/pint` (`@orc/pint`) | A Pint Too Farage, the fourth: seven mini-games (one file each), the nonsense that interrupts them, and the paper at the end |
+| `packages/pint` (`@orc/pint`) | A Pint Too Farage, the fourth: four mini-games (one file each) with one thing to do in each, what everybody shouts about it, and the paper at the end |
 | `packages/server` (`@orc/server`) | Runtime-neutral server core on postgres.js: the tick and catch-up, create-world, open-edition, clippings, narration, pushes, JWT checks, the usage guard |
 | `db/` | `migrations/` (applied by `scripts/migrate.mjs`), and Seam B's local Postgres: `compose.yaml`, `local-shim.sql` |
 | `apps/web` (`@orc/web`) | React + TS PWA (Vite, Cloudflare Pages) |
@@ -65,7 +65,7 @@ npm run pint:voices      # record what Barry and Skagrot say in it (voices/pint.
 
 `/pint/table` is two phones of A Pint Too Farage in one window, and `/pint/table?phones=3` is three. Its politicians and its
 Barry are drawn in `apps/web/src/pint/art.tsx`, from nobody's photo. They've got no voices, and the paper says it's a parody.
-A mini-game is a file in `packages/pint/src` that does what `mini.ts` says, and a screen in `apps/web/src/pint/games`.
+A mini-game is a file in `packages/pint/src` that does what `mini.ts` says, and a screen in `apps/web/src/pint/games`. What you do in it has to fit on one line, and what to watch out for on another (`GAMES` in `words.ts`).
 
 What a pub remembers from one night to the next is kept on the phones, never on the server. So is the picture behind
 the bar: the host hangs it from their own phone, it's sent to that room's phones and nobody else's, and it's deleted

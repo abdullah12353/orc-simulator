@@ -48,8 +48,8 @@ async function pass(t: TestContext, ms: number): Promise<void> {
 }
 async function toPlay(t: TestContext, room: Room, all: FakeSocket[]) {
   await say(room, all[0]!, { type: 'do', action: { t: 'start' } });
-  for (const ws of all) await say(room, ws, { type: 'do', action: { t: 'ready', at: last(ws).at } });
-  await pass(t, 500);
+  // It doesn't wait for anybody.
+  await pass(t, 5_300);
   assert.equal(last(all[0]!).phase, 'play');
 }
 
@@ -81,7 +81,7 @@ test('a night goes by itself, on the timer, without anybody touching anything', 
   const v = last(all[2]!);
   assert.equal(v.phase, 'paper');
   assert.ok(v.paper!.lead.head);
-  for (let no = 0; no < 6; no++) for (const phase of ['intro', 'play', 'result']) assert.ok(seen.has(`${phase}.${no}`), `${phase}.${no}`);
+  for (let no = 0; no < 8; no++) for (const phase of ['intro', 'play', 'result']) assert.ok(seen.has(`${phase}.${no}`), `${phase}.${no}`);
   assert.ok(!all[2]!.sent.join().includes('phone-key-number'));
   assert.ok(state.alarm()! > Date.now() + ROOM_TTL_MS / 2, 'and then it’s left alone');
 });

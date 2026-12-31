@@ -1,27 +1,24 @@
-// Order! Order! Two orcs both say the bar stool's theirs, so it's gone to Parliament. Whoever shouts IT'S and MINE the
-// most gets it. But when the Speaker bellows ORDER, anybody still shouting is thrown out of the House for a bit.
+// Order! Order! Everybody says the bar stool's his, so it's gone to Parliament. Tap like mad, and stop when the Speaker
+// shouts ORDER. The Speaker's Barry. Nobody voted for it.
 import { counted, each, isNumber, type Mini, type PlayerId } from './mini.ts';
+import { NEARLY, ORDERS } from './words.ts';
 
-export const MS = 32_000;
+export const MS = 22_000;
 /** How long you've got to shut up. */
 export const GRACE_MS = 480;
-export const OUT_MS = 1_800;
+export const OUT_MS = 1_500;
 /** What it costs you. */
-export const THROWN_OUT = 6;
+export const THROWN_OUT = 10;
 /** Nobody's got more thumbs than this. */
 const FASTEST = 16;
 
 export interface Spell {
   from: number;
   to: number;
+  /** `nearly` only sounds like it. */
   kind: 'order' | 'nearly';
   says: string;
-  /** Somebody at the table asked for it, rather than the Speaker. */
-  by?: PlayerId;
 }
-export const NEARLY: readonly string[] = ['ORDERRR… a pie, please.', 'ORDURE! Who trod it in?', 'ORDNANCE! Sorry. Dropped it.', 'ORDINARILY I’d say something.', 'BORDER! We need one. Round my chips.', 'HOARDER! Look at his shed.'];
-const ORDERS: readonly string[] = ['ORDER!', 'ORDEEEER!', 'ORDER! ORDER!', 'OI! ORDER!'];
-
 export interface State {
   seats: PlayerId[];
   from: number;
@@ -29,31 +26,27 @@ export interface State {
   spells: Spell[];
   shouts: Record<PlayerId, number>;
   thrown: Record<PlayerId, number>;
-  points: Record<PlayerId, number>;
   outUntil: Record<PlayerId, number>;
   lastAt: Record<PlayerId, number>;
 }
 export interface View extends Omit<State, 'seats' | 'lastAt'> {}
 
-/** `points`: everybody's got three points of order, not one. `krug`: the Speaker can't stop. */
-export const TWISTS = ['points', 'krug'] as const;
-
 export const mini: Mini<State, View> = {
-  begin({ seats, at, dice, twist }) {
+  begin({ seats, at, drunk }, { dice, pick, say }) {
     const spells: Spell[] = [];
-    const calls = twist === 'krug' ? 0.55 : 1;
-    let nearly = dice.shuffle(NEARLY);
-    for (let t = at + dice.between(2_600, 4_000); t < at + MS - 2_400; ) {
-      const kind = spells.length > 0 && dice.chance(0.34) && nearly.length > 0 ? 'nearly' : 'order';
-      const ms = kind === 'order' ? dice.between(1_100, 2_300) : 1_300;
-      spells.push({ from: Math.round(t), to: Math.round(t + ms), kind, says: kind === 'order' ? dice.pick(ORDERS) : nearly[0]! });
-      if (kind === 'nearly') nearly = nearly.slice(1);
-      t += ms + dice.between(1_500, 4_300) * calls;
+    for (let t = at + dice.between(2_400, 3_600); t < at + MS - 2_200; ) {
+      // The first one's always real, so everybody knows what it sounds like.
+      const kind = spells.length > 0 && spells.at(-1)!.kind === 'order' && dice.chance(drunk ? 0.55 : 0.4) ? 'nearly' : 'order';
+      const ms = kind === 'order' ? dice.between(1_300, 2_300) : 1_700;
+      const said = pick(kind === 'order' ? ORDERS : NEARLY);
+      spells.push({ from: Math.round(t), to: Math.round(t + ms), kind, says: said.line });
+      say(said, Math.round(t), { now: true, shown: true });
+      t += ms + (drunk ? dice.between(1_150, 2_200) : dice.between(1_300, 2_700));
     }
     const none = () => each(seats, () => 0);
-    return { seats, from: at, ends: at + MS, spells, shouts: none(), thrown: none(), points: each(seats, () => (twist === 'points' ? 3 : 1)), outUntil: none(), lastAt: each(seats, () => at) };
+    return { seats, from: at, ends: at + MS, spells, shouts: none(), thrown: none(), outUntil: none(), lastAt: each(seats, () => at) };
   },
-  act(s, who, a, when) {
+  act(s, who, a, when, _now, pub) {
     if (when < s.from || when > s.ends + 400) return;
     if (a.t === 'shout') {
       // Counted on the phone, a handful at a time.
@@ -63,25 +56,18 @@ export const mini: Mini<State, View> = {
       s.lastAt[who] = when;
     } else if (a.t === 'caught') {
       // His own phone's told on him: he was still at it.
-      if (when < s.outUntil[who]! || !s.spells.some((x) => x.kind === 'order' && x.by !== who && x.from <= when && when <= x.to + 700)) return;
+      const spell = s.spells.find((x) => x.kind === 'order' && x.from <= when && when <= x.to + 700);
+      if (when < s.outUntil[who]! || !spell) return;
       s.shouts[who] = Math.max(0, s.shouts[who]! - THROWN_OUT);
       s.thrown[who]!++;
       s.outUntil[who] = when + OUT_MS;
-    } else if (a.t === 'point' && s.points[who]! > 0) {
-      const from = when + 120;
-      if (from > s.ends - 1_000 || s.spells.some((x) => x.from < from + 1_900 && from < x.to + 500)) return;
-      s.points[who]!--;
-      s.spells = [...s.spells, { from, to: from + 1_400, kind: 'order' as const, says: 'POINT OF ORDER!', by: who }].sort((x, y) => x.from - y.from);
+      pub.say('thrown', Math.max(when, spell.from + 1_100), { now: true });
     }
   },
   tick() {},
   next: () => null,
   ends: (s) => s.ends + 500,
-  view: ({ from, ends, spells, shouts, thrown, points, outUntil }) => ({ from, ends, spells, shouts, thrown, points, outUntil }),
+  view: ({ from, ends, spells, shouts, thrown, outUntil }) => ({ from, ends, spells, shouts, thrown, outUntil }),
   tally: (s) => s.shouts,
   notes: (s) => [...counted('order-thrown', s.thrown), ...counted('order-shouts', s.shouts)],
-  gift(s, who) {
-    s.points[who]!++;
-    return true;
-  },
 };

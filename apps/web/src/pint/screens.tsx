@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { MAX_PLAYERS, MIN_PLAYERS, words, type MiniId, type PlayerId, type View } from '@orc/pint';
+import { MAX_PLAYERS, MIN_PLAYERS, PAPER_MS, words, type MiniId, type PlayerId, type View } from '@orc/pint';
 import { OtherGame } from '../games/OtherGame.tsx';
 import { Dock, Face, QrCode, Scraps } from '../party/pieces.tsx';
 import { wakeSound } from '../party/sound.ts';
-import { Barry, Boris, Goose, Lettuce, Milkshake, Nigel, Rishi, SausageRoll, Stool, BoatFor, SusansShadow, type Mood } from './art.tsx';
-import { allShout, everybody, noise, speak } from './noises.ts';
+import { Barry, Boris, Goose, Milkshake, Nigel, Stool, SusansShadow, type Mood } from './art.tsx';
+import { allShout, everybody, fetchVoices, noise, speak } from './noises.ts';
 import { Play } from './Play.tsx';
 import { useRoom, useTicking } from './room.ts';
 
@@ -46,15 +46,9 @@ export function Mug({ view, id, className = '', children, style }: { view: View;
   );
 }
 
-/** Whoever it is, saying it. Barry's drawn, the orcs have got their portraits, and the politicians are cartoons. */
-export function Speaker({ who, mood = 'proud' }: { who: words.Speaker; mood?: Mood }) {
-  if (who === 'barry') return <Barry mood={mood} />;
-  if (who === 'nigel') return <Nigel />;
-  if (who === 'boris') return <Boris />;
-  if (who === 'rishi') return <Rishi />;
-  return <Face orc={who} />;
-}
-const CALLED: Record<words.Speaker, string> = { barry: 'Barry', skagrot: 'Skagrot', krug: 'Krúg', mudgut: 'Mudgut', snarlbottom: 'Snarlbottom', grizzock: 'Grizzock', vorgash: 'Vorgash', nigel: 'Nigel', boris: 'Boris', rishi: 'Rishi' };
+/** Whoever it is, saying it. Barry's drawn, and the orcs have got their portraits. */
+const Speaker = ({ who, mood = 'proud' }: { who: words.Speaker; mood?: Mood }) => (who === 'barry' ? <Barry mood={mood} /> : <Face orc={who} />);
+const CALLED: Record<words.Speaker, string> = { barry: 'Barry', skagrot: 'Skagrot', krug: 'Krúg', mudgut: 'Mudgut', snarlbottom: 'Snarlbottom', grizzock: 'Grizzock', vorgash: 'Vorgash' };
 export const Says = ({ said, mood }: { said: words.Said; mood?: Mood }) => (
   <figure className="says">
     <span className="head">
@@ -67,13 +61,13 @@ export const Says = ({ said, mood }: { said: words.Said; mood?: Mood }) => (
   </figure>
 );
 
-/** How many he's got on the tab, drawn. */
-export const Tab = ({ n }: { n: number }) => (
+/** How many he's got on the tab, drawn. The last `fresh` of them have only just gone on. */
+export const Tab = ({ n, fresh = 0 }: { n: number; fresh?: number }) => (
   <span className="tab" role="img" aria-label={`${n} pint${n === 1 ? '' : 's'}`}>
     {Array.from({ length: n }, (_, i) => (
-      <i key={i} />
+      <i key={i} className={i >= n - fresh ? 'new' : ''} />
     ))}
-    {n === 0 && <em>nothing</em>}
+    {n === 0 && <em>nothing yet</em>}
   </span>
 );
 
@@ -146,16 +140,7 @@ function Lobby() {
       ) : (
         <p className="quiet">{view.players.find((p) => p.id === view.host)?.name ?? 'The host'} starts it.</p>
       )}
-      <button
-        className="tap-barry"
-        onClick={() => {
-          wakeSound();
-          setTimeout(() => speak({ who: 'barry', line: '', clip: `barry/${['oi-oi', 'just-the-one', 'hello'][Math.floor(Math.random() * 3)]!}` }, true), 120);
-        }}
-      >
-        <Barry mood="smug" />
-        <span>Tap Barry. If you can’t hear him, turn it up.</span>
-      </button>
+      <TapBarry>Tap Barry. If you can’t hear him, turn it up. That’s half the game.</TapBarry>
       {mine && (
         <Dock>
           <button className="main" disabled={here < MIN_PLAYERS} onClick={() => act({ t: 'start' })}>
@@ -164,6 +149,30 @@ function Lobby() {
         </Dock>
       )}
     </>
+  );
+}
+
+/** He's got something to say. He's always got something to say. */
+function TapBarry({ children }: { children: string }) {
+  const [said, setSaid] = useState<words.Said | null>(null);
+  return (
+    <button
+      type="button"
+      className="tap-barry"
+      onClick={() => {
+        wakeSound();
+        const bank = words.WISDOM.filter((x) => x !== said);
+        const next = bank[Math.floor(Math.random() * bank.length)]!;
+        setSaid(next);
+        // It's his own thumb, so it's his own phone. The first tap's got to wake it up.
+        setTimeout(() => speak(next, true), 120);
+      }}
+    >
+      <span className="head" key={said?.clip}>
+        {said && said.who !== 'barry' ? <Face orc={said.who} /> : <Barry mood={said ? 'shout' : 'smug'} />}
+      </span>
+      <span>{said ? `“${said.line}”` : children}</span>
+    </button>
   );
 }
 
@@ -177,27 +186,25 @@ const PICTURE: Record<MiniId, ReactNode> = {
       <Boris />
     </>
   ),
-  pour: <PintGlass />,
-  spin: (
+  drink: (
     <>
-      <Boris />
-      <Rishi />
-    </>
-  ),
-  harbour: <BoatFor cargo="flamingo" hull="red" form={false} />,
-  hide: (
-    <>
-      <Barry mood="panic" />
+      <PintGlass />
       <SusansShadow />
     </>
   ),
-  roll: (
+  find: (
     <>
-      <SausageRoll />
-      <Lettuce droop={false} />
+      <Goose turnip={false} />
+      <Barry mood="panic" />
+      <Nigel />
     </>
   ),
-  order: <Stool />,
+  order: (
+    <>
+      <Barry mood="shout" />
+      <Stool />
+    </>
+  ),
 };
 function PintGlass() {
   return (
@@ -233,53 +240,47 @@ function Ready({ children }: { children: string }) {
   );
 }
 
+/** What he might come out with in each one, so it's there when he does. */
+const CUES: Record<MiniId, readonly words.Cue[]> = { milk: ['hit', 'susan', 'shirt', 'hurry'], drink: ['looking', 'fake', 'caught', 'done'], find: ['cold', 'occupied', 'found'], order: ['thrown'] };
+
+/** One thing to do, and one thing to mind, with Barry shouting it. It's on in a moment, whether you've read it or not. */
 function Intro() {
   const { view, aloud } = useRoom();
   const r = view.round!;
   const game = words.GAMES[r.mini];
   useEffect(() => {
-    const t = setTimeout(() => speak(r.said, aloud), 500);
+    if (aloud) fetchVoices([r.said, ...CUES[r.mini].flatMap((cue) => words.REACT[cue])]);
+    const t = setTimeout(() => speak(r.said, aloud), 250);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <>
+    <section className={`call for-${r.mini}${r.drunk ? ' drunk' : ''}`}>
       <p className="round-no">
-        {view.no === view.rounds - 1 ? 'Last orders. Double pints.' : `Round ${view.no + 1} of ${view.rounds}`}
+        {view.no === view.rounds - 1 ? 'Last orders. Double pints!' : `${view.no + 1} of ${view.rounds}`} <b>{r.drunk ? 'Same again, but drunk' : game.title}</b>
       </p>
-      <h1 className="game-title">{game.title}</h1>
-      <div className={`picture for-${r.mini}`} aria-hidden="true">
+      <div className="picture" aria-hidden="true">
         {PICTURE[r.mini]}
       </div>
-      <p className="brief">{game.brief}</p>
-      <ul className="how-to">
-        {game.how.map((line) => (
-          <li key={line}>{line}</li>
-        ))}
-      </ul>
-      {r.twistName && (
-        <p className="twist">
-          <b>{r.twistName}</b> {r.twistLine}
-        </p>
-      )}
-      <Says said={r.said} />
-      <Ready>I’m ready</Ready>
-    </>
+      <h1>{game.does}</h1>
+      <p className="but">{game.but}</p>
+      <Says said={r.said} mood="shout" />
+    </section>
   );
 }
 
 // ---- how it went
 
-export const inWords = (mini: MiniId, score: number): string => {
+const inWords = (mini: MiniId, score: number): string => {
   switch (mini) {
-    case 'roll':
-      return `£${(score / 100).toFixed(2)}`;
-    case 'hide':
-      return `${score.toFixed(1)}s`;
+    case 'milk':
+      return `${score} hit${score === 1 ? '' : 's'}`;
+    case 'drink':
+      return score >= 100 ? 'All of it' : `${score}% of it`;
+    case 'find':
+      return score === 0 ? 'Never found him' : `Found him ${words.times(score)}`;
     case 'order':
       return `${score} shout${score === 1 ? '' : 's'}`;
-    default:
-      return `${score}`;
   }
 };
 
@@ -289,7 +290,7 @@ function Outcome() {
   useEffect(() => {
     if (!r) return;
     everybody(r.winner ? 'party/cheer' : 'party/groan', aloud, 0.6);
-    const t = setTimeout(() => speak(r.said, aloud), 900);
+    const t = setTimeout(() => speak(r.said, aloud), 700);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -299,30 +300,24 @@ function Outcome() {
   return (
     <>
       {won && <Scraps />}
-      <p className="round-no">{words.GAMES[r.mini].title}</p>
+      <p className="round-no">
+        {view.no + 1} of {view.rounds} <b>{words.GAMES[r.mini].title}</b>
+      </p>
       <h1 className="game-title">{r.winner === null ? 'Nobody won' : won ? 'You won' : `${name(r.winner)} won`}</h1>
       <ol className="scores">
         {r.table.map((row, i) => (
           <li key={row.who} className={row.who === view.me ? 'me' : ''} style={{ '--i': i } as CSSProperties}>
             <Face orc={view.players.find((p) => p.id === row.who)?.orc ?? ''} />
-            <b>{row.who === view.me ? 'You' : name(row.who)}</b>
-            <span>{inWords(r.mini, row.score)}</span>
-            <Tab n={row.pints} />
+            <div>
+              <b>{row.who === view.me ? 'You' : name(row.who)}</b>
+              <span>{inWords(r.mini, row.score)}</span>
+              <Tab n={view.players.find((p) => p.id === row.who)?.pints ?? 0} fresh={row.pints} />
+            </div>
           </li>
         ))}
       </ol>
-      {r.double && <p className="twist"><b>Last orders</b> Pints were double. Barry’s idea.</p>}
+      {r.double && <p className="notice">Last orders, so the pints were double. Barry’s idea.</p>}
       <Says said={r.said} mood={r.winner === null ? 'weepy' : 'shout'} />
-      <section className="on-tab">
-        <h2>On the tab</h2>
-        {[...view.players]
-          .sort((a, b) => b.pints - a.pints)
-          .map((p) => (
-            <p key={p.id}>
-              <b>{p.id === view.me ? 'You' : p.name}</b> <Tab n={p.pints} />
-            </p>
-          ))}
-      </section>
       <Ready>{view.no === view.rounds - 1 ? 'Who’s won, then?' : 'Next'}</Ready>
     </>
   );
@@ -348,7 +343,7 @@ function Honours() {
     <>
       <p className="round-no">Before anybody goes home</p>
       <h1 className="game-title">Barry’s Honours</h1>
-      <Says said={{ who: 'barry', line: view.honours.length > 0 ? 'They’re a pint each, they’re official, and I’ve written them on a crisp packet.' : 'Nobody’s earned one. I’ve given it to the dog.' }} mood="smug" />
+      <Says said={{ who: 'barry', clip: '', line: view.honours.length > 0 ? 'They’re a pint each, they’re official, and I’ve written them on a crisp packet.' : 'Nobody’s earned one. I’ve given it to the dog.' }} mood="smug" />
       <ol className="honours">
         {view.honours.map((h, i) => (
           <li key={h.title} className={i < shown ? 'in' : ''} aria-hidden={i >= shown}>
@@ -372,6 +367,12 @@ function Morning() {
   const { view, act, aloud } = useRoom();
   const paper = view.paper;
   const once = useRef(false);
+  // The rules won't have a rematch this early either, so a late tap on “Get the paper” can't bin it.
+  const [read, setRead] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setRead(true), PAPER_MS + 200);
+    return () => clearTimeout(t);
+  }, []);
   useEffect(() => {
     if (once.current) return;
     once.current = true;
@@ -436,10 +437,11 @@ function Morning() {
         </p>
         <p className="small-print">This is a parody. None of these politicians said or did any of it, in this pub or any other.</p>
       </article>
+      <TapBarry>Tap Barry for a last word. He’s got several.</TapBarry>
       <OtherGame>There are other games. They need more of you.</OtherGame>
       <Dock>
-        <button className="main" onClick={() => act({ t: 'start' })}>
-          Same again
+        <button className="main" disabled={!read} onClick={() => act({ t: 'start' })}>
+          {read ? 'Same again' : 'Read your paper'}
         </button>
       </Dock>
     </>
