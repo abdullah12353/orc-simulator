@@ -49,7 +49,7 @@ export const FrontDoor = () => (
       </a>
     </nav>
     <CodeBox />
-    <p className="quiet">3 to 8 of you, a phone each. If there’s only two or three, it’s A Pint Too Farage. Rude words, no sign-in.</p>
+    <p className="quiet">A phone each, and 3 to 8 of you. If there’s only two, it’s Where’s Barry? or A Pint Too Farage. Rude words, no sign-in.</p>
   </main>
 );
 
