@@ -13,7 +13,7 @@ test('Skagrot pipes up now and then, and never the same line twice running', () 
       const all = said(code, phase);
       const lines = all.filter((x) => x !== null);
       assert.ok(lines.length > 60 && lines.length < 300, `${lines.length} of 400 in ${phase}`);
-      assert.ok(lines.every((x) => x.after >= 8_000));
+      assert.ok(lines.every((x) => x.after >= 5_000));
       assert.ok(lines.every((x, i) => i === 0 || x.clip !== lines[i - 1]!.clip));
       assert.equal(new Set(lines.map((x) => x.clip)).size, LINES.length - GLOATS - (phase === 'lobby' ? 1 : 2));
       assert.ok(lines.every((x) => !gloat(x.clip)));

@@ -4,7 +4,7 @@ import type { State } from './game.ts';
 import { showing } from './orcs.ts';
 
 /** From when everybody's seen the last thing that happened. */
-export const GO_MS = 30_000;
+export const GO_MS = 20_000;
 /** A tap right at the end still has to get here. */
 export const GRACE_MS = 700;
 

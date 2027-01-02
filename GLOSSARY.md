@@ -231,7 +231,7 @@ The end of a round of Who's Got the Goose?. It comes after two or three goes eac
 _Avoid_: Timer, deadline
 
 **Go clock**:
-The 30 seconds somebody gets for a go of Who's Got the Goose?, once everybody's seen the last one. When it runs out, the card he's just drawn is played for him, on anybody. The **Bell** is something else.
+The 20 seconds somebody gets for a go of Who's Got the Goose?, once everybody's seen the last one. When it runs out, the card he's just drawn is played for him, on anybody. The **Bell** is something else.
 _Avoid_: Timer, deadline
 
 **Stand-in**:

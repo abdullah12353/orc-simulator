@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { HEAR_MS, LASTS, type View, type ViewMove } from '@orc/goose';
-import { buzz, honk, loadClip, playClip } from '../party/sound.ts';
+import { buzz, dip, honk, loadClip, playClip } from '../party/sound.ts';
 import { clipFor, pipeUp } from './noises.ts';
 import { Barges, Cloud } from './antics.tsx';
 import { TableTop, type Doing } from './TableTop.tsx';
@@ -68,6 +68,7 @@ export function Beats({ view }: { view: View }) {
     // "Look at their little faces" is only funny while they're all looking at their cards for the first time.
     else if (beat.t === 'deal') void playClip(beat.round === 1 ? 'say-goose-2' : 'say-goose');
     else if (beat.move.card === 'listen') {
+      dip(LASTS.listen / 1000);
       const t = setTimeout(() => (beat.move.honk ? honk() : void playClip('burp')), HEAR_MS);
       return () => clearTimeout(t);
     } else {

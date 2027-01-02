@@ -5,6 +5,7 @@ import { OtherGame } from '../games/OtherGame.tsx';
 import { Face, listed } from '../party/pieces.tsx';
 import { fetchPictures } from '../party/pictures.ts';
 import { wakeSound } from '../party/sound.ts';
+import { Background } from './Background.tsx';
 import { Beats } from './beats.tsx';
 import { CardFace } from './cards.tsx';
 import { Guide, InShort, Popup } from './Guide.tsx';
@@ -204,6 +205,7 @@ function Room({ code, alone, leave }: { code: string; alone: boolean; leave: () 
       <Screen view={line.view} skew={line.skew} act={act} />
       <Beats key="beats" view={line.view} />
       <Skagrot view={line.view} />
+      <Background view={line.view} />
       <div className="refused" role="alert">
         {refused && <p>{refused}</p>}
       </div>

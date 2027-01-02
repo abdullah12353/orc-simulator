@@ -35,7 +35,7 @@ export function Skagrot({ view }: { view: View }) {
     const next = skagrotSays(code, at, phase, round);
     if (!next) return;
     const t = setTimeout(() => {
-      if (talking.current || document.hidden || document.querySelector('.goose-beat, dialog[open]')) return;
+      if (talking.current || document.hidden || document.querySelector('.goose-beat, .go-clock.last, dialog[open]')) return;
       talking.current = true;
       setAway(document.querySelector('.two-cards') !== null);
       setLine(next);

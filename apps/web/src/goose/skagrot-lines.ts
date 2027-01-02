@@ -45,7 +45,8 @@ export const LINES: Line[] = [...RANTS, ...GLOATS, ...MUTTERS];
 /** How often he pipes up when a part of the game goes quiet, and how long it has to have been quiet for. */
 const WHEN: Partial<Record<string, { often: number; after: number }>> = {
   lobby: { often: 0.6, after: 12_000 },
-  turn: { often: 0.5, after: 8_000 },
+  // Soon enough to be done before anybody's running out of time.
+  turn: { often: 0.5, after: 5_000 },
   told: { often: 0.5, after: 11_000 },
 };
 

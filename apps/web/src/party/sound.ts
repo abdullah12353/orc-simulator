@@ -59,8 +59,9 @@ export function loadClip(name: string): Promise<AudioBuffer | null> {
 let bed: { clip: string; loud: number; gain: GainNode; stop: () => void } | null = null;
 let busyUntil = 0;
 
-/** Plays a clip, or `or` if it isn't there. False if neither could be. `chat` is an orc talking, who can be shut up. */
-export async function playClip(name: string, { or, loud = 1, rate = 1, chat = false, still = () => true }: { or?: string; loud?: number; rate?: number; chat?: boolean; still?: () => boolean } = {}): Promise<boolean> {
+/** Plays a clip, or `or` if it isn't there. False if neither could be. `chat` is an orc talking, who can be shut up, and
+ * `afar` is through a wall, off to one side. */
+export async function playClip(name: string, { or, loud = 1, rate = 1, chat = false, afar = false, still = () => true }: { or?: string; loud?: number; rate?: number; chat?: boolean; afar?: boolean; still?: () => boolean } = {}): Promise<boolean> {
   if (!awake()) return false;
   const clip = (await loadClip(name)) ?? (or ? await loadClip(or) : null);
   if (!clip || !audio || !out || !awake() || !still()) return false;
@@ -69,9 +70,9 @@ export async function playClip(name: string, { or, loud = 1, rate = 1, chat = fa
   source.buffer = clip;
   source.playbackRate.value = rate;
   gain.gain.value = loud;
-  source.connect(gain).connect(out);
+  source.connect(gain).connect(afar ? wall(audio, out) : out);
   source.start();
-  const into = chat ? talking : playing;
+  const into = afar ? distant : chat ? talking : playing;
   into.add(source);
   source.onended = () => into.delete(source);
   if (bed && loud > 0.6) {
@@ -85,6 +86,28 @@ export async function playClip(name: string, { or, loud = 1, rate = 1, chat = fa
 }
 const playing = new Set<AudioBufferSourceNode>();
 const talking = new Set<AudioBufferSourceNode>();
+const distant = new Set<AudioBufferSourceNode>();
+
+/** Whatever goes through it sounds as if it's next door, on one side or the other. */
+function wall(ctx: AudioContext, to: AudioNode): AudioNode {
+  const muffle = ctx.createBiquadFilter();
+  muffle.type = 'lowpass';
+  muffle.frequency.value = 1_100 + Math.random() * 1_400;
+  const side = ctx.createStereoPanner();
+  side.pan.value = Math.random() * 1.6 - 0.8;
+  muffle.connect(side).connect(to);
+  return muffle;
+}
+
+/** The loop all but stops for this long, so that everybody listens. */
+export function dip(seconds: number): void {
+  if (!audio || !bed) return;
+  const t = audio.currentTime;
+  busyUntil = Math.max(busyUntil, t + seconds);
+  bed.gain.gain.cancelScheduledValues(t);
+  bed.gain.gain.setTargetAtTime(bed.loud * 0.04, t, 0.15);
+  bed.gain.gain.setTargetAtTime(bed.loud, busyUntil, 0.6);
+}
 
 const FADE_S = 1.5;
 
@@ -147,6 +170,13 @@ export function hush(): void {
   for (const s of playing) s.stop();
   playing.clear();
   shutUp();
+  quieten();
+}
+
+/** Only whoever's next door. */
+export function quieten(): void {
+  for (const s of distant) s.stop();
+  distant.clear();
 }
 
 /** Only the orc who's talking, mid-word. */
@@ -188,6 +218,12 @@ export function honk(): void {
 export function gong(): void {
   note('triangle', 196, 190, 0, 1.8, 0.9);
   note('triangle', 293, 288, 0, 1.2, 0.5);
+}
+
+/** A clock, and a sharper one when there's hardly any time left. */
+export function tick(sharp: boolean): void {
+  note('square', sharp ? 640 : 420, sharp ? 560 : 360, 0, 0.07, 2.2);
+  if (sharp) note('square', 640, 560, 0.5, 0.07, 1.6);
 }
 
 export function buzz(pattern: number | number[]): void {
